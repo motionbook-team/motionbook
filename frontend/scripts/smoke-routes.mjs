@@ -1,0 +1,57 @@
+/**
+ * 페이지 렌더링 기본 검사.
+ * 브라우저를 띄우지 않고 모든 React 페이지를 서버 렌더링해 문법/누락 변수를 확인합니다.
+ * 클릭·카메라 권한 등 실제 브라우저 동작은 별도 수동 확인이 필요합니다.
+ */
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { MemoryRouter } from "react-router";
+import { createServer } from "vite";
+
+const routes = [
+  ["/", "움직임을 보고"],
+  ["/library", "운동 라이브러리"],
+  ["/exercises/0", "푸시업"],
+  ["/exercises/1", "스쿼트"],
+  ["/exercises/2", "플랭크"],
+  ["/studio", "내 움직임 분석하기"],
+  ["/report", "동작 비교 리포트"],
+  ["/experts", "전문가 찾기"],
+  ["/experts/1", "전문가 예시 A"],
+  ["/expert/manage", "전문가 콘텐츠 관리"],
+  ["/history", "내 운동 기록"],
+  ["/admin", "관리자 화면"],
+];
+
+const vite = await createServer({
+  server: { middlewareMode: true },
+  appType: "custom",
+  logLevel: "error",
+});
+let failed = 0;
+
+try {
+  // Vite가 JSX와 스타일 import를 변환한 모듈을 가져옵니다.
+  const { default: App } = await vite.ssrLoadModule("/src/App.jsx");
+  for (const [path, expected] of routes) {
+    try {
+      const tree = createElement(
+        MemoryRouter,
+        { initialEntries: [path] },
+        createElement(App),
+      );
+      const html = renderToString(tree);
+      if (!html.includes(expected))
+        throw new Error("기대 문구 누락: " + expected);
+      console.log("PASS", path);
+    } catch (error) {
+      failed += 1;
+      console.error("FAIL", path, error.message);
+    }
+  }
+} finally {
+  await vite.close();
+}
+
+console.log("\n검사 결과:", routes.length - failed, "성공 /", failed, "실패");
+if (failed) process.exitCode = 1;

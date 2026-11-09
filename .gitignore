@@ -1,0 +1,16 @@
+# Frontend build output and dependencies
+**/node_modules/
+**/dist/
+**/dist-ssr/
+**/.vite/
+**/*.local
+**/.env
+**/.env.*
+!**/.env.example
+
+# Logs and editor
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

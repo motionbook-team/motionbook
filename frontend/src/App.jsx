@@ -1,0 +1,43 @@
+import { Routes, Route } from "react-router";
+import { AppProvider } from "./context/AppContext.jsx";
+import SiteHeader from "./components/layout/SiteHeader.jsx";
+import SiteFooter from "./components/layout/SiteFooter.jsx";
+import HomePage from "./pages/HomePage.jsx";
+import LibraryPage from "./pages/LibraryPage.jsx";
+import ExerciseDetailPage from "./pages/ExerciseDetailPage.jsx";
+import StudioPage from "./pages/StudioPage.jsx";
+import ReportPage from "./pages/ReportPage.jsx";
+import ExpertsPage from "./pages/ExpertsPage.jsx";
+import ExpertDetailPage from "./pages/ExpertDetailPage.jsx";
+import ExpertManagePage from "./pages/ExpertManagePage.jsx";
+import AdminPage from "./pages/AdminPage.jsx";
+import HistoryPage from "./pages/HistoryPage.jsx";
+import "./App.css";
+import "./CameraUpload.css";
+
+/**
+ * 앱 조립 지점: 공통 레이아웃과 URL별 페이지를 연결합니다.
+ * 각 페이지 구현은 pages/에 있으므로 App.jsx는 화면 추가 시에만 수정합니다.
+ * 현재 역할 전환은 UI 시연이며 서버 인증에 따른 권한 제한은 아닙니다.
+ */
+export default function App() {
+  return (
+    <AppProvider>
+      <SiteHeader />
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/library" element={<LibraryPage />} />
+        <Route path="/exercises/:exerciseId" element={<ExerciseDetailPage />} />
+        <Route path="/studio" element={<StudioPage />} />
+        <Route path="/report" element={<ReportPage />} />
+        <Route path="/experts" element={<ExpertsPage />} />
+        <Route path="/experts/:expertId" element={<ExpertDetailPage />} />
+        <Route path="/expert/manage" element={<ExpertManagePage />} />
+        <Route path="/admin" element={<AdminPage />} />
+        <Route path="/history" element={<HistoryPage />} />
+        <Route path="*" element={<HomePage />} />
+      </Routes>
+      <SiteFooter />
+    </AppProvider>
+  );
+}

@@ -1,0 +1,82 @@
+/* Camera and upload choices */
+.capture-tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 18px;
+}
+.capture-tabs button {
+  padding: 14px 20px;
+  font-size: 14px;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+}
+.capture-tabs button.active {
+  border-bottom-color: var(--forest);
+  color: var(--ink);
+  font-weight: 700;
+}
+.native-camera-label {
+  display: inline-flex;
+  align-items: center;
+  margin: 13px 0 18px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  border-bottom: 1px solid var(--ink);
+  padding: 8px 0;
+}
+.native-camera-label input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.selected-video {
+  border: 1px solid var(--line);
+  background: var(--white);
+  padding: 18px;
+  margin-top: 18px;
+}
+.selected-video > strong {
+  display: block;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  margin-bottom: 12px;
+}
+.selected-video video {
+  width: 100%;
+  height: 280px;
+  background: var(--ink);
+  object-fit: contain;
+  display: block;
+}
+.selected-video-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.selected-video-actions button {
+  color: var(--clay);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .capture-tabs button {
+    flex: 1;
+    font-size: 13px;
+    padding: 13px 9px;
+  }
+  .selected-video video {
+    height: 220px;
+  }
+  .selected-video-actions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
