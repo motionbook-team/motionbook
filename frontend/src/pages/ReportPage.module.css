@@ -1,0 +1,195 @@
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-bottom: 18px;
+}
+.heading :global(.lead) {
+  margin: 0;
+}
+.status {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.completed {
+  background: var(--lime);
+  color: var(--forest);
+}
+.failed {
+  background: var(--extra-14);
+  color: var(--ink);
+}
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 5px;
+  margin-bottom: 24px;
+  border: 1px solid var(--line);
+  background: var(--extra-12);
+  border-radius: 8px;
+}
+.tabs button {
+  padding: 11px 4px;
+  border-radius: 5px;
+  font-weight: 700;
+}
+.tabs button[aria-selected="true"] {
+  background: var(--forest);
+  color: var(--white);
+}
+.recordDate,
+.meta {
+  color: var(--extra-6);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.recordDate {
+  margin-bottom: 14px;
+}
+.scoreGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: 20px;
+}
+.overview,
+.breakdown,
+.feedback,
+.empty {
+  padding: clamp(18px, 3vw, 32px);
+  border: 1px solid var(--line);
+  background: var(--white);
+}
+.overview {
+  text-align: center;
+}
+.report h2 {
+  font-size: 21px;
+  margin-bottom: 14px;
+}
+.gauge {
+  position: relative;
+  width: min(220px, 100%);
+  margin: 20px auto 14px;
+}
+.gauge svg {
+  width: 100%;
+  display: block;
+}
+.gauge path {
+  fill: none;
+  stroke-width: 12;
+  stroke-linecap: round;
+}
+.track {
+  stroke: var(--line);
+}
+.fill {
+  stroke: var(--forest);
+}
+.total {
+  position: absolute;
+  inset: auto 0 8%;
+  color: var(--extra-6);
+  font-size: 14px;
+}
+.total strong {
+  color: var(--ink);
+  font-size: clamp(38px, 6vw, 56px);
+  line-height: 1;
+}
+.assessment {
+  margin-bottom: 8px;
+  line-height: 1.5;
+  font-weight: 700;
+}
+.breakdown ul,
+.history {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.breakdown li + li {
+  margin-top: 16px;
+}
+.criterion {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+.breakdown progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  appearance: none;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--line);
+  color: var(--forest);
+}
+.breakdown progress::-webkit-progress-bar {
+  background: var(--line);
+}
+.breakdown progress::-webkit-progress-value {
+  background: var(--forest);
+}
+.breakdown progress::-moz-progress-bar {
+  background: var(--forest);
+}
+.feedback section + section {
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+  padding-top: 20px;
+}
+.feedback ul {
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.65;
+}
+.history li + li {
+  margin-top: 10px;
+}
+.history button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 16px 20px;
+  gap: 14px;
+  text-align: left;
+  border: 1px solid var(--line);
+  background: var(--white);
+}
+.history button:hover {
+  border-color: var(--forest);
+}
+.history button > strong {
+  white-space: nowrap;
+  color: var(--forest);
+}
+.history .meta {
+  display: block;
+  margin-top: 4px;
+}
+.empty p {
+  line-height: 1.6;
+}
+.preview {
+  margin-top: 24px;
+}
+@media (max-width: 680px) {
+  .scoreGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tabs button {
+    font-size: 14px;
+  }
+}
