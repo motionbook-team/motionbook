@@ -1,0 +1,906 @@
+import { useEffect, useRef, useState } from "react";
+import { referenceApi } from "../../services/references.js";
+import styles from "./VideoManagePanel.module.css";
+
+const MAX_SIZE = 200 * 1024 * 1024;
+const MAX_SECONDS = 180;
+const ALLOWED = ["mp4", "mov", "webm"];
+
+function Icon({ name, size = 20 }) {
+  const shapes = {
+    upload: (
+      <>
+        <path d="M12 16V3m0 0L7 8m5-5 5 5" />
+        <path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+      </>
+    ),
+    video: (
+      <>
+        <rect x="3" y="5" width="15" height="14" rx="2" />
+        <path d="m18 10 4-3v10l-4-3" />
+      </>
+    ),
+    play: <path d="m9 6 10 6-10 6V6Z" />,
+    edit: (
+      <>
+        <path d="M12 20h9" />
+        <path d="m16 4 4 4-11 11H5v-4L16 4Z" />
+        <path d="m14 6 4 4" />
+      </>
+    ),
+    trash: (
+      <>
+        <path d="M4 7h16M10 4h4m4 3-1 13H7L6 7m4 4v6m4-6v6" />
+      </>
+    ),
+    search: (
+      <>
+        <circle cx="10.7" cy="10.7" r="6.7" />
+        <path d="m16 16 5 5" />
+      </>
+    ),
+    close: <path d="M5 5 19 19M19 5 5 19" />,
+    check: <path d="m4 12 5 5L20 6" />,
+    refresh: (
+      <>
+        <path d="M20 7v5h-5M4 17v-5h5" />
+        <path d="M5.5 9A7 7 0 0 1 18 6.5L20 12M4 12l2 5.5A7 7 0 0 0 18.5 15" />
+      </>
+    ),
+    arrow: (
+      <>
+        <path d="M5 12h14m-6-6 6 6-6 6" />
+      </>
+    ),
+    info: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 11v5m0-8h.01" />
+      </>
+    ),
+    clock: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </>
+    ),
+    folder: (
+      <>
+        <path d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9H3V7Z" />
+      </>
+    ),
+    filter: (
+      <>
+        <path d="M4 7h16M7 12h10m-7 5h4" />
+      </>
+    ),
+  };
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {shapes[name]}
+    </svg>
+  );
+}
+
+function formatDuration(seconds) {
+  if (!Number.isFinite(seconds) || seconds <= 0) return "길이 확인 중";
+  const total = Math.round(seconds);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}
+
+function formatPrice(price) {
+  return Number(price) === 0
+    ? "무료"
+    : `${Number(price).toLocaleString("ko-KR")}원`;
+}
+
+function getStatus(video) {
+  if (video.hidden) return { label: "관리자 숨김", kind: "hidden" };
+  if (video.processingStatus === "READY")
+    return { label: "영상 등록 완료", kind: "ready" };
+  if (video.processingStatus === "FAILED")
+    return { label: "동작 확인 실패", kind: "failed" };
+  return { label: "동작 분석 중", kind: "pending" };
+}
+
+/**
+ * 전문가 영상 관리의 실제 작업 화면입니다.
+ * 등록·목록·수정·삭제·재생은 기존 Spring Boot API와 연결합니다.
+ * 로그인과 AI 준비 완료 처리는 별도 담당 영역이므로 임의의 게시 상태를 만들지 않습니다.
+ */
+export default function VideoManagePanel() {
+  const fileInputRef = useRef(null);
+  const currentFileUrl = useRef(null);
+  const [videos, setVideos] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [listError, setListError] = useState("");
+  const [notice, setNotice] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  const [title, setTitle] = useState("");
+  const [priceKrw, setPriceKrw] = useState("0");
+  const [videoFile, setVideoFile] = useState(null);
+  const [fileUrl, setFileUrl] = useState(null);
+  const [duration, setDuration] = useState(null);
+  const [dragging, setDragging] = useState(false);
+  const [fileError, setFileError] = useState("");
+
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [editing, setEditing] = useState(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editPrice, setEditPrice] = useState("0");
+  const [preview, setPreview] = useState(null);
+  const [toDelete, setToDelete] = useState(null);
+
+  // 진입할 때 실제 서버 목록을 읽습니다. 화면이 사라지면 응답을 반영하지 않습니다.
+  useEffect(() => {
+    let active = true;
+    referenceApi
+      .mine()
+      .then((rows) => {
+        if (active) {
+          setVideos(rows);
+          setLoading(false);
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          setListError(error.message);
+          setLoading(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // 자동 분석이 완료되면 사용자가 새로고침하지 않아도 상태가 변경됩니다.
+  useEffect(() => {
+    if (!videos.some((v) => v.processingStatus === "PROCESSING")) return undefined;
+    const timer = window.setInterval(() => {
+      referenceApi.mine().then((rows) => {
+        setVideos(rows);
+      }).catch(() => {});
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [videos]);
+
+  // 사용자가 선택한 로컬 영상의 임시 미리보기 URL을 페이지 이탈 시 정리합니다.
+  useEffect(
+    () => () => {
+      if (currentFileUrl.current) URL.revokeObjectURL(currentFileUrl.current);
+    },
+    [],
+  );
+
+  // 대화창에 있을 때 Esc를 눌러 닫습니다. 삭제는 반드시 확인 버튼을 눌러야 실행됩니다.
+  useEffect(() => {
+    if (!preview && !toDelete) return undefined;
+    function onEscape(event) {
+      if (event.key === "Escape" && !busy) {
+        setPreview(null);
+        setToDelete(null);
+      }
+    }
+    window.addEventListener("keydown", onEscape);
+    return () => window.removeEventListener("keydown", onEscape);
+  }, [preview, toDelete, busy]);
+
+  async function refresh() {
+    try {
+      const rows = await referenceApi.mine();
+      setVideos(rows);
+      setListError("");
+    } catch (error) {
+      setListError(error.message);
+    }
+  }
+
+  function clearFile() {
+    if (currentFileUrl.current) URL.revokeObjectURL(currentFileUrl.current);
+    currentFileUrl.current = null;
+    setVideoFile(null);
+    setFileUrl(null);
+    setDuration(null);
+    setFileError("");
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
+
+  function acceptFile(file) {
+    if (!file) return;
+    const ext = file.name.split(".").pop()?.toLowerCase();
+    if (!ALLOWED.includes(ext)) {
+      setFileError("MP4, MOV, WebM 영상만 등록할 수 있습니다.");
+      return;
+    }
+    if (file.size === 0 || file.size > MAX_SIZE) {
+      setFileError("파일 크기는 200MB 이하이며 비어 있지 않아야 합니다.");
+      return;
+    }
+    clearFile();
+    currentFileUrl.current = URL.createObjectURL(file);
+    setFileUrl(currentFileUrl.current);
+    setVideoFile(file);
+    setDuration(null);
+    setFileError("");
+  }
+
+  async function register(event) {
+    event.preventDefault();
+    if (!videoFile) {
+      setFileError("등록할 영상 파일을 선택해 주세요.");
+      return;
+    }
+    if (duration !== null && duration > MAX_SECONDS) {
+      setFileError("영상은 3분 이내여야 합니다.");
+      return;
+    }
+    const normalizedTitle = title.trim();
+    if (!normalizedTitle || normalizedTitle.length > 120) {
+      setNotice({
+        type: "error",
+        text: "영상 제목을 1~120자로 입력해 주세요.",
+      });
+      return;
+    }
+    if (!Number.isInteger(Number(priceKrw)) || Number(priceKrw) < 0) {
+      setNotice({
+        type: "error",
+        text: "가격을 0원 이상의 정수로 입력해 주세요.",
+      });
+      return;
+    }
+    setBusy(true);
+    setNotice(null);
+    try {
+      await referenceApi.registerMine({
+        video: videoFile,
+        title: normalizedTitle,
+        priceKrw: Number(priceKrw),
+      });
+      clearFile();
+      setTitle("");
+      setPriceKrw("0");
+      await refresh();
+      setNotice({
+        type: "success",
+        text: "영상 업로드가 완료됐습니다. 동작 분석 중이며 통과하면 영상으로 등록됩니다.",
+      });
+    } catch (error) {
+      setNotice({ type: "error", text: error.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function startEdit(video) {
+    setEditing(video.referenceId);
+    setEditTitle(video.title);
+    setEditPrice(String(video.priceKrw));
+  }
+
+  async function saveEdit(video) {
+    if (
+      !editTitle.trim() ||
+      editTitle.trim().length > 120 ||
+      !Number.isInteger(Number(editPrice)) ||
+      Number(editPrice) < 0
+    ) {
+      setNotice({
+        type: "error",
+        text: "영상 제목과 가격을 다시 확인해 주세요.",
+      });
+      return;
+    }
+    setBusy(true);
+    try {
+      await referenceApi.updateMine(video.referenceId, {
+        title: editTitle.trim(),
+        priceKrw: Number(editPrice),
+      });
+      setEditing(null);
+      await refresh();
+      setNotice({ type: "success", text: "영상 정보가 수정됐습니다." });
+    } catch (error) {
+      setNotice({ type: "error", text: error.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function confirmDelete() {
+    if (!toDelete) return;
+    setBusy(true);
+    try {
+      await referenceApi.deleteMine(toDelete.referenceId);
+      setToDelete(null);
+      setEditing(null);
+      setPreview(null);
+      await refresh();
+      setNotice({ type: "success", text: "영상이 삭제됐습니다." });
+    } catch (error) {
+      setNotice({ type: "error", text: error.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const pendingCount = videos.filter(
+    (v) => v.processingStatus === "PROCESSING",
+  ).length;
+  const readyCount = videos.filter(
+    (v) => v.processingStatus === "READY" && !v.hidden,
+  ).length;
+  const filtered = videos.filter((v) => {
+    const matchesText = [v.title, v.originalFileName].some(
+      (value) =>
+        String(value ?? "")
+          .toLowerCase()
+          .includes(query.toLowerCase().trim()),
+    );
+    const matchesStatus =
+      filter === "all" ||
+      (filter === "pending" && v.processingStatus === "PROCESSING") ||
+      (filter === "ready" && v.processingStatus === "READY" && !v.hidden);
+    return matchesText && matchesStatus;
+  });
+
+  return (
+    <section className={styles.workspace}>
+      <header className={styles.hero}>
+        <div className={styles.heroText}>
+          <div className={styles.eyebrow}>
+            <span className={styles.spark} /> EXPERT WORKSPACE{" "}
+            <span className={styles.heroSlash}>/</span> CONTENTS
+          </div>
+          <h1>
+            콘텐츠 스튜디오<span className={styles.titleDot}>.</span>
+          </h1>
+          <p>
+            영상을 등록하고 콘텐츠를 한곳에서
+            진행하세요.
+          </p>
+          <a href="#new-reference" className={styles.heroLink}>
+            새 영상 등록 <Icon name="arrow" size={17} />
+          </a>
+        </div>
+        <div className={styles.heroMetrics} aria-label="콘텐츠 현황">
+          <div>
+            <span>전체 콘텐츠</span>
+            <strong>{videos.length.toString().padStart(2, "0")}</strong>
+            <small>등록된 영상</small>
+          </div>
+          <div>
+            <span>동작 분석 중</span>
+            <strong>{pendingCount.toString().padStart(2, "0")}</strong>
+            <small>분석 준비 중</small>
+          </div>
+          <div>
+            <span>등록 완료</span>
+            <strong>{readyCount.toString().padStart(2, "0")}</strong>
+            <small>사용 가능한 영상</small>
+          </div>
+        </div>
+        <span className={styles.heroMark} aria-hidden="true">
+          M.
+        </span>
+      </header>
+
+      {notice && (
+        <div
+          role={notice.type === "error" ? "alert" : "status"}
+          className={`${styles.notice} ${notice.type === "error" ? styles.noticeError : styles.noticeSuccess}`}
+        >
+          <Icon name={notice.type === "error" ? "info" : "check"} size={18} />
+          <span>{notice.text}</span>
+          <button
+            type="button"
+            onClick={() => setNotice(null)}
+            aria-label="알림 닫기"
+          >
+            <Icon name="close" size={17} />
+          </button>
+        </div>
+      )}
+
+      <div className={styles.contentGrid}>
+        <section
+          className={styles.uploadColumn}
+          id="new-reference"
+          aria-label="새 영상 등록"
+        >
+          <div className={styles.sectionHeader}>
+            <div>
+              <div className={styles.sectionKicker}>CREATE CONTENT</div>
+              <h2>새 영상 등록</h2>
+              <p>촬영한 영상을 올리고 정보를 입력해 주세요.</p>
+            </div>
+            <span className={styles.sectionNumber}>01</span>
+          </div>
+
+          <form onSubmit={register} className={styles.editor}>
+            <div className={styles.fieldGroup}>
+              <label className={styles.fieldTitle} htmlFor="reference-title">
+                영상 제목 <span className={styles.required}>*</span>
+              </label>
+              <input
+                id="reference-title"
+                className={styles.textInput}
+                placeholder="예: 초보자를 위한 정확한 푸시업 자세"
+                value={title}
+                maxLength={120}
+                required
+                onChange={(event) => setTitle(event.target.value)}
+              />
+              <div className={styles.fieldMeta}>
+                <span>영상의 특징이 드러나는 제목을 입력해 주세요.</span>
+                <span>{title.length}/120</span>
+              </div>
+            </div>
+
+            <div className={styles.fieldGroup}>
+              <label className={styles.fieldTitle} htmlFor="reference-price">
+                콘텐츠 가격 <span className={styles.required}>*</span>
+              </label>
+              <div className={styles.priceField}>
+                <input
+                  id="reference-price"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={priceKrw}
+                  required
+                  onChange={(event) => setPriceKrw(event.target.value)}
+                />
+                <span>원</span>
+              </div>
+              <p className={styles.fieldHint}>
+                0원을 입력하면 무료 콘텐츠로 등록됩니다. 실제 결제 기능은 추후
+                연결됩니다.
+              </p>
+            </div>
+
+            <div className={styles.fieldGroup}>
+              <div className={styles.fieldTitle}>
+                영상 파일 <span className={styles.required}>*</span>
+              </div>
+              <input
+                ref={fileInputRef}
+                className={styles.visuallyHidden}
+                type="file"
+                accept=".mp4,.mov,.webm,video/mp4,video/quicktime,video/webm"
+                aria-label="영상 파일 선택"
+                onChange={(event) => acceptFile(event.target.files?.[0])}
+              />
+              {videoFile ? (
+                <div className={styles.fileSelected}>
+                  <video
+                    className={styles.localPreview}
+                    src={fileUrl}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    onLoadedMetadata={(event) => {
+                      const seconds = event.currentTarget.duration;
+                      if (Number.isFinite(seconds)) {
+                        setDuration(seconds);
+                        if (seconds > MAX_SECONDS)
+                          setFileError(
+                            "영상 길이가 3분을 초과합니다. 더 짧은 영상을 선택해 주세요.",
+                          );
+                      }
+                    }}
+                  />
+                  <div className={styles.fileDetails}>
+                    <div className={styles.fileDetailsIcon}>
+                      <Icon name="video" size={20} />
+                    </div>
+                    <div className={styles.fileInfo}>
+                      <strong title={videoFile.name}>{videoFile.name}</strong>
+                      <small>
+                        {(videoFile.size / (1024 * 1024)).toFixed(1)} MB ·{" "}
+                        {formatDuration(duration)}
+                      </small>
+                    </div>
+                    <button
+                      type="button"
+                      className={styles.iconButton}
+                      onClick={clearFile}
+                      aria-label="선택한 영상 제거"
+                    >
+                      <Icon name="close" size={18} />
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  className={`${styles.dropzone} ${dragging ? styles.dropzoneActive : ""}`}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => fileInputRef.current?.click()}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      fileInputRef.current?.click();
+                    }
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragging(true);
+                  }}
+                  onDragLeave={(e) => {
+                    e.preventDefault();
+                    setDragging(false);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setDragging(false);
+                    acceptFile(e.dataTransfer.files?.[0]);
+                  }}
+                >
+                  <div className={styles.uploadIcon}>
+                    <Icon name="upload" size={25} />
+                  </div>
+                  <strong>영상 파일을 이곳에 끌어다 놓으세요</strong>
+                  <p>또는 클릭해서 파일을 선택할 수 있습니다.</p>
+                  <span className={styles.fileSelect}>
+                    파일 찾아보기 <Icon name="arrow" size={15} />
+                  </span>
+                  <small>
+                    MP4 · MOV · WebM &nbsp; / &nbsp; 최대 200MB · 3분
+                  </small>
+                </div>
+              )}
+              {fileError && (
+                <p className={styles.inputError} role="alert">
+                  <Icon name="info" size={15} />
+                  {fileError}
+                </p>
+              )}
+            </div>
+
+            <div className={styles.submitArea}>
+              <div className={styles.submitHelp}>
+                <Icon name="info" size={17} />
+                <p>
+                  영상 업로드 후 동작을 자동으로 확인합니다. 확인이 어려우면
+                  다시 촬영하도록 안내합니다.
+                </p>
+              </div>
+              <button
+                type="submit"
+                className={styles.submitButton}
+                disabled={busy || !videoFile || Boolean(fileError)}
+              >
+                {busy ? (
+                  <span className={styles.spinner} />
+                ) : (
+                  <Icon name="upload" size={18} />
+                )}
+                {busy ? "영상 등록 중..." : "영상 등록하기"}
+                {!busy && <Icon name="arrow" size={19} />}
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section
+          className={styles.libraryColumn}
+          aria-label="내 영상 목록"
+        >
+          <div className={styles.sectionHeader}>
+            <div>
+              <div className={styles.sectionKicker}>MY CONTENTS</div>
+              <h2>
+                내 영상{" "}
+                <span className={styles.count}>{videos.length}</span>
+              </h2>
+              <p>등록한 콘텐츠의 상태를 확인하고 정보를 관리하세요.</p>
+            </div>
+            <button
+              type="button"
+              title="영상 목록 새로고침"
+              className={styles.refreshButton}
+              onClick={refresh}
+              disabled={busy || loading}
+            >
+              <Icon name="refresh" size={18} />
+              <span>새로고침</span>
+            </button>
+          </div>
+
+          <div className={styles.libraryToolbar}>
+            <div className={styles.searchBox}>
+              <Icon name="search" size={17} />
+              <input
+                aria-label="영상 검색"
+                placeholder="영상 제목 검색"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+              {query && (
+                <button
+                  type="button"
+                  aria-label="검색어 지우기"
+                  onClick={() => setQuery("")}
+                >
+                  <Icon name="close" size={15} />
+                </button>
+              )}
+            </div>
+            <div className={styles.tabs} aria-label="영상 상태 필터">
+              {[
+                { id: "all", label: "전체" },
+                { id: "pending", label: "준비 대기" },
+                { id: "ready", label: "준비 완료" },
+              ].map((tab) => (
+                <button
+                  type="button"
+                  key={tab.id}
+                  aria-pressed={filter === tab.id}
+                  className={filter === tab.id ? styles.tabActive : ""}
+                  onClick={() => setFilter(tab.id)}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {listError && (
+            <div className={styles.listError} role="alert">
+              <Icon name="info" size={19} /> 목록을 가져오지 못했습니다.{" "}
+              {listError}
+              <button type="button" onClick={refresh}>
+                다시 시도
+              </button>
+            </div>
+          )}
+
+          {loading ? (
+            <div className={styles.emptyList}>
+              <span className={styles.spinner} />
+              <p>등록한 영상을 불러오고 있습니다.</p>
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className={styles.emptyList}>
+              <div className={styles.emptyIcon}>
+                <Icon name="folder" size={28} />
+              </div>
+              <h3>
+                {query || filter !== "all"
+                  ? "조건에 맞는 영상이 없습니다."
+                  : "아직 등록한 영상이 없습니다."}
+              </h3>
+              <p>
+                {query || filter !== "all"
+                  ? "검색어 또는 상태 필터를 변경해 보세요."
+                  : "첫 번째 영상을 등록하면 이곳에서 관리할 수 있습니다."}
+              </p>
+              {query || filter !== "all" ? (
+                <button
+                  type="button"
+                  className={styles.resetFilter}
+                  onClick={() => {
+                    setQuery("");
+                    setFilter("all");
+                  }}
+                >
+                  필터 초기화
+                </button>
+              ) : (
+                <a href="#new-reference" className={styles.resetFilter}>
+                  영상 등록하러 가기 <Icon name="arrow" size={15} />
+                </a>
+              )}
+            </div>
+          ) : (
+            <div className={styles.videoList}>
+              {filtered.map((video, index) => {
+                const status = getStatus(video);
+                return (
+                  <article key={video.referenceId} className={styles.videoCard}>
+                    <div className={styles.videoThumb}>
+                      <div className={styles.thumbAccent} aria-hidden="true" />
+                      <span className={styles.thumbIndex}>
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <div className={styles.thumbCenter}>
+                        <Icon name="play" size={23} />
+                      </div>
+                      <button
+                        type="button"
+                        className={styles.thumbPlay}
+                        aria-label={video.title + " 재생"}
+                        onClick={() => setPreview(video)}
+                      >
+                        <Icon name="play" size={17} />
+                      </button>
+                    </div>
+
+                    <div className={styles.videoBody}>
+                      <div className={styles.videoTopLine}>
+                        <span
+                          className={`${styles.statusTag} ${styles[status.kind]}`}
+                        >
+                          <span /> {status.label}
+                        </span>
+                      </div>
+                      <h3 title={video.title}>{video.title}</h3>
+                      {video.processingStatus === "FAILED" && (
+                        <p role="alert" className={styles.inputError}>
+                          {video.poseError || "동작을 확인할 수 없습니다. 다시 촬영해 주세요."}
+                        </p>
+                      )}
+                      <div className={styles.videoMeta}>
+                        <span>{formatDuration(video.durationSeconds)}</span>
+                        <i aria-hidden="true">·</i>
+                        <strong>{formatPrice(video.priceKrw)}</strong>
+                      </div>
+                      <div className={styles.videoActions}>
+                        <button type="button" onClick={() => setPreview(video)}>
+                          <Icon name="play" size={16} /> 미리보기
+                        </button>
+                        <button type="button" onClick={() => startEdit(video)}>
+                          <Icon name="edit" size={16} /> 수정
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.dangerAction}
+                          onClick={() => setToDelete(video)}
+                        >
+                          <Icon name="trash" size={16} /> 삭제
+                        </button>
+                      </div>
+                      {editing === video.referenceId && (
+                        <div className={styles.inlineEdit}>
+                          <label>
+                            영상 제목
+                            <input
+                              autoFocus
+                              value={editTitle}
+                              maxLength={120}
+                              onChange={(event) =>
+                                setEditTitle(event.target.value)
+                              }
+                            />
+                          </label>
+                          <label>
+                            가격 (원)
+                            <input
+                              type="number"
+                              min="0"
+                              step="1"
+                              value={editPrice}
+                              onChange={(event) =>
+                                setEditPrice(event.target.value)
+                              }
+                            />
+                          </label>
+                          <div>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => saveEdit(video)}
+                            >
+                              변경사항 저장
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => setEditing(null)}
+                            >
+                              취소
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+          <div className={styles.listFootnote}>
+            <Icon name="info" size={16} />
+            <p>
+              동작 분석을 통과한 영상만 학습용 영상으로 공개됩니다.
+              실패한 영상은 다시 촬영해 등록해 주세요.
+            </p>
+          </div>
+        </section>
+      </div>
+
+      {preview && (
+        <div
+          className={styles.modalBackdrop}
+          role="presentation"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setPreview(null);
+          }}
+        >
+          <section
+            className={styles.previewModal}
+            role="dialog"
+            aria-modal="true"
+            aria-label="영상 미리보기"
+          >
+            <div className={styles.modalHeader}>
+              <div>
+                <span>VIDEO PREVIEW</span>
+                <h2>{preview.title}</h2>
+              </div>
+              <button
+                type="button"
+                aria-label="미리보기 닫기"
+                onClick={() => setPreview(null)}
+              >
+                <Icon name="close" size={20} />
+              </button>
+            </div>
+            <video
+              src={referenceApi.previewUrl(preview.referenceId)}
+              controls
+              playsInline
+              autoPlay
+            />
+            <div className={styles.previewInfo}>
+              <span>{formatDuration(preview.durationSeconds)}</span>
+              <span>{formatPrice(preview.priceKrw)}</span>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {toDelete && (
+        <div
+          className={styles.modalBackdrop}
+          role="presentation"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !busy) setToDelete(null);
+          }}
+        >
+          <section
+            className={styles.deleteModal}
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-reference-title"
+            aria-describedby="delete-reference-description"
+          >
+            <div className={styles.deleteIcon}>
+              <Icon name="trash" size={22} />
+            </div>
+            <h2 id="delete-reference-title">영상을 삭제하시겠습니까?</h2>
+            <p id="delete-reference-description">
+              <strong>{toDelete.title}</strong> 영상과 원본 파일이 영구
+              삭제됩니다. 삭제 후에는 복구할 수 없습니다.
+            </p>
+            <div className={styles.deleteButtons}>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setToDelete(null)}
+              >
+                취소
+              </button>
+              <button type="button" disabled={busy} onClick={confirmDelete}>
+                {busy ? "삭제 중..." : "영상 삭제"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+    </section>
+  );
+}

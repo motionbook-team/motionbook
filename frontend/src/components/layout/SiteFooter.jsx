@@ -7,7 +7,7 @@ export default function SiteFooter() {
           <h2>
             Motion to Motion<span>.</span>
           </h2>
-          <p>운동을 이해하는 새로운 시선.</p>
+          <p>움직임을 배우는 새로운 시선.</p>
         </div>
         <div>
           AI movement analysis concept

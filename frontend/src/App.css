@@ -1243,3 +1243,93 @@ button:active {
     display: none;
   }
 }
+
+/* Home expert discovery */
+.experts-showcase {
+  padding-block: 105px 115px;
+}
+.home-expert-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.home-expert-card {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  padding: 0;
+}
+.home-expert-photo {
+  position: relative;
+  height: 330px;
+  overflow: hidden;
+  background: #dce1d9;
+}
+.home-expert-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(.65);
+  transition: transform .3s ease;
+}
+.home-expert-card:hover .home-expert-photo img {
+  transform: scale(1.035);
+}
+.home-expert-photo > span {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  padding: 11px 15px;
+  background: #fefefb;
+  color: #293c30;
+  font-size: 12px;
+  font-weight: 800;
+}
+.home-expert-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding-top: 20px;
+}
+.home-expert-field {
+  font-size: 12px;
+  color: #9a6c5d;
+  font-weight: 700;
+}
+.home-expert-info h3 {
+  margin-top: 6px;
+  font-size: 25px;
+}
+.home-expert-arrow {
+  font-size: 25px;
+  color: #7b877c;
+}
+.home-expert-note {
+  margin-top: 18px;
+  font-size: 12px;
+  color: #7e8179;
+}
+@media (max-width: 730px) {
+  .experts-showcase { padding-block: 75px; }
+  .home-expert-grid { grid-template-columns: 1fr; gap: 32px; }
+  .home-expert-photo { height: 260px; }
+}
+
+/* Portrait-led instructor directory */
+.home-expert-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+.home-expert-photo { height: auto; aspect-ratio: 3 / 4; }
+.home-expert-photo img { object-position: center 35%; }
+.home-expert-bio { margin-top: 9px; color: #7e8179; font-size: 13px; line-height: 1.7; }
+.expert-profile-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 38px 22px; }
+.expert-profile-card { text-align: left; padding: 0; min-width: 0; }
+.expert-profile-photo { aspect-ratio: 3 / 4; overflow: hidden; background: #e1e4dc; margin-bottom: 20px; }
+.expert-profile-photo img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: center 35%; transition: transform .25s ease; }
+.expert-profile-card:hover img { transform: scale(1.035); }
+.expert-profile-card h2 { font-size: 25px; margin-top: 7px; }
+.expert-profile-card p { margin-top: 10px; color: #7e8179; font-size: 13px; line-height: 1.75; }
+.expert-profile-link { display: inline-block; border-bottom: 1px solid currentColor; padding-bottom: 6px; margin-top: 20px; font-size: 13px; font-weight: 700; }
+@media (max-width: 730px) { .home-expert-grid, .expert-profile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; } .home-expert-info h3, .expert-profile-card h2 { font-size: 20px; } .home-expert-photo > span { right: 8px; bottom: 8px; padding: 8px; font-size: 10px; } }
+@media (max-width: 420px) { .home-expert-grid, .expert-profile-grid { grid-template-columns: 1fr; } }

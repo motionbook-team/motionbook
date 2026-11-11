@@ -1,36 +1,51 @@
+import { useEffect, useState } from "react";
 import { useApp } from "../context/appContext.js";
-import ExerciseCards from "../components/exercises/ExerciseCards.jsx";
+import { referenceApi } from "../services/references.js";
+import ReferenceCards from "../components/videos/ReferenceCards.jsx";
 
-/**
- * 사용자 홈: 서비스 소개와 운동 카드. 카드 자체는 공통 컴포넌트를 사용합니다.
- * 이 페이지는 다른 팀원의 서비스 코드를 직접 수정하지 않고 API를 통해 연결하도록 분리했습니다.
- */
 export default function HomePage() {
-  const { go, data, photos } = useApp();
+  const { go, photos, experts, E } = useApp();
+  const [references, setReferences] = useState([]);
+  const [referencesLoading, setReferencesLoading] = useState(true);
+  const [referencesError, setReferencesError] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    referenceApi.list({}, { signal: controller.signal })
+      .then((rows) => {
+        if (!controller.signal.aborted) setReferences(rows);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setReferencesError(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setReferencesLoading(false);
+      });
+    return () => controller.abort();
+  }, []);
+
   return (
     <main>
       <section className="hero">
         <img
           src="https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=1800&q=85"
-          alt="체육관에서 운동하는 사람"
+          alt="움직임을 연습하는 사람"
         />
         <div className="hero-shade"></div>
         <div className="shell hero-content">
-          <p>운동 자세를 배우는 새로운 방법</p>
+          <p>움직임을 배우는 새로운 방법</p>
           <h1>
-            움직임을 보고.
+            움직임을 보고
             <br />
-            직접 해보고.
-            <br />
-            <em>차이를 발견하다.</em>
+            <em>차이를 발견하다</em>
           </h1>
           <div className="hero-desc">
-            운동의 시작은 내 움직임을 아는 것부터.
+            전문가의 움직임을 살펴보고,
             <br />
-            기준 동작을 따라 하고 나의 자세를 비교해 보세요.
+            내 움직임과 비교하며 익혀보세요.
           </div>
           <button className="button light" onClick={() => go("library")}>
-            운동 찾아보기 <span>↗</span>
+            영상 둘러보기 <span>↗</span>
           </button>
         </div>
         <div className="hero-bottom shell">
@@ -41,61 +56,105 @@ export default function HomePage() {
       <section className="shell section">
         <div className="section-intro">
           <div>
-            <div className="eyeline">운동 라이브러리</div>
+            <div className="eyeline">라이브러리</div>
             <h2>
-              오늘은 어떤 움직임을
+              어떤 자세를
               <br />
-              연습할까요?
+              배워볼까요?
             </h2>
           </div>
           <div className="intro-right">
             <p>
-              특별한 장비보다 중요한 건 정확하게 움직이는 습관입니다. 운동을
-              선택하고 한 동작씩 익혀보세요.
+              전문가가 등록한 다양한 영상을 확인하고,
+              <br />
+              원하는 영상을 선택해 보세요.
             </p>
             <button className="underlink" onClick={() => go("library")}>
-              전체 운동 보기 ↗
+              영상 전체 보기 ↗
             </button>
           </div>
         </div>
-        <ExerciseCards
-          items={data.slice(0, 3)}
-          onSelect={(exerciseId) => go("detail", exerciseId)}
-        />
+        {referencesLoading ? (
+          <p role="status">공개 영상을 불러오는 중입니다.</p>
+        ) : referencesError ? (
+          <p role="status">영상 목록을 가져오지 못했습니다. 라이브러리에서 다시 확인해 주세요.</p>
+        ) : references.length ? (
+          <ReferenceCards items={references.slice(0, 3)} />
+        ) : (
+          <p role="status">공개된 영상이 아직 없습니다.</p>
+        )}
+      </section>
+      <section className="shell experts-showcase">
+        <div className="section-intro">
+          <div>
+            <div className="eyeline">EXPERTS</div>
+            <h2>전문가를 만나보세요</h2>
+          </div>
+          <div className="intro-right">
+            <p>다양한 분야의 전문가를 살펴보고, 관심 있는 사람의 프로필을 확인해 보세요.</p>
+            <button className="underlink" onClick={() => go("experts")}>
+              전문가 전체 보기 ↗
+            </button>
+          </div>
+        </div>
+        <div className="home-expert-grid">
+          {experts.slice(0, 3).map((person, index) => (
+            <button
+              type="button"
+              className="home-expert-card"
+              key={person.id}
+              onClick={() => {
+                E(person.id);
+                go("expert-detail", person.id);
+              }}
+            >
+              <div className="home-expert-photo">
+                <img
+                  src={index === 0
+                    ? "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=750&h=1000&fit=crop&q=85"
+                    : index === 1 ? "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=750&h=1000&fit=crop&q=85" : "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=750&h=1000&fit=crop&q=85"}
+                  alt="프로필 예시 인물 사진"
+                  loading="lazy"
+                />
+                <span>프로필 보기 ↗</span>
+              </div>
+              <div className="home-expert-info">
+                <div>
+                  <span className="home-expert-field">{person.field}</span>
+                  <h3>{person.name}</h3><p className="home-expert-bio">{person.bio}</p>
+                </div>
+                <span className="home-expert-arrow" aria-hidden="true">↗</span>
+              </div>
+            </button>
+          ))}
+        </div>
+        <p className="home-expert-note">현재 프로필과 이미지는 화면 구성을 위한 예시입니다.</p>
       </section>
       <section className="feature">
         <div className="shell feature-inner">
           <div>
             <div className="eyeline">동작 분석</div>
             <h2>
-              느낌이 아닌,
+              느낌이 아닌
               <br />
-              움직임의 차이를.
+              움직임의 차이를
             </h2>
             <p>
-              기준 동작과 내가 촬영한 영상을 나란히 비교합니다. 관절의 움직임과
-              타이밍을 확인하며 다음 연습의 방향을 찾아보세요.
+              전문가의 영상과 내가 촬영한 영상을 나란히 비교합니다.
+              <br />
+              움직임과 타이밍을 확인하며 연습의 방향을 찾아보세요.
             </p>
             <button className="button dark" onClick={() => go("studio")}>
               분석 스튜디오 보기 <span>↗</span>
             </button>
           </div>
           <div className="feature-images">
-            <img src={photos[0]} alt="운동 기준 예시" />
-            <img src={photos[1]} alt="운동 비교 예시" />
-            <span>기준 동작</span>
+            <img src={photos[0]} alt="전문가 영상 참고 이미지" />
+            <img src={photos[1]} alt="동작 비교 참고 이미지" />
+            <span>전문가 영상</span>
             <span>나의 움직임</span>
           </div>
         </div>
-      </section>
-      <section className="shell closing">
-        <h2>
-          나에게 맞는 속도로,
-          <br />한 동작씩.
-        </h2>
-        <button className="button dark" onClick={() => go("library")}>
-          운동 시작하기 <span>↗</span>
-        </button>
       </section>
     </main>
   );

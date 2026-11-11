@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocation } from "react-router";
 import { useApp } from "../../context/appContext.js";
 
 // 현재는 권한별 메뉴 UI 시연입니다. 실제 역할 검사는 서버 인증이 연결된 뒤 추가합니다.
@@ -10,6 +11,14 @@ const roles = [
 
 export default function SiteHeader() {
   const { role, SetRole, go } = useApp();
+  const { pathname } = useLocation();
+  // 주소로 전문가/관리자 화면에 직접 들어와도 상단 역할 표시가 정확해야 합니다.
+  const activeRole =
+    pathname === "/expert/manage"
+      ? "expert"
+      : pathname === "/admin"
+        ? "admin"
+        : role;
   const [menu, M] = useState(false);
 
   // 다른 화면으로 이동하면 모바일 메뉴도 닫습니다.
@@ -39,8 +48,8 @@ export default function SiteHeader() {
           {roles.map(([key, label]) => (
             <button
               key={key}
-              className={role === key ? "active" : ""}
-              aria-pressed={role === key}
+              className={activeRole === key ? "active" : ""}
+              aria-pressed={activeRole === key}
               onClick={() => changeRole(key)}
             >
               {label}
@@ -48,17 +57,17 @@ export default function SiteHeader() {
           ))}
         </div>
         <nav className={menu ? "open" : ""} aria-label="주 메뉴">
-          {role === "user" ? (
+          {activeRole === "user" ? (
             <>
               <button onClick={() => navigateTo("home")}>홈</button>
               <button onClick={() => navigateTo("library")}>
-                운동 라이브러리
+                라이브러리
               </button>
               <button onClick={() => navigateTo("experts")}>전문가 찾기</button>
               <button onClick={() => navigateTo("studio")}>동작 분석</button>
               <button onClick={() => navigateTo("history")}>내 기록</button>
             </>
-          ) : role === "expert" ? (
+          ) : activeRole === "expert" ? (
             <>
               <button onClick={() => navigateTo("expert-manage")}>
                 프로필·영상 관리
@@ -75,17 +84,17 @@ export default function SiteHeader() {
           className="nav-action"
           onClick={() =>
             navigateTo(
-              role === "user"
+              activeRole === "user"
                 ? "library"
-                : role === "expert"
+                : activeRole === "expert"
                   ? "expert-manage"
                   : "admin",
             )
           }
         >
-          {role === "user"
-            ? "운동 시작하기"
-            : role === "expert"
+          {activeRole === "user"
+            ? "영상 보기"
+            : activeRole === "expert"
               ? "영상 관리"
               : "운영 관리"}
           　↗

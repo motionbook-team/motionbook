@@ -44,10 +44,10 @@ function VideoPreview({ expert, item, videoUrl, file }) {
   return (
     <div className="comparison">
       <div>
-        <h3>01　{expert.name} 기준 동작</h3>
+        <h3>01　{expert.name} 전문가 동작</h3>
         <img src={item.img} alt="기준 이미지" />
         <small>
-          기준 영상 영역 · 샘플 · {formatPrice(expert.price)} (판매 예시)
+          동작 영상 영역 · 샘플 · {formatPrice(expert.price)} (판매 예시)
         </small>
       </div>
       <div>

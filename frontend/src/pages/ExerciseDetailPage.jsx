@@ -8,17 +8,17 @@ import { useParams } from "react-router";
 export default function ExerciseDetailPage() {
   const { go, data, chooseFile } = useApp();
   const { exerciseId } = useParams();
-  const item = data.find((x) => x.id === Number(exerciseId)) ?? data[0];
+  const item = data.find((x) => x.code === exerciseId || x.id === Number(exerciseId)) ?? data[0];
   const id = item.id;
   return (
     <main className="shell detail inner-page">
       <button className="back" onClick={() => go("library")}>
-        ← 운동 라이브러리
+        ← 동작 라이브러리
       </button>
       <div className="detail-grid">
         <div className="detail-image">
           <img src={item.img} alt={item.name + " 운동 이미지"} />
-          <small>운동 이미지 / 기준 영상은 추후 등록</small>
+          <small>운동 이미지 / 동작 영상은 추후 등록</small>
         </div>
         <div className="detail-copy">
           <div className="eyeline">
@@ -60,7 +60,7 @@ export default function ExerciseDetailPage() {
         </div>
         <ol>
           <li>카메라에 전신이 보이도록 위치를 잡습니다.</li>
-          <li>기준 동작의 움직임을 먼저 살펴봅니다.</li>
+          <li>전문가 동작의 움직임을 먼저 살펴봅니다.</li>
           <li>같은 방향에서 동작을 한 번 수행합니다.</li>
         </ol>
         <div>

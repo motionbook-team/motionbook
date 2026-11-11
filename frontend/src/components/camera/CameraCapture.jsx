@@ -268,8 +268,8 @@ export default function CameraCapture({ onRecorded }) {
         </p>
       )}
       <p className="camera-footnote">
-        촬영한 영상은 이 기기의 브라우저에서만 처리되며 서버로 전송되지
-        않습니다. 스마트폰에서는 HTTPS 접속이 필요합니다.
+        촬영을 마친 뒤 스튜디오에서 '영상 서버에 저장하기'를 누르면 실제로 업로드됩니다.
+        스마트폰에서는 HTTPS 접속이 필요합니다.
       </p>
     </div>
   );
