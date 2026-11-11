@@ -211,3 +211,6 @@
     padding: 12px 15px 18px;
   }
 }
+
+.customThumbnail { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; pointer-events: none; }
+.poster .posterPlay, .poster .duration { z-index: 2; }

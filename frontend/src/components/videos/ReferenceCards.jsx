@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { referenceApi } from "../../services/references.js";
+import { getThumbnail } from "../../services/thumbnails.js";
 import styles from "./ReferenceCards.module.css";
 
 function priceText(value) {
@@ -32,6 +33,7 @@ export default function ReferenceCards({ items }) {
           return (
             <article key={item.referenceId} className={styles.card}>
               <div className={styles.poster}>
+                {getThumbnail(item.referenceId) && <img src={getThumbnail(item.referenceId)} alt="" className={styles.customThumbnail} />}
                 {free ? (
                   <video
                     src={referenceApi.publicVideoUrl(item.referenceId)}

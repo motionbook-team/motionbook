@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { referenceApi } from "../../services/references.js";
+import { getThumbnail, saveThumbnail, removeThumbnail } from "../../services/thumbnails.js";
 import styles from "./VideoManagePanel.module.css";
 
 const MAX_SIZE = 200 * 1024 * 1024;
@@ -134,6 +135,8 @@ export default function VideoManagePanel() {
   const [duration, setDuration] = useState(null);
   const [dragging, setDragging] = useState(false);
   const [fileError, setFileError] = useState("");
+  const [newThumbnail, setNewThumbnail] = useState(null);
+  const [thumbnailPreview, setThumbnailPreview] = useState(null);
 
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
@@ -142,6 +145,7 @@ export default function VideoManagePanel() {
   const [editPrice, setEditPrice] = useState("0");
   const [preview, setPreview] = useState(null);
   const [toDelete, setToDelete] = useState(null);
+  const [thumbnailVersion, setThumbnailVersion] = useState(0);
 
   // 진입할 때 실제 서버 목록을 읽습니다. 화면이 사라지면 응답을 반영하지 않습니다.
   useEffect(() => {
@@ -207,6 +211,21 @@ export default function VideoManagePanel() {
     }
   }
 
+  function clearThumbnail() {
+    setNewThumbnail(null);
+    setThumbnailPreview(null);
+  }
+  function selectThumbnail(file) {
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 8 * 1024 * 1024) {
+      setNotice({ type: "error", text: "JPG, PNG, WebP 이미지(8MB 이하)를 선택해 주세요." });
+      return;
+    }
+    setNewThumbnail(file);
+    const reader = new FileReader();
+    reader.onload = () => setThumbnailPreview(reader.result);
+    reader.readAsDataURL(file);
+  }
   function clearFile() {
     if (currentFileUrl.current) URL.revokeObjectURL(currentFileUrl.current);
     currentFileUrl.current = null;
@@ -264,19 +283,27 @@ export default function VideoManagePanel() {
     setBusy(true);
     setNotice(null);
     try {
-      await referenceApi.registerMine({
+      const created = await referenceApi.registerMine({
         video: videoFile,
         title: normalizedTitle,
         priceKrw: Number(priceKrw),
       });
+      let thumbnailError = null;
+      if (newThumbnail && created?.referenceId) {
+        try {
+          await saveThumbnail(created.referenceId, newThumbnail);
+        } catch (error) {
+          thumbnailError = error.message;
+        }
+      }
+      clearThumbnail();
       clearFile();
       setTitle("");
       setPriceKrw("0");
       await refresh();
-      setNotice({
-        type: "success",
-        text: "영상 업로드가 완료됐습니다. 동작 분석 중이며 통과하면 영상으로 등록됩니다.",
-      });
+      setNotice(thumbnailError
+        ? { type: "error", text: `영상은 등록됐지만 썸네일을 저장하지 못했습니다: ${thumbnailError}` }
+        : { type: "success", text: "영상이 등록됐습니다. 동작 분석이 끝나면 공개됩니다." });
     } catch (error) {
       setNotice({ type: "error", text: error.message });
     } finally {
@@ -319,11 +346,22 @@ export default function VideoManagePanel() {
     }
   }
 
+  async function changeThumbnail(video, file) {
+    if (!file) return;
+    try {
+      await saveThumbnail(video.referenceId, file);
+      setThumbnailVersion((n) => n + 1);
+      setNotice({ type: "success", text: "썸네일이 변경됐습니다. 현재 브라우저에 저장됩니다." });
+    } catch (error) {
+      setNotice({ type: "error", text: error.message });
+    }
+  }
   async function confirmDelete() {
     if (!toDelete) return;
     setBusy(true);
     try {
       await referenceApi.deleteMine(toDelete.referenceId);
+      removeThumbnail(toDelete.referenceId);
       setToDelete(null);
       setEditing(null);
       setPreview(null);
@@ -570,6 +608,23 @@ export default function VideoManagePanel() {
               )}
             </div>
 
+            {videoFile && (
+              <div className={styles.fieldGroup}>
+                <div className={styles.fieldTitle}>썸네일 이미지 (선택)</div>
+                <label className={styles.uploadThumbnailField}>
+                  이미지 선택
+                  <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { selectThumbnail(event.target.files?.[0]); event.target.value = ""; }} />
+                </label>
+                {thumbnailPreview && <div className={styles.newThumbnailPreview}><img src={thumbnailPreview} alt="선택한 썸네일 미리보기" /><button type="button" onClick={clearThumbnail}>이미지 제거</button></div>}
+                <p className={styles.fieldHint}>
+                  권장 크기: 1280 × 720px (가로 16:9) · JPG, PNG, WebP · 최대 8MB
+                  <br />
+                  이미지가 다른 비율이면 가운데를 기준으로 잘립니다. 중요한 인물이나 글자는 중앙에 배치해 주세요.
+                  <br />
+                  썸네일은 선택사항이며, 등록 후에도 변경할 수 있습니다.
+                </p>
+              </div>
+            )}
             <div className={styles.submitArea}>
               <div className={styles.submitHelp}>
                 <Icon name="info" size={17} />
@@ -712,6 +767,9 @@ export default function VideoManagePanel() {
                 return (
                   <article key={video.referenceId} className={styles.videoCard}>
                     <div className={styles.videoThumb}>
+                      {thumbnailVersion >= 0 && getThumbnail(video.referenceId) && (
+                        <img className={styles.customThumbnail} src={getThumbnail(video.referenceId)} alt="" />
+                      )}
                       <div className={styles.thumbAccent} aria-hidden="true" />
                       <span className={styles.thumbIndex}>
                         {String(index + 1).padStart(2, "0")}
@@ -752,6 +810,10 @@ export default function VideoManagePanel() {
                         <button type="button" onClick={() => setPreview(video)}>
                           <Icon name="play" size={16} /> 미리보기
                         </button>
+                        <label className={styles.thumbnailUpload}>
+                          썸네일 변경
+                          <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { changeThumbnail(video, event.target.files?.[0]); event.target.value = ""; }} />
+                        </label>
                         <button type="button" onClick={() => startEdit(video)}>
                           <Icon name="edit" size={16} /> 수정
                         </button>
