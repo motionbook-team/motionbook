@@ -1,0 +1,144 @@
+package com.motionbook;
+
+import jakarta.annotation.PostConstruct;
+import java.io.IOException;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.*;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
+
+/**
+ * 전문가 영상의 제목·가격·상태 정보를 PostgreSQL에 저장하는 간단한 클래스입니다.
+ *
+ * 영상 원본은 기존 uploads/ 폴더에 남기고, 여기서는 정보만 SQL로 관리합니다.
+ * 테이블 생성·수정은 Flyway의 V*.sql 파일이 담당합니다.
+ * Spring Data JPA를 도입하지 않아 SQL을 바로 읽고 이해할 수 있습니다.
+ */
+@Component
+public class VideoCatalog {
+    public record ReferenceVideo(
+        UUID referenceId, UUID expertId, String exerciseId, String title, int priceKrw,
+        String processingStatus, boolean hidden, String originalFileName, double durationSeconds, String poseError
+    ) {}
+
+    private final JdbcTemplate db;
+    private final Path legacyFolder;
+
+    public VideoCatalog(JdbcTemplate db, @Value("${motionbook.data-dir:data}") String dataDir) {
+        this.db = db;
+        this.legacyFolder = Paths.get(dataDir).toAbsolutePath().normalize().resolve("references");
+    }
+
+    // DB의 컬럼을 화면/API에서 사용하는 필드명으로 한 번만 변환합니다.
+    private final org.springframework.jdbc.core.RowMapper<ReferenceVideo> mapper = (rs, row) ->
+        new ReferenceVideo(
+            rs.getObject("reference_id", UUID.class),
+            rs.getObject("expert_id", UUID.class),
+            rs.getString("exercise_id"),
+            rs.getString("title"),
+            rs.getInt("price_krw"),
+            rs.getString("processing_status"),
+            rs.getBoolean("hidden"),
+            rs.getString("original_file_name"),
+            rs.getDouble("duration_seconds"),
+            rs.getString("pose_error")
+        );
+
+    /** 영상 조회는 서버 메모리가 아닌 PostgreSQL 데이터를 읽습니다. */
+    public List<ReferenceVideo> all() {
+        return db.query("SELECT * FROM reference_videos ORDER BY title", mapper);
+    }
+
+    public ReferenceVideo require(UUID id) {
+        List<ReferenceVideo> rows = db.query(
+            "SELECT * FROM reference_videos WHERE reference_id = ?", mapper, id
+        );
+        if (rows.isEmpty()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "영상을 찾을 수 없습니다.");
+        }
+        return rows.get(0);
+    }
+
+    /**
+     * 같은 영상번호가 있으면 수정, 없으면 새로 등록합니다.
+     * 업로드·수정 컨트롤러가 기존과 똑같이 save()만 호출하면 됩니다.
+     */
+    public synchronized void save(ReferenceVideo video) throws IOException {
+        db.update("""
+            INSERT INTO reference_videos
+                (reference_id, expert_id, exercise_id, title, price_krw,
+                 processing_status, hidden, original_file_name, duration_seconds)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT (reference_id) DO UPDATE SET
+                title = EXCLUDED.title,
+                price_krw = EXCLUDED.price_krw,
+                processing_status = EXCLUDED.processing_status,
+                hidden = EXCLUDED.hidden
+            """,
+            video.referenceId(), video.expertId(), video.exerciseId(), video.title(),
+            video.priceKrw(), video.processingStatus(), video.hidden(),
+            video.originalFileName(), video.durationSeconds()
+        );
+    }
+
+    /** 삭제 요청 시 DB 기록도 함께 지웁니다. */
+    public synchronized void delete(UUID id) throws IOException {
+        db.update("DELETE FROM reference_videos WHERE reference_id = ?", id);
+    }
+
+    /**
+     * 기존 개발용 .properties 영상 등록 정보가 있으면 DB에 1회 옮깁니다.
+     * 복사가 성공한 파일은 삭제하지 않고 data/references-imported/에 보관합니다.
+     * DB에 이미 있는 영상번호는 덮어쓰지 않으므로 재실행해도 안전합니다.
+     */
+    @PostConstruct
+    public void importLegacyData() throws IOException {
+        if (!Files.isDirectory(legacyFolder)) return;
+        Path archive = legacyFolder.resolveSibling("references-imported");
+        try (DirectoryStream<Path> files = Files.newDirectoryStream(legacyFolder, "*.properties")) {
+            for (Path path : files) {
+                Properties values = new Properties();
+                try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+                    values.load(reader);
+                }
+                ReferenceVideo video;
+                try {
+                    video = new ReferenceVideo(
+                        UUID.fromString(values.getProperty("referenceId")),
+                        UUID.fromString(values.getProperty("expertId")),
+                        values.getProperty("exerciseId"),
+                        values.getProperty("title"),
+                        Integer.parseInt(values.getProperty("priceKrw")),
+                        values.getProperty("processingStatus", "PROCESSING"),
+                        Boolean.parseBoolean(values.getProperty("hidden", "false")),
+                        values.getProperty("originalFileName", "video"),
+                        Double.parseDouble(values.getProperty("durationSeconds")),
+                        null
+                    );
+                } catch (RuntimeException ex) {
+                    throw new IOException("기존 영상 등록 정보를 읽을 수 없습니다: " + path, ex);
+                }
+
+                // 초기 이전은 INSERT만 수행하여 이미 DB에서 수정한 데이터를 보호합니다.
+                db.update("""
+                    INSERT INTO reference_videos
+                        (reference_id, expert_id, exercise_id, title, price_krw,
+                         processing_status, hidden, original_file_name, duration_seconds)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT (reference_id) DO NOTHING
+                    """,
+                    video.referenceId(), video.expertId(), video.exerciseId(), video.title(),
+                    video.priceKrw(), video.processingStatus(), video.hidden(),
+                    video.originalFileName(), video.durationSeconds()
+                );
+                Files.createDirectories(archive);
+                Files.move(path, archive.resolve(path.getFileName()),
+                    StandardCopyOption.REPLACE_EXISTING);
+            }
+        }
+    }
+}
