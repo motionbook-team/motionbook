@@ -93,7 +93,7 @@ export default function SiteHeader() {
           }
         >
           {activeRole === "user"
-            ? "영상 보기"
+            ? "로그인 하기"
             : activeRole === "expert"
               ? "영상 관리"
               : "운영 관리"}
