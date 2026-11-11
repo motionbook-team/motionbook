@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from server.analyzers.pushup import PushupError, run as analyze_pushup
+from server.analyzers.squat import run as analyze_squat
 
 LOGGER = logging.getLogger("motionbook.ai")
 ROOT = Path(os.environ.get(
@@ -22,7 +23,7 @@ ROOT = Path(os.environ.get(
 BUSY = BoundedSemaphore(1)
 
 # Add another exercise here after its analyzer is ready. Do not edit existing analyzers.
-ANALYZERS = {"PUSHUP": analyze_pushup}
+ANALYZERS = {"PUSHUP": analyze_pushup, "SQUAT": analyze_squat}
 EXERCISE_CODE = re.compile(r"[A-Z][A-Z0-9_]{1,31}\Z")
 app = FastAPI(title="MotionBook internal analyzer", version="1.0.0",
               docs_url=None, redoc_url=None)

@@ -224,6 +224,7 @@ def main():
     parser.add_argument("repetitions_json", type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--basic-score", type=Path)
+    parser.add_argument("--facing-input", type=Path, help="Optional facing JSON from pose extraction")
     args = parser.parse_args()
     try:
         if args.output.suffix.lower() != ".json" or args.output.exists():
@@ -231,6 +232,12 @@ def main():
         report = json.loads(args.repetitions_json.read_text(encoding="utf-8-sig"))
         angles, poses = load_jsonl(args.angles_jsonl), load_jsonl(args.pose_jsonl)
         profile = build_profile(angles, poses, report)
+        if args.facing_input is not None:
+            facing_data = json.loads(args.facing_input.read_text(encoding="utf-8-sig"))
+            if (not isinstance(facing_data, dict) or "facing" not in facing_data
+                    or facing_data["facing"] not in (*SIDES, None)):
+                raise ValueError("Facing JSON must contain a facing value of left, right, or null.")
+            profile["facing"] = facing_data["facing"]
         if args.basic_score:
             basic = json.loads(args.basic_score.read_bytes())
             attach_attempt_profiles(profile, angles, poses, report, basic,
