@@ -26,6 +26,8 @@ backend/*.pt
 /yolo26n-pose.pt
 /yolo26s-pose.pt
 ai-server/__pycache__/
+**/__pycache__/
+*.pyc
 backend/uploads/poses/
 
 # Local source recordings (do not publish without usage rights)
