@@ -1,27 +1,39 @@
-# 프론트엔드 이식 및 팀 통합 기록
+# MotionBook 프론트엔드·백엔드 연동 현황
 
-## 이식 범위
+**2026-11-11 기준 / 로컬 개발용**
 
-- 원본: `D:\academy\MotionToMotion`
-- 팀 저장소: `D:\academy\motionbook`
-- 프론트엔드: `frontend/`에 React 프로젝트를 독립 실행 가능한 형태로 이식
-- `backend/`, `ai-server/` 및 Git 저장소 이력: 변경하지 않음
-- API 초안·프론트엔드 구조 문서: `docs/`에 배치
+## 저장소 및 실행
 
-## 담당별 주요 화면
+- 팀 저장소: `D:\academy\motionbook` (공동 저장소 하나)
+- 실행: Docker Desktop 실행 후 프로젝트 루트의 `run-dev.cmd` 더블클릭 (PostgreSQL도 함께 시작)
+- 프론트엔드: `http://127.0.0.1:5173`
+- 백엔드: `http://127.0.0.1:8081`
+- AI 분석 서비스: `ai-server/` (아직 연결 전)
 
-| 담당 | React 페이지 |
+## 역할별 서비스 영역
+
+| 담당 | 주요 화면 및 기능 |
 | --- | --- |
-| A | `ExpertsPage`, `ExpertDetailPage`, `ExpertManagePage`, 운영자 회원·신고 영역 |
-| B | `HomePage`, `LibraryPage`, `ExerciseDetailPage`, `StudioPage`, 카메라 컴포넌트, 운영자 영상 영역 |
-| C | `ReportPage`, `HistoryPage`, 결제·구매 내역 및 전문가 판매 현황(추가 구현) |
+| **유제훈** | 로그인·회원 관리, 전문가 프로필, 전문가 영상 관리 **화면**, 신고 관리 |
+| **차지환** | 홈·운동 라이브러리, 영상 등록·수정·삭제 **API**, 사용자 영상 저장, 운영자 영상 관리 |
+| **유현호** | 결제·구매 권한, AI 분석 결과 및 기록 |
+| **운동별 담당자** | 유제훈 플랭크, 차지환 푸시업, 유현호 스쿼트 자세 평가 |
 
-현재 운영자 영역은 `AdminPage`에 시연 카드만 있으며, 실제 관리 페이지로 분리하는 작업은 남아 있습니다.
+## 현재 작동하는 연결
 
-## 서버 연동 경계
+- 홈·운동 라이브러리: Spring Boot 운동 목록 API 연결 (백엔드 장애 시 시연 정보 대체 표시)
+- 전문가 영상 관리: 실제 서버 등록·조회·수정·삭제·미리보기
+- 관리자 영상 관리: 실제 목록·숨김·해제·삭제
+- 사용자 운동 영상: 운동 종류와 함께 업로드, 서버 저장 및 재생
+- 영상은 MP4·MOV·WebM, 최대 200MB·3분 제한 검증
+- 영상 원본은 로컬 폴더, 전문가 기준 영상 및 사용자 업로드 등록 정보는 **PostgreSQL**에 저장하고 재시작 후 유지함
+- **Flyway**: `backend/src/main/resources/db/migration/V1__create_video_tables.sql`로 DB 초기 구조 자동 생성; 이후 팀원별 `V2__...sql` 등 새 파일 추가
 
-1. `frontend/src/services/`의 API 함수는 **호출 준비만 된 상태**입니다.
-2. Spring Boot는 향후 `backend/`, YOLO 분석 서비스는 `ai-server/`에 구현합니다.
-3. `frontend/vite.config.js`는 개발 중 `/api`를 `http://localhost:8080`으로 전달합니다.
-4. API와 관절 데이터의 실제 규격은 [API_SPEC.md](./API_SPEC.md)를 검토하고 팀이 합의해야 합니다.
-5. 화면 역할 전환은 데모 기능일 뿐 실제 접근 제한이 아닙니다.
+## 다른 팀원과 연결할 부분
+
+- **유제훈:** 로그인·권한 검사를 연결하기 전까지 개발용 전문가 번호를 임시 사용 중입니다. 관리자 영상 기능은 localhost 전용입니다.
+- **유현호:** 구매 권한 확인, 자세 분석 점수·피드백 저장·조회는 아직 연결되지 않았습니다.
+- **운동별 담당자:** 기준 영상의 AI 분석 준비 완료 처리와 실제 자세 평가가 필요합니다.
+- 사용자 영상 **저장**은 `POST /api/uploads`, 사용자 영상 **AI 분석 접수**는 합의된 `POST /api/analyses`이며 아직 연결 전입니다. 두 기능을 혼동하면 안 됩니다.
+
+> 자세한 호출 규격은 [API_SPEC.md](./API_SPEC.md), 로컬 구현·실행 방법은 [backend/README.md](../backend/README.md)를 참고해 주세요.

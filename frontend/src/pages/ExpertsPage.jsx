@@ -5,39 +5,26 @@ import { useApp } from "../context/appContext.js";
  * 이 페이지는 다른 팀원의 서비스 코드를 직접 수정하지 않고 API를 통해 연결하도록 분리했습니다.
  */
 export default function ExpertsPage() {
-  const { experts, data, go, E } = useApp();
+  const { experts, go, E } = useApp();
   return (
     <main className="shell inner-page">
       <div className="eyeline">Expert library / Preview</div>
       <h1>전문가 찾기</h1>
       <p className="lead">
-        전문가가 등록한 기준 동작을 선택해 내 움직임과 비교하는 서비스입니다.
+        분야별 전문가를 살펴보고 프로필과 등록한 영상을 확인해 보세요.
         아래 프로필은 시연용 예시입니다.
       </p>
-      <div className="expert-grid">
-        {experts.map((e) => (
-          <article className="expert-card" key={e.id}>
-            <div className="expert-avatar">{e.name.slice(0, 1)}</div>
-            <div className="eyeline">{e.field}</div>
+      <div className="expert-profile-grid">
+        {experts.map((e, index) => (
+          <button type="button" className="expert-profile-card" key={e.id} onClick={() => { E(e.id); go("expert-detail", e.id); }}>
+            <div className="expert-profile-photo">
+              <img src={index === 0 ? "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=750&h=1000&fit=crop&q=85" : index === 1 ? "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=750&h=1000&fit=crop&q=85" : "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=750&h=1000&fit=crop&q=85"} alt="프로필 예시 인물 사진" loading="lazy" />
+            </div>
+            <span className="home-expert-field">{e.field}</span>
             <h2>{e.name}</h2>
             <p>{e.bio}</p>
-            <div className="expert-meta">
-              <span>
-                {data.find((x) => x.id === e.exerciseId)?.name || "운동 미선정"}
-              </span>
-              <span>{e.price}</span>
-            </div>
-            <small>{e.videoName}</small>
-            <button
-              className="button dark block"
-              onClick={() => {
-                E(e.id);
-                go("expert-detail", e.id);
-              }}
-            >
-              프로필·기준 영상 보기 ↗
-            </button>
-          </article>
+            <span className="expert-profile-link">프로필 보기 ↗</span>
+          </button>
         ))}
       </div>
     </main>

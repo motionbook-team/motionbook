@@ -10,7 +10,7 @@ import { createServer } from "vite";
 
 const routes = [
   ["/", "움직임을 보고"],
-  ["/library", "운동 라이브러리"],
+  ["/library", "라이브러리"],
   ["/exercises/0", "푸시업"],
   ["/exercises/1", "스쿼트"],
   ["/exercises/2", "플랭크"],
@@ -18,7 +18,7 @@ const routes = [
   ["/report", "동작 비교 리포트"],
   ["/experts", "전문가 찾기"],
   ["/experts/1", "전문가 예시 A"],
-  ["/expert/manage", "전문가 콘텐츠 관리"],
+  ["/expert/manage", "콘텐츠 스튜디오"],
   ["/history", "내 운동 기록"],
   ["/admin", "관리자 화면"],
 ];

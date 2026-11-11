@@ -7,14 +7,14 @@ export default function ExerciseCards({ items, onSelect }) {
     <div className="cards">
       {items.map((exercise) => (
         <article className="card" key={exercise.id}>
-          <button className="card-photo" onClick={() => onSelect(exercise.id)}>
+          <button className="card-photo" onClick={() => onSelect(exercise.code)}>
             <img src={exercise.img} alt={exercise.name + " 운동 참고 이미지"} />
             <span>↗</span>
           </button>
           <div className="card-meta">
             {exercise.cat} / {exercise.kind}
           </div>
-          <button className="card-name" onClick={() => onSelect(exercise.id)}>
+          <button className="card-name" onClick={() => onSelect(exercise.code)}>
             {exercise.name}
             <small>{exercise.en}</small>
           </button>

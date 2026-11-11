@@ -14,3 +14,21 @@
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local development tools and server output
+.tools/
+.logs/
+run-dev.*
+# Pose runtime and model weights
+ai-server/.venv/
+ai-server/*.pt
+backend/*.pt
+/yolo26n-pose.pt
+/yolo26s-pose.pt
+ai-server/__pycache__/
+backend/uploads/poses/
+
+# Local source recordings (do not publish without usage rights)
+motion/*.mp4
+motion/*.mov
+motion/*.webm

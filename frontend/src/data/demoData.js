@@ -17,6 +17,7 @@ export const photos = [
 export const exercises = [
   {
     id: 0,
+    code: "PUSHUP",
     name: "푸시업",
     en: "Push-up",
     cat: "상체",
@@ -27,6 +28,7 @@ export const exercises = [
   },
   {
     id: 1,
+    code: "SQUAT",
     name: "스쿼트",
     en: "Squat",
     cat: "하체",
@@ -37,6 +39,7 @@ export const exercises = [
   },
   {
     id: 2,
+    code: "PLANK",
     name: "플랭크",
     en: "Plank",
     cat: "코어",
@@ -67,7 +70,15 @@ export const initialExperts = [
     price: "가격 미정",
     videoName: "기준 영상 등록 예정",
   },
-];
+  {
+    id: 3,
+    name: "전문가 예시 C",
+    field: "필라테스 · 움직임 지도",
+    bio: "자세와 움직임을 세심하게 지도하는 전문가 프로필 예시입니다.",
+    exerciseId: 2,
+    price: "가격 미정",
+    videoName: "영상 등록 예정",
+  },];
 
 /** 시연용 가격을 숫자/문자열 구분 없이 한 번만 "원"을 붙여 표시합니다. */
 export function formatPrice(price) {
