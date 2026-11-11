@@ -267,6 +267,7 @@ export default function CameraCapture({ onRecorded }) {
           {message}
         </p>
       )}
+      <p className="camera-footnote">영상과 같은 각도에서 전신이 보이도록 촬영해 주세요.</p>
       <p className="camera-footnote">
         촬영을 마친 뒤 스튜디오에서 '영상 서버에 저장하기'를 누르면 실제로 업로드됩니다.
         스마트폰에서는 HTTPS 접속이 필요합니다.
