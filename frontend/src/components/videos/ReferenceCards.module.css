@@ -214,3 +214,6 @@
 
 .customThumbnail { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; pointer-events: none; }
 .poster .posterPlay, .poster .duration { z-index: 2; }
+
+.posterOpen{position:absolute;inset:0;z-index:3}
+.posterOpen:focus-visible{outline:3px solid #bc8a70;outline-offset:-3px}

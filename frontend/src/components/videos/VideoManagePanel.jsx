@@ -119,6 +119,26 @@ function getStatus(video) {
  * 등록·목록·수정·삭제·재생은 기존 Spring Boot API와 연결합니다.
  * 로그인과 AI 준비 완료 처리는 별도 담당 영역이므로 임의의 게시 상태를 만들지 않습니다.
  */
+const OPTIONAL_FIELDS = [
+  ["description", "영상 소개", 2000],
+  ["keyPoints", "핵심 포인트", 1000],
+  ["filmingGuide", "촬영 가이드", 1000],
+  ["difficulty", "난이도", 40],
+  ["filmingDirection", "촬영 방향", 40],
+];
+function OptionalDetails({ value, onChange }) {
+  return <div className={styles.optionalDetails}>
+    <strong>운동 정보 · 선택 입력</strong>
+    {OPTIONAL_FIELDS.map(([key, label, max]) => <label key={key}>
+      {label} <small>(선택)</small>
+      {max > 40 ? <textarea rows={key === "description" ? 3 : 2} maxLength={max}
+        value={value[key] || ""} onChange={(e) => onChange((v) => ({ ...v, [key]: e.target.value }))} /> :
+        <input maxLength={max} value={value[key] || ""}
+          onChange={(e) => onChange((v) => ({ ...v, [key]: e.target.value }))} />}
+    </label>)}
+  </div>;
+}
+
 export default function VideoManagePanel() {
   const fileInputRef = useRef(null);
   const currentFileUrl = useRef(null);
@@ -130,6 +150,8 @@ export default function VideoManagePanel() {
 
   const [title, setTitle] = useState("");
   const [priceKrw, setPriceKrw] = useState("0");
+  const [extras, setExtras] = useState({});
+  const [editExtras, setEditExtras] = useState({});
   const [videoFile, setVideoFile] = useState(null);
   const [fileUrl, setFileUrl] = useState(null);
   const [duration, setDuration] = useState(null);
@@ -287,6 +309,7 @@ export default function VideoManagePanel() {
         video: videoFile,
         title: normalizedTitle,
         priceKrw: Number(priceKrw),
+        ...extras,
       });
       let thumbnailError = null;
       if (newThumbnail && created?.referenceId) {
@@ -300,6 +323,7 @@ export default function VideoManagePanel() {
       clearFile();
       setTitle("");
       setPriceKrw("0");
+      setExtras({});
       await refresh();
       setNotice(thumbnailError
         ? { type: "error", text: `영상은 등록됐지만 썸네일을 저장하지 못했습니다: ${thumbnailError}` }
@@ -315,6 +339,7 @@ export default function VideoManagePanel() {
     setEditing(video.referenceId);
     setEditTitle(video.title);
     setEditPrice(String(video.priceKrw));
+    setEditExtras(Object.fromEntries(["description", "keyPoints", "filmingGuide", "difficulty", "filmingDirection"].map((key) => [key, video[key] || ""])));
   }
 
   async function saveEdit(video) {
@@ -335,6 +360,7 @@ export default function VideoManagePanel() {
       await referenceApi.updateMine(video.referenceId, {
         title: editTitle.trim(),
         priceKrw: Number(editPrice),
+        ...editExtras,
       });
       setEditing(null);
       await refresh();
@@ -509,6 +535,7 @@ export default function VideoManagePanel() {
               </p>
             </div>
 
+            <OptionalDetails value={extras} onChange={setExtras} />
             <div className={styles.fieldGroup}>
               <div className={styles.fieldTitle}>
                 영상 파일 <span className={styles.required}>*</span>
@@ -827,6 +854,7 @@ export default function VideoManagePanel() {
                       </div>
                       {editing === video.referenceId && (
                         <div className={styles.inlineEdit}>
+                            <OptionalDetails value={editExtras} onChange={setEditExtras} />
                           <label>
                             영상 제목
                             <input

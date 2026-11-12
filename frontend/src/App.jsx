@@ -6,6 +6,7 @@ import SiteHeader from "./components/layout/SiteHeader.jsx";
 import SiteFooter from "./components/layout/SiteFooter.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import LibraryPage from "./pages/LibraryPage.jsx";
+import ReferenceDetailPage from "./pages/ReferenceDetailPage.jsx";
 import ExerciseDetailPage from "./pages/ExerciseDetailPage.jsx";
 import StudioPage from "./pages/StudioPage.jsx";
 import ReportPage from "./pages/ReportPage.jsx";
@@ -31,6 +32,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/library" element={<LibraryPage />} />
+          <Route path="/videos/:id" element={<ReferenceDetailPage />} />
           <Route
             path="/exercises/:exerciseId"
             element={<ExerciseDetailPage />}

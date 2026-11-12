@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 import { useApp } from "../context/appContext.js";
 import CameraCapture from "../components/camera/CameraCapture.jsx";
 import { referenceApi } from "../services/references.js";
@@ -9,6 +10,8 @@ import { uploadApi } from "../services/uploads.js";
  * 이 페이지는 다른 팀원의 서비스 코드를 직접 수정하지 않고 API를 통해 연결하도록 분리했습니다.
  */
 export default function StudioPage() {
+  const [params] = useSearchParams();
+  const selectedReferenceId = params.get("referenceId");
   const {
     data,
     id,
@@ -23,6 +26,7 @@ export default function StudioPage() {
   const [uploadResult, setUploadResult] = useState(null);
   const [uploadError, setUploadError] = useState("");
   const [references, setReferences] = useState([]);
+  const selectedReference = references.find((x) => x.referenceId === selectedReferenceId);
 
   // 전문가 동작 영상은 실제 서버에서 조회합니다. AI 준비 완료된 것만 반환됩니다.
   useEffect(() => {
@@ -77,6 +81,7 @@ export default function StudioPage() {
             <span>02</span> 전문가 동작 영상 선택
           </h2>
           {/* 준비 완료된 동작 영상만 서버에서 내려옵니다. 준비 중인 영상은 사용하지 않습니다. */}
+          {selectedReference && <p className="fineprint" role="status">선택한 전문가 영상: <strong>{selectedReference.title}</strong> · 이 영상이 분석 기준으로 전달될 예정입니다.</p>}
           <div className="expert-picks">
             {references.length === 0 ? (
               <p>현재 AI 준비가 완료된 동작 영상이 없습니다. 아래 영상 저장 기능은 이용할 수 있습니다.</p>

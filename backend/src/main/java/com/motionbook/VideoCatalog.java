@@ -22,7 +22,8 @@ import org.springframework.stereotype.Component;
 public class VideoCatalog {
     public record ReferenceVideo(
         UUID referenceId, UUID expertId, String exerciseId, String title, int priceKrw,
-        String processingStatus, boolean hidden, String originalFileName, double durationSeconds, String poseError
+        String processingStatus, boolean hidden, String originalFileName, double durationSeconds, String poseError,
+        String description, String keyPoints, String filmingGuide, String difficulty, String filmingDirection
     ) {}
 
     private final JdbcTemplate db;
@@ -45,7 +46,9 @@ public class VideoCatalog {
             rs.getBoolean("hidden"),
             rs.getString("original_file_name"),
             rs.getDouble("duration_seconds"),
-            rs.getString("pose_error")
+            rs.getString("pose_error"),
+            rs.getString("description"), rs.getString("key_points"), rs.getString("filming_guide"),
+            rs.getString("difficulty"), rs.getString("filming_direction")
         );
 
     /** 영상 조회는 서버 메모리가 아닌 PostgreSQL 데이터를 읽습니다. */
@@ -71,17 +74,24 @@ public class VideoCatalog {
         db.update("""
             INSERT INTO reference_videos
                 (reference_id, expert_id, exercise_id, title, price_krw,
-                 processing_status, hidden, original_file_name, duration_seconds)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 processing_status, hidden, original_file_name, duration_seconds,
+                 description, key_points, filming_guide, difficulty, filming_direction)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (reference_id) DO UPDATE SET
                 title = EXCLUDED.title,
                 price_krw = EXCLUDED.price_krw,
                 processing_status = EXCLUDED.processing_status,
-                hidden = EXCLUDED.hidden
+                hidden = EXCLUDED.hidden,
+                description = EXCLUDED.description,
+                key_points = EXCLUDED.key_points,
+                filming_guide = EXCLUDED.filming_guide,
+                difficulty = EXCLUDED.difficulty,
+                filming_direction = EXCLUDED.filming_direction
             """,
             video.referenceId(), video.expertId(), video.exerciseId(), video.title(),
             video.priceKrw(), video.processingStatus(), video.hidden(),
-            video.originalFileName(), video.durationSeconds()
+            video.originalFileName(), video.durationSeconds(), video.description(),
+            video.keyPoints(), video.filmingGuide(), video.difficulty(), video.filmingDirection()
         );
     }
 
@@ -117,7 +127,7 @@ public class VideoCatalog {
                         Boolean.parseBoolean(values.getProperty("hidden", "false")),
                         values.getProperty("originalFileName", "video"),
                         Double.parseDouble(values.getProperty("durationSeconds")),
-                        null
+                        null, null, null, null, null, null
                     );
                 } catch (RuntimeException ex) {
                     throw new IOException("기존 영상 등록 정보를 읽을 수 없습니다: " + path, ex);

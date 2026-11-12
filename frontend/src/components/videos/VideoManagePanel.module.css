@@ -1141,4 +1141,4 @@
 .uploadThumbnailField input { display: none; }
 .newThumbnailPreview { margin-top: 14px; display: flex; align-items: center; gap: 16px; }
 .newThumbnailPreview img { width: 180px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 5px; }
-.newThumbnailPreview button { text-decoration: underline; }
+.newThumbnailPreview button { text-decoration: underline; }.optionalDetails{display:grid;gap:12px;padding:18px;border:1px solid #e1e4dc;background:#fafbf8;margin:15px 0}.optionalDetails label{display:grid;gap:6px;font-size:13px;font-weight:700}.optionalDetails input,.optionalDetails textarea{width:100%;padding:10px;border:1px solid #d6dcd3;font:inherit;background:white}.optionalDetails small{color:#899086;font-weight:400}

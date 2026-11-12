@@ -11,6 +11,7 @@ import { createServer } from "vite";
 const routes = [
   ["/", "움직임을 보고"],
   ["/library", "라이브러리"],
+  ["/videos/00000000-0000-4000-8000-000000000003", "영상을 불러오는 중입니다."],
   ["/exercises/0", "푸시업"],
   ["/exercises/1", "스쿼트"],
   ["/exercises/2", "플랭크"],

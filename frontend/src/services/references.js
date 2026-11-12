@@ -22,20 +22,23 @@ export const referenceApi = {
   mine: (expertId = DEV_EXPERT_ID) =>
     apiRequest("/experts/me/references?expertId=" + encodeURIComponent(expertId)),
 
-  registerMine: ({ video, title, priceKrw, expertId = DEV_EXPERT_ID }) => {
+  registerMine: ({ video, title, priceKrw, description, keyPoints, filmingGuide, difficulty, filmingDirection, expertId = DEV_EXPERT_ID }) => {
     const form = new FormData();
     form.append("video", video);
     form.append("title", title);
     form.append("priceKrw", String(priceKrw));
     form.append("expertId", expertId);
+    for (const [key, value] of Object.entries({ description, keyPoints, filmingGuide, difficulty, filmingDirection })) {
+      if (value) form.append(key, value);
+    }
     return apiRequest("/experts/me/references", { method: "POST", body: form });
   },
 
-  updateMine: (id, { title, priceKrw }, expertId = DEV_EXPERT_ID) =>
+  updateMine: (id, fields, expertId = DEV_EXPERT_ID) =>
     apiRequest("/experts/me/references/" + encodeURIComponent(id) +
       "?expertId=" + encodeURIComponent(expertId), {
         method: "PATCH",
-        body: { title, priceKrw: Number(priceKrw) },
+        body: { ...fields, priceKrw: Number(fields.priceKrw) },
       }),
 
   deleteMine: (id, expertId = DEV_EXPERT_ID) =>
@@ -47,6 +50,13 @@ export const referenceApi = {
     "/api/experts/me/references/" + encodeURIComponent(id) +
     "/video?expertId=" + encodeURIComponent(expertId),
 
+  feedback: {
+    get: (id) => apiRequest("/references/" + encodeURIComponent(id) + "/feedback"),
+    review: (id, data) => apiRequest("/references/" + encodeURIComponent(id) + "/feedback/review", { method: "PUT", body: data }),
+    comment: (id, value) => apiRequest("/references/" + encodeURIComponent(id) + "/feedback/comments", { method: "POST", body: { body: value } }),
+    removeComment: (id, commentId) => apiRequest("/references/" + encodeURIComponent(id) + "/feedback/comments/" + commentId, { method: "DELETE" }),
+    like: (id, liked) => apiRequest("/references/" + encodeURIComponent(id) + "/feedback/like?liked=" + liked, { method: "PUT" }),
+  },
   adminList: () => apiRequest("/admin/references"),
   adminHide: (id, hidden) =>
     apiRequest("/admin/references/" + encodeURIComponent(id), {

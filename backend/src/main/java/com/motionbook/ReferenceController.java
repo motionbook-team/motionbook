@@ -62,7 +62,12 @@ public class ReferenceController {
         @RequestParam UUID expertId,
         @RequestParam(required = false) String exerciseId,
         @RequestParam String title,
-        @RequestParam int priceKrw
+        @RequestParam int priceKrw,
+        @RequestParam(required = false) String description,
+        @RequestParam(required = false) String keyPoints,
+        @RequestParam(required = false) String filmingGuide,
+        @RequestParam(required = false) String difficulty,
+        @RequestParam(required = false) String filmingDirection
     ) throws IOException {
         String exercise = (exerciseId == null || exerciseId.isBlank()) ? null : ExerciseController.requireExercise(exerciseId);
         validateFields(title, priceKrw);
@@ -70,7 +75,9 @@ public class ReferenceController {
         VideoFiles.Saved saved = files.save(video, id, "references");
         VideoCatalog.ReferenceVideo entry = new VideoCatalog.ReferenceVideo(
             id, expertId, exercise, title.trim(), priceKrw, "PROCESSING", false,
-            saved.originalName(), saved.durationSeconds(), null
+            saved.originalName(), saved.durationSeconds(), null,
+            optional(description, 2000), optional(keyPoints, 1000),
+            optional(filmingGuide, 1000), optional(difficulty, 40), optional(filmingDirection, 40)
         );
         try {
             catalog.save(entry);
@@ -88,7 +95,9 @@ public class ReferenceController {
         return catalog.all().stream().filter(v -> v.expertId().equals(expertId)).toList();
     }
 
-    public record UpdateRequest(String title, Integer priceKrw) {}
+    public record UpdateRequest(String title, Integer priceKrw, String description,
+                                String keyPoints, String filmingGuide, String difficulty,
+                                String filmingDirection) {}
 
     @PatchMapping("/experts/me/references/{id}")
     public VideoCatalog.ReferenceVideo update(
@@ -102,7 +111,12 @@ public class ReferenceController {
         validateFields(title, price);
         VideoCatalog.ReferenceVideo updated = new VideoCatalog.ReferenceVideo(
             id, old.expertId(), old.exerciseId(), title, price,
-            old.processingStatus(), old.hidden(), old.originalFileName(), old.durationSeconds(), old.poseError()
+            old.processingStatus(), old.hidden(), old.originalFileName(), old.durationSeconds(), old.poseError(),
+            body.description() == null ? old.description() : optional(body.description(), 2000),
+            body.keyPoints() == null ? old.keyPoints() : optional(body.keyPoints(), 1000),
+            body.filmingGuide() == null ? old.filmingGuide() : optional(body.filmingGuide(), 1000),
+            body.difficulty() == null ? old.difficulty() : optional(body.difficulty(), 40),
+            body.filmingDirection() == null ? old.filmingDirection() : optional(body.filmingDirection(), 40)
         );
         catalog.save(updated);
         return updated;
@@ -124,7 +138,9 @@ public class ReferenceController {
 
     @GetMapping("/references/{id}/video")
     public ResponseEntity<Resource> publicVideo(@PathVariable UUID id) {
-        get(id); // 비공개·준비 중이면 재생을 차단합니다.
+        VideoCatalog.ReferenceVideo entry = get(id);
+        if (entry.priceKrw() > 0)
+            throw new ApiException(HttpStatus.FORBIDDEN, "유료 영상의 재생 권한 확인 기능이 아직 연결되지 않았습니다.");
         return stream(id);
     }
 
@@ -147,7 +163,8 @@ public class ReferenceController {
         }
         VideoCatalog.ReferenceVideo changed = new VideoCatalog.ReferenceVideo(
             old.referenceId(), old.expertId(), old.exerciseId(), old.title(), old.priceKrw(),
-            old.processingStatus(), body.hidden(), old.originalFileName(), old.durationSeconds(), old.poseError()
+            old.processingStatus(), body.hidden(), old.originalFileName(), old.durationSeconds(), old.poseError(),
+            old.description(), old.keyPoints(), old.filmingGuide(), old.difficulty(), old.filmingDirection()
         );
         catalog.save(changed);
         return changed;
@@ -176,6 +193,13 @@ public class ReferenceController {
         catalog.delete(id);
         files.delete(id, "references");
         pose.remove(id);
+    }
+
+    private static String optional(String value, int max) {
+        if (value == null || value.isBlank()) return null;
+        if (value.length() > max)
+            throw new ApiException(HttpStatus.BAD_REQUEST, "추가 정보의 글자 수 제한을 초과했습니다.");
+        return value.trim();
     }
 
     private static void validateFields(String title, int priceKrw) {
