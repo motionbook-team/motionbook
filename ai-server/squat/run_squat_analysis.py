@@ -31,7 +31,22 @@ def run_stage(script, arguments, *, expected):
             raise AnalysisError(script, f"expected output missing: {path}")
 
 
-def run_analysis(video, expert_profile, expert_facing, user_facing, output_dir, *, model=None, target_point=None):
+def _read_facing(path):
+    try:
+        metadata = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return None
+    facing = metadata.get("facing") if isinstance(metadata, dict) else None
+    return facing if facing in FACINGS else None
+
+
+def run_analysis(video, expert_profile, expert_facing=None, user_facing=None, output_dir=None,
+                 *, model=None, target_point=None):
+    if output_dir is None:
+        raise AnalysisError("input", "output directory is required")
+    for name, facing in (("expert", expert_facing), ("user", user_facing)):
+        if facing is not None and facing not in FACINGS:
+            raise AnalysisError("input", f"{name} facing must be left or right")
     if not video.is_file():
         raise AnalysisError("input", f"user video not found: {video}")
     if video.suffix.lower() not in SUPPORTED_VIDEO_EXTENSIONS:
@@ -55,13 +70,14 @@ def run_analysis(video, expert_profile, expert_facing, user_facing, output_dir, 
     comparison = output_dir / "expert-comparison.json"
     final = output_dir / "final-score.json"
 
-    extraction_args = [video, "--output", overlay]
+    user_direction = output_dir / "user-facing.json"
+    extraction_args = [video, "--output", overlay, "--facing-output", user_direction]
     if model is not None:
         extraction_args.extend(("--model", model))
     if target_point is not None:
         extraction_args.extend(("--target-point", *target_point))
 
-    run_stage("extract_pose", extraction_args, expected=(overlay, pose))
+    run_stage("extract_pose", extraction_args, expected=(overlay, pose, user_direction))
     run_stage("analyze_angles", [pose, "--output", angles], expected=(angles,))
     run_stage("count_reps", [angles, pose, "--output", repetitions], expected=(repetitions,))
     shared_inputs = [angles, pose, repetitions]
@@ -70,12 +86,18 @@ def run_analysis(video, expert_profile, expert_facing, user_facing, output_dir, 
         "build_reference_profile", [*shared_inputs, "--basic-score", basic, "--output", user_profile],
         expected=(user_profile,),
     )
-    run_stage(
-        "compare_expert",
-        [expert_profile, user_profile, "--expert-facing", expert_facing,
-         "--user-facing", user_facing, "--output", comparison],
-        expected=(comparison,),
-    )
+    if expert_facing is None:
+        expert_facing = _read_facing(expert_profile)
+    if user_facing is None:
+        user_facing = _read_facing(user_direction)
+
+    # Omit unknown directions so the comparison can report its existing withheld result.
+    comparison_args = [expert_profile, user_profile]
+    for flag, facing in (("--expert-facing", expert_facing), ("--user-facing", user_facing)):
+        if facing is not None:
+            comparison_args.extend((flag, facing))
+    comparison_args.extend(("--output", comparison))
+    run_stage("compare_expert", comparison_args, expected=(comparison,))
     run_stage("combine_scores", [basic, comparison, "--require-alignment", "--output", final], expected=(final,))
     return final
 
@@ -84,8 +106,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("video", type=Path)
     parser.add_argument("--expert-profile", required=True, type=Path)
-    parser.add_argument("--expert-facing", required=True, choices=FACINGS)
-    parser.add_argument("--user-facing", required=True, choices=FACINGS)
+    parser.add_argument("--expert-facing", choices=FACINGS, help="Override the reference profile direction")
+    parser.add_argument("--user-facing", choices=FACINGS, help="Override the detected user direction")
     parser.add_argument("--output-dir", required=True, type=Path, help="New directory for this run")
     parser.add_argument("--model", type=Path, help="Optional local pose model passed to extract_pose.py")
     parser.add_argument("--target-point", type=float, nargs=2, metavar=("X", "Y"),

@@ -1,5 +1,6 @@
 """기존 스쿼트 실행기를 공통 분석기 호출 규격에 연결합니다."""
 
+from squat.expert_feedback import load_expert_feedback
 from squat.load_squat_result import SquatResultFormatError, load_squat_result
 from squat.run_squat_analysis import FACINGS, AnalysisError, run_analysis
 
@@ -19,10 +20,11 @@ def run(request):
     if not profile.is_file():
         raise _failure(404, "FILE_NOT_FOUND", "스쿼트 비교용 기준 프로필을 찾을 수 없습니다.")
 
-    # 자동 판별 전에는 서버에서 확인한 화면상 방향을 둘 다 전달해야 합니다.
-    expert_facing = request.options.get("expertFacing")
-    user_facing = request.options.get("userFacing")
-    if expert_facing not in FACINGS or user_facing not in FACINGS:
+    # 생략한 방향만 실행기에서 자동으로 결정합니다.
+    options = request.options
+    expert_facing = options.get("expertFacing")
+    user_facing = options.get("userFacing")
+    if any(key in options and options[key] not in FACINGS for key in ("expertFacing", "userFacing")):
         raise _failure(422, "INVALID_INPUT", "기준 영상과 사용자 영상의 측면 방향을 확인해 주세요.")
 
     try:
@@ -52,4 +54,5 @@ def run(request):
     if not feedback:
         raise _failure(500, "ANALYSIS_ERROR", "스쿼트 분석 피드백이 비어 있습니다.")
 
+    feedback.extend(load_expert_feedback(final_path))
     return {"score": result["final_score"], "feedback": feedback}

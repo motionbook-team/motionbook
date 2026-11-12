@@ -70,15 +70,48 @@ class SquatApiTests(unittest.TestCase):
         )
         self.reader.assert_called_once_with(self.final_path)
 
-    def test_missing_direction_is_an_input_error(self):
-        self.data["options"].pop("userFacing")
+    def test_expert_feedback_follows_existing_feedback(self):
+        self.reader.return_value["feedback"]["tip"] = ["기존 팁"]
+        with patch.object(squat, "load_expert_feedback", return_value=["전문가 비교 · 무릎 각도 안내"]) as describe:
+            response = self.client.post("/internal/analyze", json=self.data)
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["score"], 87.65)
+        self.assertEqual(response.json()["feedback"], [
+            "좋은 자세", "개선 안내", "기존 팁", "전문가 비교 · 무릎 각도 안내",
+        ])
+        describe.assert_called_once_with(self.final_path)
+
+    def assert_automatic_facing_request(self, expert, user):
+        response = self.client.post("/internal/analyze", json=self.data)
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["score"], 87.65)
+        self.assertEqual(response.json()["feedback"], ["좋은 자세", "개선 안내"])
+        self.runner.assert_called_once()
+        self.assertEqual(self.runner.call_args.kwargs["expert_facing"], expert)
+        self.assertEqual(self.runner.call_args.kwargs["user_facing"], user)
+
+    def test_without_options_uses_automatic_directions(self):
+        self.data.pop("options")
+        self.assert_automatic_facing_request(None, None)
+
+    def test_only_expert_direction_overrides_automatic_value(self):
+        self.data["options"] = {"expertFacing": "left"}
+        self.assert_automatic_facing_request("left", None)
+
+    def test_only_user_direction_overrides_automatic_value(self):
+        self.data["options"] = {"userFacing": "right"}
+        self.assert_automatic_facing_request(None, "right")
+
+    def test_explicit_invalid_direction_is_an_input_error(self):
+        self.data["options"] = {"userFacing": None}
         response = self.client.post("/internal/analyze", json=self.data)
         self.assertEqual(response.status_code, 422)
         self.assertEqual(response.json()["code"], "INVALID_INPUT")
         self.assertFalse(response.json()["retryable"])
         self.runner.assert_not_called()
 
-    def test_withheld_uses_common_error_response(self):
+    def test_automatic_facing_withheld_uses_common_error_response(self):
+        self.data.pop("options")
         self.reader.return_value.update(status="withheld", final_score=None)
         response = self.client.post("/internal/analyze", json=self.data)
         self.assertEqual(response.status_code, 422)

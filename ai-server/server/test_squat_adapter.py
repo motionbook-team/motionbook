@@ -84,8 +84,20 @@ class SquatAdapterTests(unittest.TestCase):
         self.assert_failure(404, "FILE_NOT_FOUND")
         self.runner.assert_not_called()
 
-    def test_missing_or_invalid_facing_is_rejected_before_analysis(self):
-        for options in ({}, {"expertFacing": "left"}, {"expertFacing": "front", "userFacing": "right"}):
+    def test_omitted_facing_is_passed_as_none(self):
+        for options, expert, user in (
+            ({}, None, None),
+            ({"expertFacing": "left"}, "left", None),
+            ({"userFacing": "right"}, None, "right"),
+        ):
+            with self.subTest(options=options):
+                self.request.options = options
+                self.assertEqual(squat.run(self.request)["score"], 87.65)
+                self.assertEqual(self.runner.call_args.kwargs["expert_facing"], expert)
+                self.assertEqual(self.runner.call_args.kwargs["user_facing"], user)
+
+    def test_explicit_invalid_facing_is_rejected_before_analysis(self):
+        for options in ({"expertFacing": "front"}, {"userFacing": "up"}, {"expertFacing": None}):
             with self.subTest(options=options):
                 self.request.options = options
                 self.assert_failure(422, "INVALID_INPUT")

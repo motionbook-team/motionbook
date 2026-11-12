@@ -17,6 +17,36 @@ const feedbackGroups = [
   { key: "tips", title: "다음 운동 팁" },
 ];
 
+const expertFeedbackPrefix = "전문가 비교 ·";
+
+function isExpertFeedback(message) {
+  return message.startsWith(expertFeedbackPrefix);
+}
+
+function getFeedbackSections(feedback, exerciseCode) {
+  const sections = feedbackGroups.map(({ key, title }) => ({
+    key,
+    title,
+    messages: feedback[key] ?? [],
+  }));
+  if (exerciseCode !== "SQUAT") return sections;
+
+  const expertMessages = Object.values(feedback).flat().filter(isExpertFeedback);
+  if (!expertMessages.length) return sections;
+
+  return [
+    ...sections.map((section) => ({
+      ...section,
+      messages: section.messages.filter((message) => !isExpertFeedback(message)),
+    })),
+    {
+      key: "expert-comparison",
+      title: "전문가 영상 비교 피드백",
+      messages: [...new Set(expertMessages)],
+    },
+  ];
+}
+
 const dateFormat = new Intl.DateTimeFormat("ko-KR", {
   dateStyle: "medium",
   timeStyle: "short",
@@ -232,16 +262,18 @@ function ExerciseReport({ app, exercise, scenario }) {
               {id === "feedback" &&
                 (completed ? (
                   <div className={styles.feedback}>
-                    {feedbackGroups.map(({ key, title }) => (
-                      <section key={key}>
-                        <h2>{title}</h2>
-                        <ul>
-                          {record.feedback[key].map((message) => (
-                            <li key={message}>{message}</li>
-                          ))}
-                        </ul>
-                      </section>
-                    ))}
+                    {getFeedbackSections(record.feedback, exercise.code).map(
+                      ({ key, title, messages }) => (
+                        <section key={key}>
+                          <h2>{title}</h2>
+                          <ul>
+                            {messages.map((message) => (
+                              <li key={message}>{message}</li>
+                            ))}
+                          </ul>
+                        </section>
+                      ),
+                    )}
                   </div>
                 ) : (
                   <RecordNotice record={record} />

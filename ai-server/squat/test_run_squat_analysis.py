@@ -11,6 +11,7 @@ import unittest
 from unittest.mock import patch
 
 from run_squat_analysis import AnalysisError, main, run_analysis
+from test_compare_expert import profile
 
 
 REAL_RUN = subprocess.run
@@ -26,6 +27,8 @@ class RunnerTests(unittest.TestCase):
         self.reference = self.root / "reference.json"
         self.reference.write_text("{}", encoding="utf-8")
         self.output = self.root / "new run"
+        self.detected_facing = "right"
+        self.use_real_comparison = False
 
     def run_job(self, **options):
         return run_analysis(self.video, self.reference, "right", "left", self.output, **options)
@@ -39,6 +42,8 @@ class RunnerTests(unittest.TestCase):
         if script == "extract_pose":
             output.touch()
             output.with_suffix(".jsonl").touch()
+            facing_path = Path(args[args.index("--facing-output") + 1])
+            facing_path.write_text(json.dumps({"facing": self.detected_facing}), encoding="utf-8")
         elif script == "score_squat":
             output.write_text(json.dumps({
                 "exercise": "squat", "average_score": 80, "completed_repetitions": 5,
@@ -48,7 +53,19 @@ class RunnerTests(unittest.TestCase):
                     "incomplete_attempt_count": 0, "unassessable_attempt_count": 0,
                 },
             }), encoding="utf-8")
+        elif script == "build_reference_profile" and self.use_real_comparison:
+            user = profile(torso=-30)
+            user["repetitions"] *= len(identities)
+            user["completed_repetitions"] = len(identities)
+            user["attempt_alignment"] = {
+                "source": source,
+                "attempts": [{**row, "completed_repetition": index}
+                             for index, row in enumerate(identities, 1)],
+            }
+            output.write_text(json.dumps(user), encoding="utf-8")
         elif script == "compare_expert":
+            if self.use_real_comparison:
+                return REAL_RUN(command, check=check, capture_output=True)
             rows = [
                 {"user_repetition": i, "status": "comparable" if i <= self.success else "not_comparable",
                  "similarity_score": 90 if i <= self.success else None}
@@ -71,6 +88,7 @@ class RunnerTests(unittest.TestCase):
 
     def test_one_extraction_and_shared_intermediates_with_exact_80_percent(self):
         self.success = 4
+        self.reference.write_text('{"facing":"left"}', encoding="utf-8")
         with patch("run_squat_analysis.subprocess.run", side_effect=self.simulate_stage) as run:
             result = self.run_job(target_point=(0.5, 0.6))
         commands = {Path(call.args[0][2]).stem: call.args[0][3:] for call in run.call_args_list}
@@ -80,6 +98,7 @@ class RunnerTests(unittest.TestCase):
             "build_reference_profile", "compare_expert", "combine_scores",
         ])
         self.assertEqual(commands["extract_pose"][0], str(self.video))
+        self.assertIn("--facing-output", commands["extract_pose"])
         self.assertEqual(commands["extract_pose"][-3:], ["--target-point", "0.5", "0.6"])
         self.assertEqual(commands["score_squat"][:3], commands["build_reference_profile"][:3])
         self.assertIn("--align-attempts", commands["score_squat"])
@@ -97,6 +116,50 @@ class RunnerTests(unittest.TestCase):
         score = json.loads(result.read_text(encoding="utf-8"))
         self.assertEqual(score["attempt_comparison_success_ratio"], 0.8)
         self.assertEqual(score["final_score"], 85)
+
+    def run_with_real_comparison(self, expert, user_facing, *, cli=False, **options):
+        self.use_real_comparison = True
+        self.detected_facing = user_facing
+        self.reference.write_text(json.dumps(expert), encoding="utf-8")
+        with patch("run_squat_analysis.subprocess.run", side_effect=self.simulate_stage):
+            if cli:
+                args = ["run_squat_analysis.py", str(self.video), "--expert-profile", str(self.reference),
+                        "--output-dir", str(self.output)]
+                with patch.object(sys, "argv", args), redirect_stdout(StringIO()):
+                    main()
+                path = self.output / "final-score.json"
+            else:
+                path = run_analysis(self.video, self.reference, output_dir=self.output, **options)
+        return (
+            json.loads(path.read_bytes()),
+            json.loads((self.output / "expert-comparison.json").read_bytes()),
+        )
+
+    def test_cli_auto_directions_compensate_for_opposite_facing(self):
+        result, comparison = self.run_with_real_comparison({**profile(), "facing": "right"}, "left", cli=True)
+        self.assertEqual(comparison["orientation"], {
+            "expert_facing": "right", "user_facing": "left", "user_torso_sign_multiplier": -1,
+        })
+        self.assertEqual(result["final_score"], 90)
+
+    def test_legacy_profile_uses_explicit_expert_and_automatic_user(self):
+        result, comparison = self.run_with_real_comparison(profile(), "left", expert_facing="right")
+        self.assertEqual(comparison["orientation"]["user_facing"], "left")
+        self.assertEqual(result["final_score"], 90)
+
+    def assert_direction_withheld(self, result, comparison):
+        self.assertEqual(comparison["reason"], "facing_direction_unconfirmed")
+        self.assertEqual(result["status"], "withheld")
+        self.assertIsNone(result["final_score"])
+        basic = json.loads((self.output / "basic-score.json").read_bytes())
+        self.assertEqual(basic["average_score"], 80)
+        self.assertEqual(result["basic_score"], 80)
+
+    def test_unknown_user_direction_preserves_basic_score_and_withholds_final(self):
+        self.assert_direction_withheld(*self.run_with_real_comparison({**profile(), "facing": "right"}, None))
+
+    def test_legacy_profile_without_override_withholds_final(self):
+        self.assert_direction_withheld(*self.run_with_real_comparison(profile(), "left"))
 
     def test_withheld_is_completed_not_execution_failure(self):
         self.success = 3
