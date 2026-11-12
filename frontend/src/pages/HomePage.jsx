@@ -2,27 +2,36 @@ import { useEffect, useState } from "react";
 import { useApp } from "../context/appContext.js";
 import { referenceApi } from "../services/references.js";
 import ReferenceCards from "../components/videos/ReferenceCards.jsx";
+import VideoState from "../components/videos/VideoState.jsx";
 
 export default function HomePage() {
   const { go, photos, experts, E } = useApp();
   const [references, setReferences] = useState([]);
   const [referencesLoading, setReferencesLoading] = useState(true);
-  const [referencesError, setReferencesError] = useState(false);
+  const [referencesError, setReferencesError] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
-    referenceApi.list({}, { signal: controller.signal })
+    referenceApi
+      .list({}, { signal: controller.signal })
       .then((rows) => {
         if (!controller.signal.aborted) setReferences(rows);
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setReferencesError(true);
+      .catch((error) => {
+        if (!controller.signal.aborted) setReferencesError(error);
       })
       .finally(() => {
         if (!controller.signal.aborted) setReferencesLoading(false);
       });
     return () => controller.abort();
-  }, []);
+  }, [refreshKey]);
+
+  function retry() {
+    setReferencesLoading(true);
+    setReferencesError(null);
+    setRefreshKey((value) => value + 1);
+  }
 
   return (
     <main>
@@ -41,8 +50,7 @@ export default function HomePage() {
           </h1>
           <div className="hero-desc">
             전문가의 움직임을 살펴보고,
-            <br />
-            내 움직임과 비교하며 익혀보세요.
+            <br />내 움직임과 비교하며 익혀보세요.
           </div>
           <button className="button light" onClick={() => go("library")}>
             영상 둘러보기 <span>↗</span>
@@ -56,7 +64,7 @@ export default function HomePage() {
       <section className="shell section">
         <div className="section-intro">
           <div>
-            <div className="eyeline">라이브러리</div>
+            <div className="eyeline">LIBRARY</div>
             <h2>
               어떤 자세를
               <br />
@@ -77,11 +85,11 @@ export default function HomePage() {
         {referencesLoading ? (
           <p role="status">공개 영상을 불러오는 중입니다.</p>
         ) : referencesError ? (
-          <p role="status">영상 목록을 가져오지 못했습니다. 라이브러리에서 다시 확인해 주세요.</p>
+          <VideoState type="error" compact onAction={retry} />
         ) : references.length ? (
           <ReferenceCards items={references.slice(0, 3)} />
         ) : (
-          <p role="status">공개된 영상이 아직 없습니다.</p>
+          <VideoState type="empty" compact onAction={retry} />
         )}
       </section>
       <section className="shell experts-showcase">
@@ -91,7 +99,10 @@ export default function HomePage() {
             <h2>전문가를 만나보세요</h2>
           </div>
           <div className="intro-right">
-            <p>다양한 분야의 전문가를 살펴보고, 관심 있는 사람의 프로필을 확인해 보세요.</p>
+            <p>
+              다양한 분야의 전문가를 살펴보고, 관심 있는 사람의 프로필을 확인해
+              보세요.
+            </p>
             <button className="underlink" onClick={() => go("experts")}>
               전문가 전체 보기 ↗
             </button>
@@ -110,9 +121,13 @@ export default function HomePage() {
             >
               <div className="home-expert-photo">
                 <img
-                  src={index === 0
-                    ? "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=750&h=1000&fit=crop&q=85"
-                    : index === 1 ? "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=750&h=1000&fit=crop&q=85" : "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=750&h=1000&fit=crop&q=85"}
+                  src={
+                    index === 0
+                      ? "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=750&h=1000&fit=crop&q=85"
+                      : index === 1
+                        ? "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=750&h=1000&fit=crop&q=85"
+                        : "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=750&h=1000&fit=crop&q=85"
+                  }
                   alt="프로필 예시 인물 사진"
                   loading="lazy"
                 />
@@ -121,19 +136,24 @@ export default function HomePage() {
               <div className="home-expert-info">
                 <div>
                   <span className="home-expert-field">{person.field}</span>
-                  <h3>{person.name}</h3><p className="home-expert-bio">{person.bio}</p>
+                  <h3>{person.name}</h3>
+                  <p className="home-expert-bio">{person.bio}</p>
                 </div>
-                <span className="home-expert-arrow" aria-hidden="true">↗</span>
+                <span className="home-expert-arrow" aria-hidden="true">
+                  ↗
+                </span>
               </div>
             </button>
           ))}
         </div>
-        <p className="home-expert-note">현재 프로필과 이미지는 화면 구성을 위한 예시입니다.</p>
+        <p className="home-expert-note">
+          현재 프로필과 이미지는 화면 구성을 위한 예시입니다.
+        </p>
       </section>
       <section className="feature">
         <div className="shell feature-inner">
           <div>
-            <div className="eyeline">동작 분석</div>
+            <div className="eyeline">ANALYSIS</div>
             <h2>
               느낌이 아닌
               <br />

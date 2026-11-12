@@ -21,6 +21,7 @@ const routes = [
   ["/expert/manage", "콘텐츠 스튜디오"],
   ["/history", "내 운동 기록"],
   ["/admin", "관리자 화면"],
+  ["/not-a-real-page", "페이지를 찾을 수 없어요"],
 ];
 
 const vite = await createServer({
@@ -33,6 +34,24 @@ let failed = 0;
 try {
   // Vite가 JSX와 스타일 import를 변환한 모듈을 가져옵니다.
   const { default: App } = await vite.ssrLoadModule("/src/App.jsx");
+  const { default: StatusView } = await vite.ssrLoadModule(
+    "/src/components/errors/StatusView.jsx",
+  );
+  for (const [status, expected] of [
+    [403, "접근 권한이 없어요"],
+    [502, "서버 연결이 원활하지 않아요"],
+    [503, "서비스를 잠시 이용할 수 없어요"],
+  ]) {
+    const html = renderToString(
+      createElement(MemoryRouter, null, createElement(StatusView, { status })),
+    );
+    if (!html.includes(expected)) {
+      failed += 1;
+      console.error("FAIL error", status);
+    } else {
+      console.log("PASS error", status);
+    }
+  }
   for (const [path, expected] of routes) {
     try {
       const tree = createElement(

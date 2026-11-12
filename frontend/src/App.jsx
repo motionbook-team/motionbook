@@ -1,4 +1,6 @@
-import { Routes, Route } from "react-router";
+import { Routes, Route, useLocation } from "react-router";
+import StatusView from "./components/errors/StatusView.jsx";
+import PageErrorBoundary from "./components/errors/PageErrorBoundary.jsx";
 import { AppProvider } from "./context/AppContext.jsx";
 import SiteHeader from "./components/layout/SiteHeader.jsx";
 import SiteFooter from "./components/layout/SiteFooter.jsx";
@@ -21,22 +23,28 @@ import "./CameraUpload.css";
  * 현재 역할 전환은 UI 시연이며 서버 인증에 따른 권한 제한은 아닙니다.
  */
 export default function App() {
+  const location = useLocation();
   return (
     <AppProvider>
       <SiteHeader />
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/library" element={<LibraryPage />} />
-        <Route path="/exercises/:exerciseId" element={<ExerciseDetailPage />} />
-        <Route path="/studio" element={<StudioPage />} />
-        <Route path="/report" element={<ReportPage />} />
-        <Route path="/experts" element={<ExpertsPage />} />
-        <Route path="/experts/:expertId" element={<ExpertDetailPage />} />
-        <Route path="/expert/manage" element={<ExpertManagePage />} />
-        <Route path="/admin" element={<AdminPage />} />
-        <Route path="/history" element={<HistoryPage />} />
-        <Route path="*" element={<HomePage />} />
-      </Routes>
+      <PageErrorBoundary key={location.pathname}>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/library" element={<LibraryPage />} />
+          <Route
+            path="/exercises/:exerciseId"
+            element={<ExerciseDetailPage />}
+          />
+          <Route path="/studio" element={<StudioPage />} />
+          <Route path="/report" element={<ReportPage />} />
+          <Route path="/experts" element={<ExpertsPage />} />
+          <Route path="/experts/:expertId" element={<ExpertDetailPage />} />
+          <Route path="/expert/manage" element={<ExpertManagePage />} />
+          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/history" element={<HistoryPage />} />
+          <Route path="*" element={<StatusView status={404} />} />
+        </Routes>
+      </PageErrorBoundary>
       <SiteFooter />
     </AppProvider>
   );
