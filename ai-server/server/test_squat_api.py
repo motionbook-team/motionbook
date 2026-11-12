@@ -19,6 +19,13 @@ class SquatApiTests(unittest.TestCase):
         self.client = self.enterContext(TestClient(api.app))
         self.runner = self.enterContext(patch.object(squat, "run_analysis"))
         self.reader = self.enterContext(patch.object(squat, "load_squat_result"))
+        self.details = self.enterContext(patch.object(squat, "load_squat_details"))
+        self.details.return_value = {
+            "finalScore": 87.65, "basicScore": 90, "expertScore": 85.3,
+            "repetitions": {"completed": 9, "shallow": 0, "incomplete": 0},
+            "feedback": {"strengths": ["좋은 자세"], "improvements": ["개선 안내"],
+                         "tips": [], "expertComparison": []},
+        }
         self.analysis_id = str(uuid4())
         self.work_dir = self.root / "analysis-runs" / self.analysis_id
         self.final_path = self.work_dir / "squat" / "final-score.json"
@@ -58,6 +65,7 @@ class SquatApiTests(unittest.TestCase):
             "exerciseId": "SQUAT",
             "score": 87.65,
             "feedback": ["좋은 자세", "개선 안내"],
+            "squatDetails": self.details.return_value,
         })
         self.assertTrue(self.work_dir.is_dir())
         self.assertFalse(self.final_path.parent.exists())
@@ -72,14 +80,21 @@ class SquatApiTests(unittest.TestCase):
 
     def test_expert_feedback_follows_existing_feedback(self):
         self.reader.return_value["feedback"]["tip"] = ["기존 팁"]
-        with patch.object(squat, "load_expert_feedback", return_value=["전문가 비교 · 무릎 각도 안내"]) as describe:
-            response = self.client.post("/internal/analyze", json=self.data)
+        self.details.return_value["feedback"]["expertComparison"] = ["전문가 비교 · 무릎 각도 안내"]
+        response = self.client.post("/internal/analyze", json=self.data)
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(response.json()["score"], 87.65)
         self.assertEqual(response.json()["feedback"], [
             "좋은 자세", "개선 안내", "기존 팁", "전문가 비교 · 무릎 각도 안내",
         ])
-        describe.assert_called_once_with(self.final_path)
+        self.details.assert_called_once_with(self.final_path)
+
+    def test_invalid_details_use_existing_analysis_error_response(self):
+        self.details.side_effect = squat.SquatResultFormatError("invalid detail")
+        response = self.client.post("/internal/analyze", json=self.data)
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(response.json()["code"], "ANALYSIS_ERROR")
+        self.assertNotIn("score", response.json())
 
     def assert_automatic_facing_request(self, expert, user):
         response = self.client.post("/internal/analyze", json=self.data)

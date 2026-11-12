@@ -1,7 +1,6 @@
 """기존 스쿼트 실행기를 공통 분석기 호출 규격에 연결합니다."""
 
-from squat.expert_feedback import load_expert_feedback
-from squat.load_squat_result import SquatResultFormatError, load_squat_result
+from squat.load_squat_result import SquatResultFormatError, load_squat_details, load_squat_result
 from squat.run_squat_analysis import FACINGS, AnalysisError, run_analysis
 
 
@@ -54,5 +53,10 @@ def run(request):
     if not feedback:
         raise _failure(500, "ANALYSIS_ERROR", "스쿼트 분석 피드백이 비어 있습니다.")
 
-    feedback.extend(load_expert_feedback(final_path))
-    return {"score": result["final_score"], "feedback": feedback}
+    try:
+        details = load_squat_details(final_path)
+    except (OSError, SquatResultFormatError) as error:
+        raise _failure(500, "ANALYSIS_ERROR", "스쿼트 상세 결과를 읽을 수 없습니다.") from error
+
+    feedback.extend(details["feedback"]["expertComparison"])
+    return {"score": result["final_score"], "feedback": feedback, "squatDetails": details}

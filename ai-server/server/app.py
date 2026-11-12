@@ -49,6 +49,7 @@ class AnalyzeResponse(BaseModel):
     exerciseId: str
     score: float = Field(ge=0, le=100, allow_inf_nan=False)
     feedback: list[str] = Field(min_length=1)
+    squatDetails: dict[str, Any] | None = None
 
 
 class Failure(Exception):
@@ -88,7 +89,7 @@ def health():
     return {"status": "ok", "schemaVersion": 1}
 
 
-@app.post("/internal/analyze", response_model=AnalyzeResponse)
+@app.post("/internal/analyze", response_model=AnalyzeResponse, response_model_exclude_unset=True)
 def analyze(body: AnalyzeRequest):
     if not EXERCISE_CODE.fullmatch(body.exerciseId):
         raise Failure(422, "INVALID_INPUT", "운동 코드 형식이 올바르지 않습니다.")
@@ -117,7 +118,11 @@ def analyze(body: AnalyzeRequest):
         except FileExistsError as exc:
             raise Failure(422, "INVALID_INPUT", "이미 사용한 분석 작업 번호입니다.") from exc
         result = run(body)
-        return AnalyzeResponse(analysisId=body.analysisId, exerciseId=body.exerciseId, **result)
+        if body.exerciseId != "SQUAT":
+            result = {key: value for key, value in result.items() if key != "squatDetails"}
+        return AnalyzeResponse(
+            schemaVersion=1, analysisId=body.analysisId, exerciseId=body.exerciseId, **result
+        )
     except PushupError as exc:
         raise Failure(422, exc.code, str(exc)) from exc
     except ValueError as exc:

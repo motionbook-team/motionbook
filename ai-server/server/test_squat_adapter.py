@@ -32,6 +32,8 @@ class SquatAdapterTests(unittest.TestCase):
         )
         self.runner = self.enterContext(patch.object(squat, "run_analysis"))
         self.reader = self.enterContext(patch.object(squat, "load_squat_result"))
+        self.details = self.enterContext(patch.object(squat, "load_squat_details"))
+        self.details.return_value = {"finalScore": 87.65, "feedback": {"expertComparison": []}}
         # 공통 Failure 생성자 규격을 모의하여 FastAPI 설치 없이 확인합니다.
         self.enterContext(patch.dict(sys.modules, {"server.app": SimpleNamespace(Failure=MockFailure)}))
         self.runner.return_value = root / "squat" / "final-score.json"
@@ -52,6 +54,7 @@ class SquatAdapterTests(unittest.TestCase):
         self.assertFalse(output.exists())
         self.assertEqual(squat.run(self.request), {
             "score": 87.65, "feedback": ["잘한 점", "개선할 점", "다음 팁"],
+            "squatDetails": self.details.return_value,
         })
         self.runner.assert_called_once_with(
             video=self.request.userVideoPath,
@@ -61,6 +64,7 @@ class SquatAdapterTests(unittest.TestCase):
             output_dir=output,
         )
         self.reader.assert_called_once_with(self.runner.return_value)
+        self.details.assert_called_once_with(self.runner.return_value)
 
     def test_accepts_reversed_directions_and_valid_zero(self):
         self.request.options = {"expertFacing": "left", "userFacing": "right"}
@@ -72,6 +76,7 @@ class SquatAdapterTests(unittest.TestCase):
     def test_withheld_becomes_not_comparable(self):
         self.reader.return_value.update(status="withheld", final_score=None)
         self.assert_failure(422, "NOT_COMPARABLE")
+        self.details.assert_not_called()
 
     def test_pose_file_does_not_substitute_for_missing_profile(self):
         self.request.referencePosePath.touch()

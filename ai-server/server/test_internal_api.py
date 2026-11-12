@@ -80,8 +80,10 @@ class ApiTests(unittest.TestCase):
         result, data = self.run_with_video_files(
             lambda _body: {"score": 83.5, "feedback": ["정상 결과"]})
         self.assertEqual(result.status_code, 200, result.text)
-        self.assertEqual(result.json()["analysisId"], data["analysisId"])
-        self.assertEqual(result.json()["score"], 83.5)
+        self.assertEqual(result.json(), {
+            "schemaVersion": 1, "analysisId": data["analysisId"], "exerciseId": "PUSHUP",
+            "score": 83.5, "feedback": ["정상 결과"],
+        })
 
     def test_new_exercise_can_be_registered_without_changing_router(self):
         result, _data = self.run_with_video_files(
@@ -89,6 +91,7 @@ class ApiTests(unittest.TestCase):
             exercise="BURPEE")
         self.assertEqual(result.status_code, 200, result.text)
         self.assertEqual(result.json()["exerciseId"], "BURPEE")
+        self.assertNotIn("squatDetails", result.json())
 
     def test_no_score_when_not_comparable(self):
         def fail(_body):
