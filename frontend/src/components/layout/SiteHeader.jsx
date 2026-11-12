@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { useLocation } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { useApp } from "../../context/appContext.js";
+import { useAuth } from "../../context/authContext.js";
 
 // 현재는 권한별 메뉴 UI 시연입니다. 실제 역할 검사는 서버 인증이 연결된 뒤 추가합니다.
 const roles = [
@@ -11,6 +12,8 @@ const roles = [
 
 export default function SiteHeader() {
   const { role, SetRole, go } = useApp();
+  const { member, loading } = useAuth();
+  const navigate = useNavigate();
   const { pathname } = useLocation();
   // 주소로 전문가/관리자 화면에 직접 들어와도 상단 역할 표시가 정확해야 합니다.
   const activeRole =
@@ -60,9 +63,7 @@ export default function SiteHeader() {
           {activeRole === "user" ? (
             <>
               <button onClick={() => navigateTo("home")}>홈</button>
-              <button onClick={() => navigateTo("library")}>
-                라이브러리
-              </button>
+              <button onClick={() => navigateTo("library")}>라이브러리</button>
               <button onClick={() => navigateTo("experts")}>전문가 찾기</button>
               <button onClick={() => navigateTo("studio")}>동작 분석</button>
               <button onClick={() => navigateTo("history")}>내 기록</button>
@@ -82,18 +83,22 @@ export default function SiteHeader() {
         </nav>
         <button
           className="nav-action"
-          onClick={() =>
-            navigateTo(
-              activeRole === "user"
-                ? "library"
-                : activeRole === "expert"
-                  ? "expert-manage"
-                  : "admin",
-            )
-          }
+          disabled={activeRole === "user" && loading}
+          onClick={() => {
+            if (activeRole === "user") {
+              M(false);
+              navigate(member ? "/account" : "/login");
+            } else {
+              navigateTo(activeRole === "expert" ? "expert-manage" : "admin");
+            }
+          }}
         >
           {activeRole === "user"
-            ? "로그인 하기"
+            ? loading
+              ? "확인 중…"
+              : member
+                ? "내 계정"
+                : "로그인 하기"
             : activeRole === "expert"
               ? "영상 관리"
               : "운영 관리"}

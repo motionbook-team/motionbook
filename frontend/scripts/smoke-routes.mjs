@@ -18,6 +18,8 @@ const routes = [
   ["/studio", "내 움직임 분석하기"],
   ["/report", "동작 비교 리포트"],
   ["/experts", "전문가 찾기"],
+  ["/login", "로그인"],
+  ["/signup", "회원가입"],
   ["/experts/1", "전문가 예시 A"],
   ["/expert/manage", "콘텐츠 스튜디오"],
   ["/history", "내 운동 기록"],

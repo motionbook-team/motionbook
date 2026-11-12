@@ -2,6 +2,9 @@ import { Routes, Route, useLocation } from "react-router";
 import StatusView from "./components/errors/StatusView.jsx";
 import PageErrorBoundary from "./components/errors/PageErrorBoundary.jsx";
 import { AppProvider } from "./context/AppContext.jsx";
+import AuthProvider from "./context/AuthProvider.jsx";
+import AuthPage from "./pages/AuthPage.jsx";
+import AccountPage from "./pages/AccountPage.jsx";
 import SiteHeader from "./components/layout/SiteHeader.jsx";
 import SiteFooter from "./components/layout/SiteFooter.jsx";
 import HomePage from "./pages/HomePage.jsx";
@@ -27,27 +30,38 @@ export default function App() {
   const location = useLocation();
   return (
     <AppProvider>
-      <SiteHeader />
-      <PageErrorBoundary key={location.pathname}>
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/library" element={<LibraryPage />} />
-          <Route path="/videos/:id" element={<ReferenceDetailPage />} />
-          <Route
-            path="/exercises/:exerciseId"
-            element={<ExerciseDetailPage />}
-          />
-          <Route path="/studio" element={<StudioPage />} />
-          <Route path="/report" element={<ReportPage />} />
-          <Route path="/experts" element={<ExpertsPage />} />
-          <Route path="/experts/:expertId" element={<ExpertDetailPage />} />
-          <Route path="/expert/manage" element={<ExpertManagePage />} />
-          <Route path="/admin" element={<AdminPage />} />
-          <Route path="/history" element={<HistoryPage />} />
-          <Route path="*" element={<StatusView status={404} />} />
-        </Routes>
-      </PageErrorBoundary>
-      <SiteFooter />
+      <AuthProvider>
+        <SiteHeader />
+        <PageErrorBoundary key={location.pathname}>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route
+              path="/login"
+              element={<AuthPage key="login" mode="login" />}
+            />
+            <Route
+              path="/signup"
+              element={<AuthPage key="signup" mode="signup" />}
+            />
+            <Route path="/account" element={<AccountPage />} />
+            <Route path="/library" element={<LibraryPage />} />
+            <Route path="/videos/:id" element={<ReferenceDetailPage />} />
+            <Route
+              path="/exercises/:exerciseId"
+              element={<ExerciseDetailPage />}
+            />
+            <Route path="/studio" element={<StudioPage />} />
+            <Route path="/report" element={<ReportPage />} />
+            <Route path="/experts" element={<ExpertsPage />} />
+            <Route path="/experts/:expertId" element={<ExpertDetailPage />} />
+            <Route path="/expert/manage" element={<ExpertManagePage />} />
+            <Route path="/admin" element={<AdminPage />} />
+            <Route path="/history" element={<HistoryPage />} />
+            <Route path="*" element={<StatusView status={404} />} />
+          </Routes>
+        </PageErrorBoundary>
+        <SiteFooter />
+      </AuthProvider>
     </AppProvider>
   );
 }
