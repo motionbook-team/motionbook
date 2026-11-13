@@ -5,6 +5,10 @@ import { AppProvider } from "./context/AppContext.jsx";
 import AuthProvider from "./context/AuthProvider.jsx";
 import AuthPage from "./pages/AuthPage.jsx";
 import AccountPage from "./pages/AccountPage.jsx";
+import MemberGate from "./components/members/MemberGate.jsx";
+import RoleAccountPage from "./pages/RoleAccountPage.jsx";
+import AdminMembersPage from "./pages/AdminMembersPage.jsx";
+import AdminMemberDetailPage from "./pages/AdminMemberDetailPage.jsx";
 import SiteHeader from "./components/layout/SiteHeader.jsx";
 import SiteFooter from "./components/layout/SiteFooter.jsx";
 import HomePage from "./pages/HomePage.jsx";
@@ -43,7 +47,46 @@ export default function App() {
               path="/signup"
               element={<AuthPage key="signup" mode="signup" />}
             />
-            <Route path="/account" element={<AccountPage />} />
+            <Route
+              path="/account"
+              element={
+                <MemberGate>
+                  <AccountPage />
+                </MemberGate>
+              }
+            />
+            <Route
+              path="/expert/account"
+              element={
+                <MemberGate role="EXPERT">
+                  <RoleAccountPage role="EXPERT" />
+                </MemberGate>
+              }
+            />
+            <Route
+              path="/admin/account"
+              element={
+                <MemberGate role="ADMIN">
+                  <RoleAccountPage role="ADMIN" />
+                </MemberGate>
+              }
+            />
+            <Route
+              path="/admin/members"
+              element={
+                <MemberGate role="ADMIN">
+                  <AdminMembersPage />
+                </MemberGate>
+              }
+            />
+            <Route
+              path="/admin/members/:memberId"
+              element={
+                <MemberGate role="ADMIN">
+                  <AdminMemberDetailPage />
+                </MemberGate>
+              }
+            />
             <Route path="/library" element={<LibraryPage />} />
             <Route path="/videos/:id" element={<ReferenceDetailPage />} />
             <Route

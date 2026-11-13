@@ -14,12 +14,17 @@ import org.springframework.stereotype.Service;
 public class MemberAuthService {
     public record MemberView(UUID memberId, String email, String role) {}
 
-    static class AuthFailure extends RuntimeException {
+    public static class AuthFailure extends org.springframework.web.server.ResponseStatusException {
         final HttpStatus status;
 
         AuthFailure(HttpStatus status, String message) {
-            super(message);
+            super(status, message);
             this.status = status;
+        }
+
+        @Override
+        public String getMessage() {
+            return getReason();
         }
     }
 

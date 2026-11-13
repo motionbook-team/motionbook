@@ -2,8 +2,10 @@ import { useState } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { useAuth } from "../context/authContext.js";
 import styles from "./AuthPage.module.css";
-
-const roleNames = { USER: "일반회원", EXPERT: "전문가", ADMIN: "운영자" };
+import {
+  MemberDetails,
+  MemberLinks,
+} from "../components/members/MemberDetails.jsx";
 
 export default function AccountPage() {
   const { member, loading, error: sessionError, logout } = useAuth();
@@ -40,20 +42,8 @@ export default function AccountPage() {
         <div className="eyeline">MY ACCOUNT</div>
         <h1 id="account-title">내 계정</h1>
         <p className={styles.intro}>현재 로그인한 회원 정보입니다.</p>
-        <dl className={styles.details}>
-          <div>
-            <dt>이메일</dt>
-            <dd>{member.email}</dd>
-          </div>
-          <div>
-            <dt>회원 유형</dt>
-            <dd>{roleNames[member.role] || member.role}</dd>
-          </div>
-          <div>
-            <dt>회원 ID</dt>
-            <dd>{member.memberId}</dd>
-          </div>
-        </dl>
+        <MemberDetails member={member} />
+        <MemberLinks role={member.role} />
         {(error || sessionError) && (
           <p className={styles.error} role="alert">
             {error || sessionError}

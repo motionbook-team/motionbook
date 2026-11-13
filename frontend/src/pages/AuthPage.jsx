@@ -3,10 +3,11 @@ import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../context/authContext.js";
 import { authApi } from "../services/auth.js";
 import styles from "./AuthPage.module.css";
+import { memberReturnPath } from "./memberNavigation.js";
 
 export default function AuthPage({ mode = "login" }) {
   const signup = mode === "signup";
-  const { member, loading, error: sessionError, login } = useAuth();
+  const { member, loading, error: sessionError, notice, login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState(location.state?.email || "");
@@ -15,7 +16,8 @@ export default function AuthPage({ mode = "login" }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  if (!loading && member) return <Navigate to="/account" replace />;
+  const returnPath = memberReturnPath(location.state?.from);
+  if (!loading && member) return <Navigate to={returnPath} replace />;
 
   async function submit(event) {
     event.preventDefault();
@@ -36,7 +38,7 @@ export default function AuthPage({ mode = "login" }) {
         });
       } else {
         await login(credentials);
-        navigate("/account", { replace: true });
+        navigate(returnPath, { replace: true });
       }
     } catch (failure) {
       setError(
@@ -63,6 +65,11 @@ export default function AuthPage({ mode = "login" }) {
           </p>
         )}
         {loading && <p role="status">로그인 상태를 확인하고 있습니다.</p>}
+        {!signup && notice && (
+          <p className={styles.notice} role="status">
+            {notice}
+          </p>
+        )}
         <form className={styles.form} onSubmit={submit}>
           <fieldset disabled={busy || loading}>
             <label>

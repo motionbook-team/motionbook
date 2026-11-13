@@ -1,0 +1,106 @@
+.panel {
+  margin: 24px 0 64px;
+  padding: 32px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--white);
+}
+.panel h1 {
+  margin-top: 12px;
+  font-size: 36px;
+}
+.intro {
+  color: var(--extra-0);
+  margin: 12px 0 24px;
+}
+.back {
+  display: inline-block;
+  margin-bottom: 20px;
+  color: var(--forest);
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 24px;
+}
+.filters label {
+  display: grid;
+  gap: 8px;
+}
+.filters label:first-child {
+  flex: 1;
+  min-width: min(220px, 100%);
+}
+.filters input,
+.filters select {
+  min-width: 0;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.tableWrap {
+  overflow-x: auto;
+  margin-top: 16px;
+}
+.tableWrap table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.tableWrap th,
+.tableWrap td {
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.tableWrap th {
+  background: var(--paper);
+  white-space: nowrap;
+}
+.tableWrap td:first-child {
+  overflow-wrap: anywhere;
+  min-width: 180px;
+}
+.tableWrap a {
+  color: var(--forest);
+  white-space: nowrap;
+  text-decoration: underline;
+}
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin-top: 24px;
+}
+.empty {
+  padding: 32px 0;
+  color: var(--extra-0);
+}
+.panel button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .panel {
+    padding: 20px;
+  }
+  .filters {
+    align-items: stretch;
+  }
+  .filters label {
+    width: 100%;
+  }
+}
