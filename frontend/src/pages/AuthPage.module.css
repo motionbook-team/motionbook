@@ -85,6 +85,20 @@
   overflow-wrap: anywhere;
 }
 
+.links {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 24px;
+}
+
+.links a {
+  color: var(--forest);
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+}
+
 @media (max-width: 600px) {
   .panel {
     padding: 22px;
