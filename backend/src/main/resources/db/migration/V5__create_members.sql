@@ -1,4 +1,6 @@
--- Test-only schema. Reserve a Flyway version with the team before applying it to PostgreSQL.
+-- A owns member registration and authentication. V5 was coordinated with B.
+-- Existing video/feedback/analysis member references are integrated separately
+-- with their owners; do not invent accounts for development-only user IDs.
 CREATE TABLE members (
     member_id UUID PRIMARY KEY,
     email VARCHAR(254) NOT NULL UNIQUE,
