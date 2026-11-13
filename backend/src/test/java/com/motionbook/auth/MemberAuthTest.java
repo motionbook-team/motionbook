@@ -37,7 +37,7 @@ class MemberAuthTest {
         } catch (java.sql.SQLException error) {
             throw new IllegalStateException(error);
         }
-        new ResourceDatabasePopulator(new ClassPathResource("member-auth-schema.sql")).execute(source);
+        new ResourceDatabasePopulator(new ClassPathResource("db/migration/V5__create_members.sql")).execute(source);
         var service = new MemberAuthService(new MemberRepository(jdbc));
         mvc = MockMvcBuilders.standaloneSetup(new MemberAuthController(service)).build();
     }
