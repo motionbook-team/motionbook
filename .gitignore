@@ -15,10 +15,11 @@
 .DS_Store
 Thumbs.db
 
-# Local development tools and server output
+# Local development data
 .tools/
 .logs/
-run-dev.*
+backend/backups/
+
 # Pose runtime and model weights
 ai-server/.venv/
 ai-server/*.pt

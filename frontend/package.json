@@ -9,8 +9,11 @@
     "lint": "oxlint src",
     "preview": "vite preview",
     "test:routes": "node scripts/smoke-routes.mjs",
-    "format": "prettier --write src vite.config.js scripts",
-    "format:check": "prettier --check src vite.config.js scripts"
+    "test:studio": "node --test scripts/studio-precision.test.mjs",
+    "test:unit": "node --test",
+    "test": "npm run test:unit && npm run test:routes",
+    "format": "node scripts/check-format.mjs --write",
+    "format:check": "node scripts/check-format.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

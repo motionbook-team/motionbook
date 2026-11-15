@@ -3,7 +3,7 @@ import styles from "./VideoState.module.css";
 const variants = {
   empty: {
     eyebrow: "",
-    title: "영상을 등록하면 이곳에서 바로 확인할 수 있어요.",
+    title: "아직 등록된 영상이 없어요",
     description: "",
     action: "새로고침",
   },
@@ -21,7 +21,11 @@ const variants = {
   },
 };
 
-export default function VideoState({ type = "empty", onAction, compact = false }) {
+export default function VideoState({
+  type = "empty",
+  onAction,
+  compact = false,
+}) {
   const state = variants[type] ?? variants.empty;
   return (
     <section
@@ -38,7 +42,9 @@ export default function VideoState({ type = "empty", onAction, compact = false }
       </div>
       {state.eyebrow && <span className={styles.eyebrow}>{state.eyebrow}</span>}
       <h3 className={styles.title}>{state.title}</h3>
-      {state.description && <p className={styles.description}>{state.description}</p>}
+      {state.description && (
+        <p className={styles.description}>{state.description}</p>
+      )}
       {onAction && (
         <button type="button" className={styles.action} onClick={onAction}>
           {state.action}

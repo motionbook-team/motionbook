@@ -16,23 +16,25 @@ export default function SiteHeader() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [menu, setMenu] = useState(false);
-  // Demo selection never changes the authenticated role or A route access.
-  const previewRole =
-    pathname === "/expert/manage"
-      ? "expert"
-      : pathname === "/admin"
-        ? "admin"
-        : role;
+
+  // 시연용 역할 선택은 비로그인 화면에만 표시하고 실제 계정 권한은 바꾸지 않습니다.
+  const previewRole = pathname.startsWith("/expert/")
+    ? "expert"
+    : pathname.startsWith("/admin")
+      ? "admin"
+      : role;
   const activeRole = member ? member.role.toLowerCase() : previewRole;
 
   function page(name) {
     setMenu(false);
     go(name);
   }
+
   function path(to) {
     setMenu(false);
     navigate(to);
   }
+
   function preview(next) {
     SetRole(next);
     page(
@@ -97,7 +99,7 @@ export default function SiteHeader() {
               <button onClick={() => page("home")}>홈</button>
               <button onClick={() => page("library")}>라이브러리</button>
               <button onClick={() => page("experts")}>전문가 찾기</button>
-              <button onClick={() => page("studio")}>동작 분석</button>
+              <button onClick={() => page("studio")}>자세 분석 시연</button>
               <button onClick={() => page("history")}>내 기록</button>
             </>
           )}

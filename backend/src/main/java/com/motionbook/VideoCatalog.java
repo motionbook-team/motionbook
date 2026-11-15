@@ -78,6 +78,7 @@ public class VideoCatalog {
                  description, key_points, filming_guide, difficulty, filming_direction)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (reference_id) DO UPDATE SET
+                exercise_id = EXCLUDED.exercise_id,
                 title = EXCLUDED.title,
                 price_krw = EXCLUDED.price_krw,
                 processing_status = EXCLUDED.processing_status,

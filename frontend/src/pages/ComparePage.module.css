@@ -1,0 +1,77 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  padding: 22px 0 80px;
+}
+.panel {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+  padding: clamp(20px, 3vw, 30px);
+  background: var(--white);
+  border: 1px solid var(--line);
+}
+.panel h2 {
+  font-size: 21px;
+  margin: 0 0 4px;
+}
+.panel h3 {
+  font-size: 18px;
+  margin: 0;
+}
+.panel p {
+  margin: 0;
+  line-height: 1.65;
+}
+.panel label {
+  font-weight: 700;
+}
+.panel input[type="file"] {
+  width: 100%;
+  max-width: 100%;
+  padding: 15px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: var(--ink);
+  object-fit: contain;
+}
+.fileName {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.hint {
+  color: var(--muted);
+  font-size: 13px;
+}
+.error {
+  color: #a53d2b;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.status {
+  color: var(--forest);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.submit {
+  padding: 17px;
+  background: var(--forest);
+  color: white;
+  font-weight: 800;
+}
+.submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@media (max-width: 800px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}

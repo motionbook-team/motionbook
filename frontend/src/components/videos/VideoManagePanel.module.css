@@ -16,8 +16,8 @@
 }
 .workspace :is(input, button, a):focus-visible,
 .dropzone:focus-visible {
-  outline: 2px solid #bc8a70;
-  outline-offset: 3px;
+  outline: 2px solid #293c30;
+  outline-offset: 2px;
 }
 .workspace button:disabled {
   opacity: 0.48;
@@ -287,6 +287,17 @@
   align-items: center;
   overflow: hidden;
 }
+.priceField input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.priceField input[type="number"]::-webkit-inner-spin-button,
+.priceField input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
 .priceField input {
   border: 0;
   outline: 0;
@@ -643,6 +654,16 @@
   align-items: center;
   margin-bottom: 9px;
 }
+.inquiryButton {
+  border: 1px solid #d8dce2;
+  border-radius: 4px;
+  padding: 4px 8px;
+  background: #f7f8fa;
+  color: #858b96;
+  font-size: 11px;
+  cursor: not-allowed;
+}
+
 .statusTag {
   display: inline-flex;
   align-items: center;
@@ -1132,13 +1153,114 @@
   }
 }
 
-.customThumbnail { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
-.thumbnailUpload { display: inline-flex; align-items: center; cursor: pointer; font-size: 12px; font-weight: 700; padding: 4px 6px; }
-.thumbnailUpload input { display: none; }
-.videoThumb .thumbPlay { z-index: 2; }
+.customThumbnail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 1;
+}
+.thumbnailUpload {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 6px;
+}
+.thumbnailUpload input {
+  display: none;
+}
+.videoThumb .thumbPlay {
+  z-index: 2;
+}
 
-.uploadThumbnailField { display: inline-flex; padding: 12px 18px; border: 1px solid #cdd6cb; border-radius: 6px; cursor: pointer; font-weight: 700; }
-.uploadThumbnailField input { display: none; }
-.newThumbnailPreview { margin-top: 14px; display: flex; align-items: center; gap: 16px; }
-.newThumbnailPreview img { width: 180px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 5px; }
-.newThumbnailPreview button { text-decoration: underline; }.optionalDetails{display:grid;gap:12px;padding:18px;border:1px solid #e1e4dc;background:#fafbf8;margin:15px 0}.optionalDetails label{display:grid;gap:6px;font-size:13px;font-weight:700}.optionalDetails input,.optionalDetails textarea{width:100%;padding:10px;border:1px solid #d6dcd3;font:inherit;background:white}.optionalDetails small{color:#899086;font-weight:400}
+.uploadThumbnailField {
+  display: inline-flex;
+  padding: 12px 18px;
+  border: 1px solid #cdd6cb;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 700;
+}
+.uploadThumbnailField input {
+  display: none;
+}
+.newThumbnailPreview {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.newThumbnailPreview img {
+  width: 180px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 5px;
+}
+.newThumbnailPreview button {
+  text-decoration: underline;
+}
+.optionalDetails {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid #e1e4dc;
+  background: #fafbf8;
+  margin: 15px 0;
+}
+.optionalDetails label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.optionalDetails input,
+.optionalDetails textarea {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #d6dcd3;
+  font: inherit;
+  background: white;
+}
+.optionalDetails small {
+  color: #899086;
+  font-weight: 400;
+}
+
+.requestExerciseButton {
+  align-self: flex-start;
+  border: 0;
+  background: transparent;
+  color: #355f54;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+  padding: 2px 0;
+}
+.requestExerciseBox {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #e1e4dc;
+  background: #fafbf8;
+}
+.requestExerciseBox button {
+  justify-self: start;
+  border: 1px solid #c9d4c8;
+  border-radius: 6px;
+  background: white;
+  padding: 9px 16px;
+  cursor: pointer;
+}
+.requestExerciseBox small {
+  color: #647068;
+}
+.inlineEdit select {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #d6dcd3;
+  background: white;
+  font: inherit;
+}

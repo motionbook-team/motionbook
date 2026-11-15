@@ -1,4 +1,19 @@
 import { useEffect, useState } from "react";
+
+const heroImages = [
+  {
+    src: "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=1800&q=85",
+    alt: "바벨 운동 장면",
+  },
+  {
+    src: "https://images.pexels.com/photos/4662333/pexels-photo-4662333.jpeg?auto=compress&cs=tinysrgb&w=1800",
+    alt: "맨몸 스쿼트 운동 장면",
+  },
+  {
+    src: "https://miro.medium.com/0%2AB2kRBactSGUXpyvS",
+    alt: "푸쉬업 운동 장면",
+  },
+];
 import { useApp } from "../context/appContext.js";
 import { referenceApi } from "../services/references.js";
 import ReferenceCards from "../components/videos/ReferenceCards.jsx";
@@ -10,6 +25,14 @@ export default function HomePage() {
   const [referencesLoading, setReferencesLoading] = useState(true);
   const [referencesError, setReferencesError] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [heroIndex, setHeroIndex] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setHeroIndex((current) => (current + 1) % heroImages.length);
+    }, 6500);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -36,10 +59,17 @@ export default function HomePage() {
   return (
     <main>
       <section className="hero">
-        <img
-          src="https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=1800&q=85"
-          alt="움직임을 연습하는 사람"
-        />
+        <div className="hero-slides" aria-hidden="true">
+          {heroImages.map((image, index) => (
+            <img
+              key={image.src}
+              className={`hero-slide${index === heroIndex ? " is-active" : ""}`}
+              src={image.src}
+              alt={image.alt}
+              loading={index === 0 ? "eager" : "lazy"}
+            />
+          ))}
+        </div>
         <div className="hero-shade"></div>
         <div className="shell hero-content">
           <p>움직임을 배우는 새로운 방법</p>
@@ -58,7 +88,6 @@ export default function HomePage() {
         </div>
         <div className="hero-bottom shell">
           <span>Move with intention.</span>
-          <span>01 / 03</span>
         </div>
       </section>
       <section className="shell section">

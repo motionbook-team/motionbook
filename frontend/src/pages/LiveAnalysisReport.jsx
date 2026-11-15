@@ -1,0 +1,211 @@
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router";
+import { analysisApi } from "../services/analyses.js";
+import {
+  isCommonDetails,
+  validateReportResult,
+} from "../services/analysisReport.js";
+import styles from "./ReportPage.module.css";
+
+const names = { PUSHUP: "푸쉬업", SQUAT: "스쿼트", PLANK: "플랭크" };
+const regions = {
+  ELBOW: "팔꿈치",
+  SHOULDER: "어깨",
+  HIP: "골반",
+  KNEE: "무릎",
+};
+const severities = { LOW: "낮음", MODERATE: "보통", HIGH: "큼" };
+
+export default function LiveAnalysisReport() {
+  const [params] = useSearchParams();
+  const analysisId = params.get("analysisId");
+  const [state, setState] = useState({
+    analysisId: null,
+    loading: true,
+    result: null,
+    error: "",
+  });
+  const [detailState, setDetailState] = useState({
+    analysisId: null,
+    details: null,
+    error: "",
+  });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    analysisApi
+      .result(analysisId, { signal: controller.signal })
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        if (!validateReportResult(result, analysisId)) {
+          throw new Error("지원되지 않거나 올바르지 않은 분석 결과입니다.");
+        }
+        setState({ analysisId, loading: false, result, error: "" });
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          setState({
+            analysisId,
+            loading: false,
+            result: null,
+            error: error.message || "결과를 조회하지 못했습니다.",
+          });
+        }
+      });
+    return () => controller.abort();
+  }, [analysisId]);
+
+  const hasCurrentResult = state.analysisId === analysisId;
+  const result = hasCurrentResult ? state.result : null;
+  const currentError = hasCurrentResult ? state.error : "";
+  const loading = !hasCurrentResult || state.loading;
+  const common = result?.analysisMode === "COMMON_COMPARISON";
+
+  useEffect(() => {
+    if (!common || !result) return;
+    const controller = new AbortController();
+    analysisApi
+      .details(result.analysisId, { signal: controller.signal })
+      .then((details) => {
+        if (controller.signal.aborted) return;
+        if (!isCommonDetails(details, result))
+          throw new Error("상세 비교 결과가 일치하지 않습니다.");
+        setDetailState({ analysisId: result.analysisId, details, error: "" });
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          setDetailState({
+            analysisId: result.analysisId,
+            details: null,
+            error: error.message || "상세 비교 결과를 불러오지 못했습니다.",
+          });
+        }
+      });
+    return () => controller.abort();
+  }, [common, result]);
+
+  const hasCurrentDetails = detailState.analysisId === result?.analysisId;
+  const details = common && hasCurrentDetails ? detailState.details : null;
+  const detailLoading = common && !hasCurrentDetails;
+  const detailError = common && hasCurrentDetails ? detailState.error : "";
+  return (
+    <main className={`shell inner-page ${styles.report}`}>
+      <div className="eyeline">Analysis / Report</div>
+      <h1>운동 분석 리포트</h1>
+      {loading && <p role="status">실제 분석 결과를 불러오고 있습니다.</p>}
+      {currentError && (
+        <section className={styles.empty} role="alert">
+          <h2>분석 결과를 표시할 수 없습니다</h2>
+          <p>{currentError}</p>
+          <button type="button" onClick={() => window.location.reload()}>
+            다시 조회
+          </button>
+        </section>
+      )}
+      {result && (
+        <>
+          <div className={styles.heading}>
+            <p className="lead">
+              {names[result.exerciseId] || result.exerciseId} ·{" "}
+              {common ? "전문가 영상 유사도 비교" : "운동별 정밀 자세 분석"}
+            </p>
+            <span className={`${styles.status} ${styles.completed}`}>
+              분석 완료
+            </span>
+          </div>
+          <p className={styles.recordDate}>분석 번호: {result.analysisId}</p>
+          <div className={styles.scoreGrid}>
+            <section className={styles.overview}>
+              <h2>{common ? "영상 유사도" : "종합 점수"}</h2>
+              <p className={styles.liveTotal}>
+                <strong>{result.score}</strong> / 100점
+              </p>
+              {common && (
+                <p className={styles.liveNote}>
+                  2D 동작 유사도이며 자세의 정확도나 안전성을 보증하지 않습니다.
+                </p>
+              )}
+            </section>
+            <section className={styles.feedback}>
+              <h2>{common ? "비교 피드백" : "자세 피드백"}</h2>
+              <ul>
+                {result.feedback.map((message, i) => (
+                  <li key={i}>{message}</li>
+                ))}
+              </ul>
+            </section>
+          </div>
+
+          {common && (
+            <section className={`${styles.feedback} ${styles.liveSection}`}>
+              <h2>동작 비교 세부 결과</h2>
+              {detailLoading && (
+                <p role="status">세부 비교 결과를 불러오는 중입니다.</p>
+              )}
+              {detailError && (
+                <p role="status">
+                  점수와 피드백은 정상 조회되었습니다. 세부 정보: {detailError}
+                </p>
+              )}
+              {details && (
+                <>
+                  <p>
+                    비교 방식:{" "}
+                    {details.mode === "DYNAMIC"
+                      ? "움직임 구간 비교"
+                      : details.mode === "STATIC"
+                        ? "정적 자세 비교"
+                        : "미지정"}
+                  </p>
+                  <p>
+                    관절 관측 품질: {Math.round(details.confidence * 100)}%
+                    (분석 데이터 품질 지표)
+                  </p>
+                  {details.differences.length > 0 ? (
+                    <ul>
+                      {details.differences.map((entry, index) => (
+                        <li key={index}>
+                          {regions[entry.region] || entry.region || "관절"} ·
+                          기준 영상과 각도 차이{" "}
+                          {typeof entry.angleDifference === "number" &&
+                          Number.isFinite(entry.angleDifference)
+                            ? `${entry.angleDifference}°`
+                            : "측정 불가"}
+                          {severities[entry.severity]
+                            ? ` · 차이 ${severities[entry.severity]}`
+                            : ""}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p>표시할 관절별 각도 차이 정보가 없습니다.</p>
+                  )}
+                </>
+              )}
+            </section>
+          )}
+
+          {!common && result.squatDetails && (
+            <section className={`${styles.feedback} ${styles.liveSection}`}>
+              <h2>스쿼트 세부 분석</h2>
+              <p>
+                세부 분석 데이터가 제공되었습니다. 표시 항목은 분석 담당자와
+                협의 후 연결합니다.
+              </p>
+            </section>
+          )}
+          <section className={`${styles.feedback} ${styles.liveSection}`}>
+            <h2>분석 영상</h2>
+            <p>
+              현재 결과 조회 API에는 영상 재생 주소가 포함되어 있지 않습니다.
+              임의의 영상을 대신 표시하지 않습니다.
+            </p>
+          </section>
+          <p className={styles.liveSection}>
+            <Link to="/library">라이브러리로 돌아가기</Link>
+          </p>
+        </>
+      )}
+    </main>
+  );
+}
