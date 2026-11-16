@@ -25,7 +25,7 @@ class ReferenceExerciseControllerTest {
         keeper = source.getConnection();
         ScriptUtils.executeSqlScript(
             keeper,
-            new ClassPathResource("db/migration/V9__reference_exercise_catalog_and_requests.sql")
+            new ClassPathResource("db/migration/V9__reference_exercise_catalog.sql")
         );
         controller = new ReferenceExerciseController(new JdbcTemplate(source));
     }

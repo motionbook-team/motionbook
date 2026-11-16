@@ -1,4 +1,4 @@
--- Expert reference taxonomy; legacy upload exercise codes remain unchanged.
+-- Exercise catalog and aliases; expert proposals use classification workflow.
 CREATE TABLE reference_exercises (
     exercise_id VARCHAR(16) PRIMARY KEY,
     name VARCHAR(80) NOT NULL UNIQUE,
@@ -11,16 +11,6 @@ CREATE TABLE reference_exercise_aliases (
     alias VARCHAR(80) NOT NULL,
     PRIMARY KEY (exercise_id, alias)
 );
-CREATE TABLE reference_exercise_requests (
-    request_id UUID PRIMARY KEY,
-    expert_id UUID NOT NULL,
-    proposed_name VARCHAR(80) NOT NULL CHECK (length(trim(proposed_name)) > 0),
-    description VARCHAR(500),
-    status VARCHAR(20) NOT NULL DEFAULT 'PENDING'
-        CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED')),
-    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-CREATE INDEX idx_reference_exercise_requests_status ON reference_exercise_requests(status, created_at DESC);
 INSERT INTO reference_exercises(exercise_id, name, description) VALUES
     ('PUSHUP', '푸시업', '상체 및 코어 운동'),
     ('SQUAT', '스쿼트', '하체 운동'),

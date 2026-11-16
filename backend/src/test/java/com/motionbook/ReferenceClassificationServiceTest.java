@@ -33,10 +33,8 @@ class ReferenceClassificationServiceTest {
         for (String migration : new String[] {
             "V1__create_video_tables.sql",
             "V2__optional_reference_exercise_and_pose_error.sql",
-            "V9__reference_exercise_catalog_and_requests.sql",
-            "V10__allow_dynamic_reference_exercises.sql",
-            "V11__reference_classification_review.sql",
-            "V12__gemini_exercise_classification.sql"
+            "V6__common_comparison_exercises.sql",
+            "V9__reference_exercise_catalog.sql"
         }) {
             ScriptUtils.executeSqlScript(
                 keeper, new ClassPathResource("db/migration/" + migration)
@@ -45,11 +43,10 @@ class ReferenceClassificationServiceTest {
 
         db = new JdbcTemplate(dataSource);
         dropH2Checks("REFERENCE_VIDEOS");
-        dropH2Checks("REFERENCE_CLASSIFICATIONS");
         ScriptUtils.executeSqlScript(
             keeper,
             new ClassPathResource(
-                "db/migration/V14__separate_video_readiness_from_classification.sql"
+                "db/migration/V10__reference_classification_and_gemini.sql"
             )
         );
 
