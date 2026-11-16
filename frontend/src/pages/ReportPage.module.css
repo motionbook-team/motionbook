@@ -217,3 +217,7 @@
     font-size: 14px;
   }
 }
+
+/* MotionBook shared radius: explicit component classes. */
+:where(.preview, .status) { border-radius: var(--radius-surface); }
+/* end shared radius */

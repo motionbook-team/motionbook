@@ -10,6 +10,7 @@ import RoleAccountPage from "./pages/RoleAccountPage.jsx";
 import AdminMembersPage from "./pages/AdminMembersPage.jsx";
 import AdminMemberDetailPage from "./pages/AdminMemberDetailPage.jsx";
 import SiteHeader from "./components/layout/SiteHeader.jsx";
+import DevPreviewDock from "./components/layout/DevPreviewDock.jsx";
 import SiteFooter from "./components/layout/SiteFooter.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import LibraryPage from "./pages/LibraryPage.jsx";
@@ -37,6 +38,7 @@ export default function App() {
     <AppProvider>
       <AuthProvider>
         <SiteHeader />
+        <DevPreviewDock />
         <PageErrorBoundary key={location.pathname}>
           <Routes>
             <Route path="/" element={<HomePage />} />

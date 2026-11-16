@@ -190,3 +190,7 @@
     gap: 8px;
   }
 }
+
+/* MotionBook shared radius: explicit component classes. */
+:where(.admin-classification-box, .admin-classification-panel, .admin-classification-status, .admin-review-panel) { border-radius: var(--radius-surface); }
+/* end shared radius */

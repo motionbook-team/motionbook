@@ -279,3 +279,7 @@
   font-size: 20px;
   font-weight: 400;
 }
+
+/* MotionBook shared radius: explicit component classes. */
+:where(.card, .modal) { border-radius: var(--radius-surface); }
+/* end shared radius */

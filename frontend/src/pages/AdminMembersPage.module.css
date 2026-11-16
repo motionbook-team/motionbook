@@ -104,3 +104,7 @@
     width: 100%;
   }
 }
+
+/* MotionBook shared radius: explicit component classes. */
+:where(.panel) { border-radius: var(--radius-surface); }
+/* end shared radius */

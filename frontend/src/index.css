@@ -5,3 +5,10 @@ html {
 #root {
   min-height: 100vh;
 }
+
+/* MotionBook design tokens: explicit opt-in surface and control styling. */
+:root {
+  --radius-surface: 6px;
+  --radius-control: 6px;
+  --radius-round: 999px;
+}

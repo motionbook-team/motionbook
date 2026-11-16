@@ -114,3 +114,7 @@
     flex: 1 1 auto;
   }
 }
+
+/* MotionBook shared radius: explicit component classes. */
+:where(.camera-guide) { border-radius: var(--radius-surface); }
+/* end shared radius */

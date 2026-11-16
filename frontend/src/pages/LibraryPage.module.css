@@ -247,3 +247,7 @@
   outline: 2px solid #6d886e;
   outline-offset: 3px;
 }
+
+/* MotionBook shared radius: explicit component classes. */
+:where(.status) { border-radius: var(--radius-surface); }
+/* end shared radius */

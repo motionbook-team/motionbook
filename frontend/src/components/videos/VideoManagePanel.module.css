@@ -1264,3 +1264,8 @@
   background: white;
   font: inherit;
 }
+
+/* MotionBook shared radius: explicit component classes. */
+:where(.deleteModal, .localPreview, .newThumbnailPreview, .previewModal, .requestExerciseBox, .resetFilter, .searchBox, .thumbnailUpload, .videoCard) { border-radius: var(--radius-surface); }
+:where(.iconButton, .inquiryButton, .refreshButton, .requestExerciseButton, .submitButton) { border-radius: var(--radius-control); }
+/* end shared radius */

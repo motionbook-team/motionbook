@@ -116,7 +116,7 @@ export default function HomePage() {
         ) : referencesError ? (
           <VideoState type="error" compact onAction={retry} />
         ) : references.length ? (
-          <ReferenceCards items={references.slice(0, 3)} />
+          <ReferenceCards items={references.slice(0, 3)} libraryStyle />
         ) : (
           <VideoState type="empty" compact onAction={retry} />
         )}

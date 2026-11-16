@@ -80,3 +80,7 @@
     flex-direction: column;
   }
 }
+
+/* MotionBook shared radius: explicit component classes. */
+:where(.studio-upload-preview) { border-radius: var(--radius-surface); }
+/* end shared radius */

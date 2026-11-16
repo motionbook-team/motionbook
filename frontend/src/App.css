@@ -1429,3 +1429,14 @@ button:active {
     height: 190px;
   }
 }
+
+/* MotionBook shared radius: explicit component classes. */
+:where(.card-name, .card-sub, .expert-card, .expert-panel, .expert-profile-card, .home-expert-card, .upload) { border-radius: var(--radius-surface); }
+:where(.button, .file-button) { border-radius: var(--radius-control); }
+/* end shared radius */
+
+/* MotionBook shared radius: base rectangular controls. */
+:where(button, input:not([type="radio"]):not([type="checkbox"]), textarea, select) {
+  border-radius: var(--radius-control);
+}
+/* end shared radius */

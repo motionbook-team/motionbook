@@ -75,3 +75,7 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* MotionBook shared radius: explicit component classes. */
+:where(.panel, .status) { border-radius: var(--radius-surface); }
+/* end shared radius */

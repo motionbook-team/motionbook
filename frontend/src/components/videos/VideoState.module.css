@@ -105,3 +105,7 @@
   .state { min-height: 265px; padding: 36px 16px 40px; }
   .description { max-width: 280px; }
 }
+
+/* MotionBook shared radius: explicit component classes. */
+:where(.state) { border-radius: var(--radius-surface); }
+/* end shared radius */

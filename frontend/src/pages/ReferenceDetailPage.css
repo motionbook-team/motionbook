@@ -31,3 +31,8 @@
 .motion-empty{color:#939b93;font-size:13px}.motion-error{color:#ae3d2e}
 @media(max-width:900px){.motion-layout{grid-template-columns:1fr;gap:25px}.motion-side{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.motion-side,.motion-info-grid{grid-template-columns:1fr}.motion-side-card{padding:20px}}
+
+/* MotionBook shared radius: explicit component classes. */
+:where(.motion-side-card) { border-radius: var(--radius-surface); }
+:where(.motion-small-button) { border-radius: var(--radius-control); }
+/* end shared radius */
