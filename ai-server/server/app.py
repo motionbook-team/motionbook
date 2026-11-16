@@ -157,3 +157,5 @@ from server.routers.common import router as common_router
 from server.routers.precision import precision_router
 app.include_router(common_router)
 app.include_router(precision_router(analyze, AnalyzeResponse))
+from server.routers.studio_model import create_studio_router
+app.include_router(create_studio_router(validate_path, BUSY, ROOT, Failure))

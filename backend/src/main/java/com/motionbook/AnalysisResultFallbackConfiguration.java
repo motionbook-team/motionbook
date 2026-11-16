@@ -54,6 +54,42 @@ public class AnalysisResultFallbackConfiguration {
     @Bean
     AnalysisResultReader analysisResultReader(JdbcTemplate db, ObjectMapper json) {
         return id -> {
+            String mode = db.queryForObject(
+                "SELECT analysis_mode FROM analysis_jobs WHERE analysis_id = ?",
+                String.class, id
+            );
+            if ("MODEL_INFERENCE".equals(mode)) {
+                List<Map<String, Object>> modelRows = db.query("""
+                    SELECT r.analysis_id, r.exercise_id, r.model_family, r.model_version,
+                           r.feature_schema, r.predicted_label, r.confidence,
+                           r.pose_quality, r.feedback_json
+                    FROM motionbook_model_results r
+                    JOIN analysis_jobs j ON j.analysis_id = r.analysis_id
+                    WHERE r.analysis_id = ? AND j.analysis_mode = 'MODEL_INFERENCE'
+                    """, (rs, row) -> {
+                    Map<String, Object> result = new LinkedHashMap<>();
+                    result.put("analysisId", rs.getObject("analysis_id", UUID.class));
+                    result.put("analysisMode", "MODEL_INFERENCE");
+                    result.put("exerciseId", rs.getString("exercise_id"));
+                    result.put("modelFamily", rs.getString("model_family"));
+                    result.put("modelVersion", rs.getString("model_version"));
+                    result.put("featureSchema", rs.getString("feature_schema"));
+                    result.put("predictedLabel", rs.getString("predicted_label"));
+                    result.put("confidence", rs.getDouble("confidence"));
+                    result.put("poseQuality", rs.getDouble("pose_quality"));
+                    result.put("feedback", json.readValue(
+                        rs.getString("feedback_json"), new TypeReference<List<String>>() {}
+                    ));
+                    return result;
+                }, id);
+                if (modelRows.isEmpty()) {
+                    throw new ApiException(
+                        org.springframework.http.HttpStatus.NOT_FOUND,
+                        "Model inference result has not been saved."
+                    );
+                }
+                return modelRows.get(0);
+            }
             List<Map<String, Object>> rows = db.query("""
                 SELECT r.analysis_id, r.exercise_id, r.score, r.feedback_json,
                        r.squat_details_json, j.analysis_mode

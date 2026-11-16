@@ -2,3 +2,4 @@ ultralytics>=8.4,<9
 fastapi>=0.163.0,<0.164
 uvicorn>=0.54,<0.55
 python-multipart>=0.0.20,<1
+xgboost>=3.4,<3.5

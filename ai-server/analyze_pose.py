@@ -21,7 +21,7 @@ CORE = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 MIN_CONF = 0.30
 
 
-def analyze(video: Path, output: Path, model_name: str | None = None) -> None:
+def analyze(video: Path, output: Path, model_name: str | None = None, sample_fps: float = 5.0) -> None:
     if YOLO is None:
         raise RuntimeError("Install ai-server/requirements.txt to run YOLO pose analysis.")
     model_name = model_name or os.environ.get("MOTIONBOOK_POSE_MODEL", "yolo26n-pose.pt")
@@ -37,7 +37,9 @@ def analyze(video: Path, output: Path, model_name: str | None = None) -> None:
         capture.release()
         raise ValueError("VIDEO_REJECTED: 영상의 길이를 읽을 수 없습니다.")
 
-    interval = max(1, round(fps / 5))  # ~5 frames/sec for MVP quality validation.
+    if not 1 <= sample_fps <= 30:
+        raise ValueError("INVALID_SAMPLE_FPS")
+    interval = max(1, round(fps / sample_fps))  # existing services still default to ~5 fps.
     samples = []
     seen = 0
     frame_index = 0
@@ -82,6 +84,7 @@ def analyze(video: Path, output: Path, model_name: str | None = None) -> None:
         "model": model_name,
         "aspectRatio": round(float(frame_width) / max(1.0, float(frame_height)), 6),
         "videoDurationSeconds": round(frames / fps, 3),
+        "sampleFps": round(fps / interval, 3),
         "sampledFrames": len(samples),
         "validFrames": seen,
         "coverage": round(coverage, 4),
@@ -95,9 +98,10 @@ if __name__ == "__main__":
     parser.add_argument("--input", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--model", default=os.environ.get("MOTIONBOOK_POSE_MODEL", "yolo26n-pose.pt"))
+    parser.add_argument("--sample-fps", type=float, default=5.0)
     args = parser.parse_args()
     try:
-        analyze(Path(args.input), Path(args.output), args.model)
+        analyze(Path(args.input), Path(args.output), args.model, sample_fps=args.sample_fps)
     except Exception as exc:
         print(str(exc), file=sys.stderr)
         sys.exit(1)

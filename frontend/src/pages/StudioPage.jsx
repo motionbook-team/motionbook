@@ -2,38 +2,83 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { useApp } from "../context/appContext.js";
 import CameraCapture from "../components/camera/CameraCapture.jsx";
-import ReferenceVideoThumbnail from "../components/videos/ReferenceVideoThumbnail.jsx";
-import { analysisApi, studioDemoApi } from "../services/analyses.js";
-import { analysisStatusLabels } from "../services/analysisStatuses.js";
+import { analysisApi, studioModelApi } from "../services/analyses.js";
 import {
-  isPrecisionSupported,
-  validatePrecisionResult,
-} from "../services/studioPrecision.js";
+  isStudioModelReady,
+  validateStudioModelResult,
+} from "../services/studioModel.js";
 
-const processingStatuses = ["QUEUED", "EXTRACTING", "COMPARING"];
+const processing = ["QUEUED", "EXTRACTING", "COMPARING"];
+const statusNames = {
+  QUEUED: "분석 대기 중",
+  EXTRACTING: "YOLO 관절 추출 중",
+  COMPARING: "XGBoost 자세 판정 중",
+  COMPLETED: "분석 완료",
+  FAILED: "분석 실패",
+  NOT_COMPARABLE: "자세 판정 불가",
+};
 
 export default function StudioPage() {
   const navigate = useNavigate();
   const { data, id, I, file, videoUrl, chooseFile, item } = useApp();
-
+  const [models, setModels] = useState([]);
+  const [modelsLoading, setModelsLoading] = useState(true);
+  const [modelsError, setModelsError] = useState("");
   const [uploading, setUploading] = useState(false);
   const [resultLoading, setResultLoading] = useState(false);
   const [uploadResult, setUploadResult] = useState(null);
   const [uploadError, setUploadError] = useState("");
-  const [references, setReferences] = useState([]);
-  const [referencesLoading, setReferencesLoading] = useState(true);
-  const [referenceError, setReferenceError] = useState("");
-  const [inputMode, SetInputMode] = useState("upload");
+  const [inputMode, setInputMode] = useState("upload");
   const activeRequest = useRef(0);
   const activeRun = useRef(null);
   const submissionLock = useRef(false);
 
-  const supported = isPrecisionSupported(item.code);
-  const selectedReference = references.find((x) => x.exerciseId === item.code);
-  const running =
-    uploading || processingStatuses.includes(uploadResult?.status);
+  const selectedModel = models.find((model) => model.exerciseId === item.code);
+  const supported = isStudioModelReady(selectedModel);
+  const status = uploadResult?.status;
   const analysisId = uploadResult?.analysisId;
-  const analysisStatus = uploadResult?.status;
+  const running = uploading || processing.includes(status);
+
+  const refreshModels = useCallback(async (signal) => {
+    setModelsLoading(true);
+    setModelsError("");
+    try {
+      const response = await studioModelApi.models({ signal });
+      if (signal?.aborted) return;
+      if (!Array.isArray(response))
+        throw new Error("모델 상태 형식이 올바르지 않습니다.");
+      setModels(response);
+    } catch (error) {
+      if (signal?.aborted) return;
+      setModels([]);
+      setModelsError(error.message || "모델 정보를 조회할 수 없습니다.");
+    } finally {
+      if (!signal?.aborted) setModelsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const abort = new AbortController();
+    studioModelApi
+      .models({ signal: abort.signal })
+      .then((response) => {
+        if (abort.signal.aborted) return;
+        if (!Array.isArray(response)) {
+          setModelsError("모델 상태 형식이 올바르지 않습니다.");
+          return;
+        }
+        setModels(response);
+      })
+      .catch((error) => {
+        if (abort.signal.aborted) return;
+        setModels([]);
+        setModelsError(error.message || "모델 정보를 조회할 수 없습니다.");
+      })
+      .finally(() => {
+        if (!abort.signal.aborted) setModelsLoading(false);
+      });
+    return () => abort.abort();
+  }, []);
 
   function clearAnalysis() {
     activeRequest.current += 1;
@@ -43,38 +88,14 @@ export default function StudioPage() {
     setResultLoading(false);
   }
 
-  // Studio demo references use motion/ and never the Library catalog.
-  useEffect(() => {
-    const abort = new AbortController();
-    studioDemoApi
-      .listReferences({ signal: abort.signal })
-      .then((items) => {
-        if (abort.signal.aborted) return;
-        setReferences(Array.isArray(items) ? items : []);
-        setReferencesLoading(false);
-        setReferenceError("");
-      })
-      .catch((error) => {
-        if (abort.signal.aborted) return;
-        setReferences([]);
-        setReferencesLoading(false);
-        setReferenceError(
-          error.message || "Studio demo video service is unavailable.",
-        );
-      });
-    return () => abort.abort();
-  }, []);
-
   const readResult = useCallback(
     async (run, token) => {
       setResultLoading(true);
       try {
         const result = await analysisApi.result(run.analysisId);
         if (token !== activeRequest.current) return;
-        if (!validatePrecisionResult(result, run)) {
-          throw new Error(
-            "분석 결과의 운동 종류 또는 분석 번호가 일치하지 않습니다.",
-          );
+        if (!validateStudioModelResult(result, run)) {
+          throw new Error("자체 AI 분석 결과가 올바르지 않습니다.");
         }
         setUploadResult((previous) =>
           previous?.analysisId === run.analysisId
@@ -85,10 +106,7 @@ export default function StudioPage() {
         navigate("/report?analysisId=" + encodeURIComponent(run.analysisId));
       } catch (error) {
         if (token === activeRequest.current) {
-          setUploadError(
-            "분석은 완료되었지만 결과를 확인하지 못했습니다. " +
-              (error.message || "다시 조회해 주세요."),
-          );
+          setUploadError("분석 결과를 확인하지 못했습니다. " + error.message);
         }
       } finally {
         if (token === activeRequest.current) setResultLoading(false);
@@ -97,9 +115,8 @@ export default function StudioPage() {
     [navigate],
   );
 
-  // 기존 분석 상태 API를 재사용합니다. 중단/실패와 결과 조회 실패를 구별합니다.
   useEffect(() => {
-    if (!analysisId || !processingStatuses.includes(analysisStatus)) return;
+    if (!analysisId || !processing.includes(status)) return;
     const run = activeRun.current;
     if (!run || run.analysisId !== analysisId) return;
     const token = activeRequest.current;
@@ -108,32 +125,22 @@ export default function StudioPage() {
       if (control.inFlight) return;
       control.inFlight = true;
       try {
-        const status = await analysisApi.status(run.analysisId);
+        const next = await analysisApi.status(run.analysisId);
         if (control.cancelled || token !== activeRequest.current) return;
         setUploadResult((previous) =>
           previous?.analysisId === run.analysisId
             ? {
                 ...previous,
-                status: status.status,
-                errorCode: status.errorCode,
-                errorMessage: status.errorMessage,
+                status: next.status,
+                errorCode: next.errorCode,
+                errorMessage: next.errorMessage,
               }
             : previous,
         );
-        if (status.status === "COMPLETED") {
-          await readResult(run, token);
-        } else if (
-          status.status === "FAILED" ||
-          status.status === "NOT_COMPARABLE"
-        ) {
-          setUploadError("");
-        }
+        if (next.status === "COMPLETED") await readResult(run, token);
       } catch (error) {
         if (!control.cancelled && token === activeRequest.current) {
-          setUploadError(
-            "분석 상태를 확인하지 못했습니다. 연결을 확인해 주세요. " +
-              error.message,
-          );
+          setUploadError("상태 조회에 실패했습니다. " + error.message);
         }
       } finally {
         control.inFlight = false;
@@ -145,41 +152,32 @@ export default function StudioPage() {
       control.cancelled = true;
       clearInterval(timer);
     };
-  }, [analysisId, analysisStatus, readResult]);
+  }, [analysisId, status, readResult]);
 
   async function submit() {
     if (submissionLock.current || running) return;
     if (!supported) {
-      setUploadError("이 운동의 자세 분석기는 아직 준비되지 않았습니다.");
-      return;
-    }
-    if (!selectedReference) {
-      setUploadError("분석에 사용할 전문가 기준 영상을 먼저 선택해 주세요.");
+      setUploadError("검증된 XGBoost 모델이 아직 등록되지 않았습니다.");
       return;
     }
     if (!file?.size) {
-      setUploadError("분석할 영상 파일을 선택해 주세요.");
+      setUploadError("분석할 운동 영상을 선택해 주세요.");
       return;
     }
-
     const token = ++activeRequest.current;
     submissionLock.current = true;
     setUploading(true);
     setUploadError("");
     setUploadResult(null);
     try {
-      const receipt = await studioDemoApi.submit({
+      const receipt = await studioModelApi.submit({
         exerciseId: item.code,
         video: file,
       });
-      if (token === activeRequest.current) {
-        const run = {
-          ...receipt,
-          exerciseId: item.code,
-        };
-        activeRun.current = run;
-        setUploadResult(run);
-      }
+      if (token !== activeRequest.current) return;
+      const run = { ...receipt, exerciseId: item.code };
+      activeRun.current = run;
+      setUploadResult(run);
     } catch (error) {
       if (token === activeRequest.current) setUploadError(error.message);
     } finally {
@@ -188,12 +186,19 @@ export default function StudioPage() {
     }
   }
 
+  function selectVideo(video) {
+    if (running) return;
+    chooseFile(video);
+    clearAnalysis();
+  }
+
   return (
     <main className="shell inner-page">
-      <div className="eyeline">Movement studio</div>
-      <h1>내 움직임 분석하기</h1>
+      <div className="eyeline">MotionBook AI Studio · Future technology</div>
+      <h1>자체 학습 AI 자세 분석</h1>
       <p className="lead">
-        기준 운동을 선택한 뒤 기존 영상을 올리거나 카메라로 바로 촬영하세요.
+        전문가 기준 영상 없이, 정상·오류 동작을 학습한 XGBoost 모델로 자세를
+        판별하는 미래 기술 시연입니다.
       </p>
       <div className="studio-grid">
         <div>
@@ -201,76 +206,74 @@ export default function StudioPage() {
             <span>01</span> 운동 선택
           </h2>
           <div className="picks">
-            {data.map((x) => (
-              <button
-                className={id === x.id ? "active" : ""}
-                key={x.id}
-                disabled={running}
-                onClick={() => {
-                  if (running) return;
-                  clearAnalysis();
-                  setReferenceError("");
-                  I(x.id);
-                }}
-              >
-                <ReferenceVideoThumbnail
-                  key={x.code}
-                  videoUrl={
-                    references.some(
-                      (reference) => reference.exerciseId === x.code,
-                    )
-                      ? studioDemoApi.videoUrl(x.code)
-                      : undefined
-                  }
-                  alt={x.name + " 기준 영상 장면"}
-                />
-                {x.name}
-              </button>
-            ))}
+            {data.map((exercise) => {
+              const model = models.find((m) => m.exerciseId === exercise.code);
+              return (
+                <button
+                  type="button"
+                  className={id === exercise.id ? "active" : ""}
+                  key={exercise.id}
+                  disabled={running}
+                  aria-pressed={id === exercise.id}
+                  onClick={() => {
+                    if (!running) {
+                      clearAnalysis();
+                      chooseFile(null);
+                      I(exercise.id);
+                    }
+                  }}
+                >
+                  <img src={exercise.img} alt="" />
+                  {exercise.name}
+                  <small>
+                    {isStudioModelReady(model) ? "모델 준비 완료" : "준비 중"}
+                  </small>
+                </button>
+              );
+            })}
           </div>
-          {!supported && (
-            <p className="fineprint" role="status">
-              이 운동의 종목별 자세 분석기는 아직 준비 중입니다.
-            </p>
-          )}
+
           <h2 className="step">
-            <span>02</span> 기준 영상
+            <span>02</span> XGBoost 모델 상태
           </h2>
-          {referencesLoading && (
-            <p role="status" className="fineprint">
-              기준 영상을 불러오는 중입니다.
-            </p>
-          )}
-          {!referencesLoading && !selectedReference && !referenceError && (
-            <p className="fineprint">
-              이 운동에 연결된 시연용 기준 영상이 없습니다.
-            </p>
-          )}
-          {selectedReference && (
-            <div className="selected-video">
-              <strong>{selectedReference.title}</strong>
-              <video
-                src={studioDemoApi.videoUrl(selectedReference.exerciseId)}
-                controls
-                playsInline
-                preload="metadata"
-              />
-            </div>
-          )}
-          {referenceError && (
-            <p className="fineprint" role="alert">
-              {referenceError}
-            </p>
-          )}
+          <div className="selected-video" role="status">
+            {modelsLoading ? (
+              <p>학습 모델을 확인하고 있습니다.</p>
+            ) : modelsError ? (
+              <p>모델 상태를 불러오지 못했습니다. {modelsError}</p>
+            ) : supported ? (
+              <>
+                <strong>{item.name} · 학습 모델 준비 완료</strong>
+                <p>모델 버전: {selectedModel.modelVersion}</p>
+                <p>
+                  촬영 방향:{" "}
+                  {selectedModel.cameraView === "FRONT" ? "정면" : "측면"}
+                </p>
+              </>
+            ) : (
+              <>
+                <strong>{item.name} 모델 준비 중</strong>
+                <p>
+                  학습과 검증을 완료한 모델이 등록되면 실제 분석이 활성화됩니다.
+                </p>
+              </>
+            )}
+            {!modelsLoading && !running && (
+              <button type="button" onClick={() => void refreshModels()}>
+                모델 상태 새로고침
+              </button>
+            )}
+          </div>
+
           <h2 className="step">
-            <span>03</span> 연습 영상 준비하기
+            <span>03</span> 운동 영상 준비
           </h2>
           <div className="capture-tabs">
             <button
               type="button"
               className={inputMode === "upload" ? "active" : ""}
               disabled={running}
-              onClick={() => SetInputMode("upload")}
+              onClick={() => setInputMode("upload")}
             >
               영상 파일 선택
             </button>
@@ -278,9 +281,9 @@ export default function StudioPage() {
               type="button"
               className={inputMode === "camera" ? "active" : ""}
               disabled={running}
-              onClick={() => SetInputMode("camera")}
+              onClick={() => setInputMode("camera")}
             >
-              카메라로 직접 촬영
+              카메라로 촬영
             </button>
           </div>
           {inputMode === "upload" ? (
@@ -297,15 +300,13 @@ export default function StudioPage() {
                     />
                   )}
                   <div className="selected-video-actions">
-                    <span>선택한 영상으로 종목별 자세 분석을 실행합니다.</span>
+                    <span>
+                      전문가 기준 영상 없이 자체 학습 모델로 분석합니다.
+                    </span>
                     <button
                       type="button"
                       disabled={running}
-                      onClick={() => {
-                        if (running) return;
-                        chooseFile(null);
-                        clearAnalysis();
-                      }}
+                      onClick={() => selectVideo(null)}
                     >
                       영상 삭제
                     </button>
@@ -317,94 +318,61 @@ export default function StudioPage() {
                     type="file"
                     accept="video/mp4,video/webm,video/quicktime"
                     disabled={running}
-                    onChange={(e) => {
-                      if (running) return;
-                      chooseFile(e.target.files?.[0] || null);
-                      clearAnalysis();
-                    }}
+                    onChange={(e) => selectVideo(e.target.files?.[0] || null)}
                   />
                   <span className="upload-icon">↑</span>
-                  <strong>녹화한 영상을 선택하세요</strong>
-                  <small>동영상 파일을 선택해 분석 화면에 사용합니다.</small>
+                  <strong>분석할 운동 영상을 선택하세요</strong>
+                  <small>MP4 · MOV · WebM, 최대 200MB</small>
                   <span className="file-button">파일 선택</span>
                 </label>
               )}
               <label className="native-camera-label">
-                휴대폰 기본 카메라로 촬영
+                휴대폰 카메라로 촬영
                 <input
                   type="file"
                   accept="video/mp4,video/webm,video/quicktime"
                   capture="environment"
                   disabled={running}
-                  onChange={(e) => {
-                    if (running) return;
-                    chooseFile(e.target.files?.[0] || null);
-                    clearAnalysis();
-                  }}
+                  onChange={(e) => selectVideo(e.target.files?.[0] || null)}
                 />
               </label>
             </>
           ) : (
             <CameraCapture
               onRecorded={(recorded) => {
-                if (running) return;
-                chooseFile(recorded);
-                clearAnalysis();
-                SetInputMode("upload");
+                selectVideo(recorded);
+                setInputMode("upload");
               }}
             />
           )}
           <button
+            type="button"
             className="button dark block"
-            disabled={
-              !file?.size || !supported || !selectedReference || running
-            }
-            onClick={submit}
+            disabled={!file?.size || !supported || modelsLoading || running}
+            onClick={() => void submit()}
           >
             {uploading
               ? "영상 전송 중..."
               : running
-                ? "자세 분석 중..."
-                : "자세 분석 시작"}{" "}
-            <span>↗</span>
+                ? "XGBoost 분석 중..."
+                : "자체 AI 자세 분석 시작"}
           </button>
           {uploadError && <p role="alert">{uploadError}</p>}
-          {uploadResult?.analysisId && (
+          {analysisId && (
             <div className="selected-video" role="status">
-              <strong>
-                종목별 자세 분석:{" "}
-                {analysisStatusLabels[uploadResult.status] ||
-                  uploadResult.status}
-              </strong>
-              <p>분석 번호: {uploadResult.analysisId}</p>
-              {uploadResult.status === "NOT_COMPARABLE" && (
-                <p role="status">
-                  {uploadResult.errorMessage ||
-                    "비교할 수 없는 영상입니다. 다시 촬영해 주세요."}
+              <strong>{statusNames[status] || status}</strong>
+              <p>분석 번호: {analysisId}</p>
+              {["FAILED", "NOT_COMPARABLE"].includes(status) && (
+                <p>
+                  {uploadResult.errorMessage || "분석을 완료하지 못했습니다."}
                 </p>
               )}
-              {uploadResult.status === "FAILED" && (
-                <p role="alert">
-                  {uploadResult.errorMessage || "분석에 실패했습니다."}
-                </p>
+              {status === "COMPLETED" && resultLoading && (
+                <p>결과를 불러오는 중입니다.</p>
               )}
-              {uploadResult.status === "COMPLETED" && resultLoading && (
-                <p>분석 결과를 불러오고 있습니다.</p>
-              )}
-              {uploadResult.result && (
-                <>
-                  <h3>자세 분석 점수: {uploadResult.result.score}/100</h3>
-                  {uploadResult.result.feedback.map((feedback, index) => (
-                    <p key={index}>{feedback}</p>
-                  ))}
-                  {uploadResult.result.squatDetails && (
-                    <p>스쿼트 종목별 세부 분석 결과가 저장되었습니다.</p>
-                  )}
-                </>
-              )}
-              {uploadResult.status === "COMPLETED" &&
-                !uploadResult.result &&
-                !resultLoading && (
+              {status === "COMPLETED" &&
+                !resultLoading &&
+                !uploadResult.result && (
                   <button
                     type="button"
                     onClick={() =>
@@ -417,8 +385,8 @@ export default function StudioPage() {
             </div>
           )}
           <p className="fineprint">
-            팀원들이 구현한 종목별 YOLO 자세 분석을 실제 영상으로 시연하는
-            화면입니다.
+            이 페이지는 자체 학습 AI의 미래 기술 시연으로, 기존 전문가 영상 비교
+            서비스와 독립적으로 운영됩니다.
           </p>
         </div>
         <aside className="tips">
@@ -427,13 +395,14 @@ export default function StudioPage() {
             <div className="eyeline">촬영 가이드</div>
             <h2>{item.name}</h2>
             <p>
-              카메라를 {item.view}에 고정하고 전신이 보이도록 촬영해 주세요.
+              카메라를 {selectedModel?.cameraView === "FRONT" ? "정면" : "측면"}
+              에 고정하고 전신이 보이게 촬영해 주세요.
             </p>
             <ul>
-              <li>한 명만 화면에 담기</li>
-              <li>5~20초 내외로 촬영</li>
-              <li>동작 영상과 같은 방향 유지</li>
-              <li>몸을 가리는 장애물 없이 촬영</li>
+              <li>한 명만 화면에 나오게 촬영</li>
+              <li>5~20초 정도 충분한 조명에서 촬영</li>
+              <li>모델이 학습한 촬영 방향 유지</li>
+              <li>팔·다리 관절을 가리지 않도록 촬영</li>
             </ul>
           </div>
         </aside>

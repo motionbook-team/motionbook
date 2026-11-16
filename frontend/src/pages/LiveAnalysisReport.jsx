@@ -15,6 +15,14 @@ const regions = {
   KNEE: "무릎",
 };
 const severities = { LOW: "낮음", MODERATE: "보통", HIGH: "큼" };
+const postureNames = {
+  NORMAL: "정상 자세",
+  SHALLOW_DEPTH: "동작 깊이 부족",
+  EXCESSIVE_FORWARD_LEAN: "상체 과도한 숙임",
+  HIPS_TOO_HIGH: "골반이 높음",
+  HIPS_TOO_LOW: "골반이 낮음",
+  INCOMPLETE_EXTENSION: "관절 펴기 부족",
+};
 
 export default function LiveAnalysisReport() {
   const [params] = useSearchParams();
@@ -60,6 +68,7 @@ export default function LiveAnalysisReport() {
   const currentError = hasCurrentResult ? state.error : "";
   const loading = !hasCurrentResult || state.loading;
   const common = result?.analysisMode === "COMMON_COMPARISON";
+  const modelInference = result?.analysisMode === "MODEL_INFERENCE";
 
   useEffect(() => {
     if (!common || !result) return;
@@ -107,7 +116,11 @@ export default function LiveAnalysisReport() {
           <div className={styles.heading}>
             <p className="lead">
               {names[result.exerciseId] || result.exerciseId} ·{" "}
-              {common ? "전문가 영상 유사도 비교" : "운동별 정밀 자세 분석"}
+              {common
+                ? "전문가 영상 유사도 비교"
+                : modelInference
+                  ? "자체 학습 XGBoost 자세 판정"
+                  : "운동별 정밀 자세 분석"}
             </p>
             <span className={`${styles.status} ${styles.completed}`}>
               분석 완료
@@ -116,10 +129,34 @@ export default function LiveAnalysisReport() {
           <p className={styles.recordDate}>분석 번호: {result.analysisId}</p>
           <div className={styles.scoreGrid}>
             <section className={styles.overview}>
-              <h2>{common ? "영상 유사도" : "종합 점수"}</h2>
-              <p className={styles.liveTotal}>
-                <strong>{result.score}</strong> / 100점
-              </p>
+              <h2>
+                {modelInference
+                  ? "AI 자세 판정"
+                  : common
+                    ? "영상 유사도"
+                    : "종합 점수"}
+              </h2>
+              {modelInference ? (
+                <>
+                  <p className={styles.liveTotal}>
+                    <strong>
+                      {postureNames[result.predictedLabel] ||
+                        result.predictedLabel}
+                    </strong>
+                  </p>
+                  <p className={styles.liveNote}>
+                    모델 예측 확률: {Math.round(result.confidence * 100)}% ·
+                    관절 인식 품질: {Math.round(result.poseQuality * 100)}%
+                  </p>
+                  <p className={styles.liveNote}>
+                    예측 확률은 자세 정확도 점수나 안전성 보증이 아닙니다.
+                  </p>
+                </>
+              ) : (
+                <p className={styles.liveTotal}>
+                  <strong>{result.score}</strong> / 100점
+                </p>
+              )}
               {common && (
                 <p className={styles.liveNote}>
                   2D 동작 유사도이며 자세의 정확도나 안전성을 보증하지 않습니다.
@@ -185,6 +222,17 @@ export default function LiveAnalysisReport() {
             </section>
           )}
 
+          {modelInference && (
+            <section className={`${styles.feedback} ${styles.liveSection}`}>
+              <h2>자체 AI 모델 정보</h2>
+              <p>모델: XGBoost · 버전: {result.modelVersion}</p>
+              <p>판정 유형: {result.predictedLabel}</p>
+              <p>
+                현재 단계에서는 영상 전체의 자세 유형을 분류하며, 전문가 평가
+                점수는 제공하지 않습니다.
+              </p>
+            </section>
+          )}
           {!common && result.squatDetails && (
             <section className={`${styles.feedback} ${styles.liveSection}`}>
               <h2>스쿼트 세부 분석</h2>
@@ -202,7 +250,11 @@ export default function LiveAnalysisReport() {
             </p>
           </section>
           <p className={styles.liveSection}>
-            <Link to="/library">라이브러리로 돌아가기</Link>
+            {modelInference ? (
+              <Link to="/studio">AI 스튜디오로 돌아가기</Link>
+            ) : (
+              <Link to="/library">라이브러리로 돌아가기</Link>
+            )}
           </p>
         </>
       )}

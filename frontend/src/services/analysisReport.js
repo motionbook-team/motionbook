@@ -1,6 +1,7 @@
 export const REPORT_ANALYSIS_MODES = Object.freeze({
   PRECISION: "PRECISION",
   COMMON_COMPARISON: "COMMON_COMPARISON",
+  MODEL_INFERENCE: "MODEL_INFERENCE",
 });
 
 export function validateReportResult(result, analysisId) {
@@ -10,10 +11,24 @@ export function validateReportResult(result, analysisId) {
     Object.values(REPORT_ANALYSIS_MODES).includes(result.analysisMode) &&
     typeof result.exerciseId === "string" &&
     result.exerciseId.trim() &&
-    typeof result.score === "number" &&
-    Number.isFinite(result.score) &&
-    result.score >= 0 &&
-    result.score <= 100 &&
+    (result.analysisMode === REPORT_ANALYSIS_MODES.MODEL_INFERENCE
+      ? result.modelFamily === "XGBOOST" &&
+        typeof result.modelVersion === "string" &&
+        Boolean(result.modelVersion.trim()) &&
+        typeof result.predictedLabel === "string" &&
+        Boolean(result.predictedLabel.trim()) &&
+        typeof result.confidence === "number" &&
+        Number.isFinite(result.confidence) &&
+        result.confidence >= 0 &&
+        result.confidence <= 1 &&
+        typeof result.poseQuality === "number" &&
+        Number.isFinite(result.poseQuality) &&
+        result.poseQuality >= 0 &&
+        result.poseQuality <= 1
+      : typeof result.score === "number" &&
+        Number.isFinite(result.score) &&
+        result.score >= 0 &&
+        result.score <= 100) &&
     Array.isArray(result.feedback) &&
     result.feedback.length > 0 &&
     result.feedback.every(

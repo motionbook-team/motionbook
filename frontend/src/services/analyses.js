@@ -42,6 +42,16 @@ export const studioDemoApi = {
   },
 };
 
+export const studioModelApi = {
+  models: ({ signal } = {}) => apiRequest("/studio/models", { signal }),
+  submit: ({ exerciseId, video }) => {
+    const form = new FormData();
+    form.append("exerciseId", String(exerciseId));
+    form.append("video", video);
+    return apiRequest("/studio/model-analyses", { method: "POST", body: form });
+  },
+};
+
 export const precisionAnalysisApi = {
   submit: ({ referenceId, video }) => {
     const form = new FormData();

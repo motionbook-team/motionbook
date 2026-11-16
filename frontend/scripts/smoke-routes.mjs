@@ -15,7 +15,7 @@ const routes = [
   ["/exercises/0", "푸시업"],
   ["/exercises/1", "스쿼트"],
   ["/exercises/2", "플랭크"],
-  ["/studio", "내 움직임 분석하기"],
+  ["/studio", "자체 학습 AI 자세 분석"],
   ["/compare", "전문가 영상과 내 동작 비교"],
   [
     "/report?analysisId=00000000-0000-4000-8000-000000000011",
@@ -81,11 +81,11 @@ try {
         throw new Error("기대 문구 누락: " + expected);
       if (
         path === "/studio" &&
-        (!html.includes("자세 분석 시작") ||
+        (!html.includes("자체 AI 자세 분석 시작") ||
           !html.includes("영상 파일 선택") ||
-          !html.includes("카메라로 직접 촬영") ||
-          !html.includes("기준 영상 없음") ||
-          !html.includes("02</span> 기준 영상") ||
+          !html.includes("카메라로 촬영") ||
+          !html.includes("02</span> XGBoost 모델 상태") ||
+          html.includes("02</span> 기준 영상") ||
           html.includes("전문가 동작 영상 선택") ||
           html.includes("공통 동작 비교 / 정밀 분석"))
       )
