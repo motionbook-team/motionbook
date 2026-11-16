@@ -26,21 +26,32 @@ export function AppProvider({ children }) {
   // 첫 화면에서 서버의 운동 3종을 받아와 기존 카드에 연결합니다.
   // 화면 디자인용 사진과 촬영 안내는 그대로 두고 운동 이름·설명만 서버에서 가져옵니다.
   useEffect(() => {
-    exerciseApi.list()
+    exerciseApi
+      .list()
       .then((received) => {
-        const mapped = received.map((e) => {
-          const local = exercises.find((x) => x.code === e.exerciseId);
-          return local ? { ...local, name: e.name, desc: e.description } : null;
-        }).filter(Boolean);
+        const mapped = received
+          .map((e) => {
+            const local = exercises.find((x) => x.code === e.exerciseId);
+            return local
+              ? { ...local, name: e.name, desc: e.description }
+              : null;
+          })
+          .filter(Boolean);
         // 응답에 정의된 운동 코드가 하나도 없으면 빈 화면 대신 시연 목록을 유지합니다.
         if (mapped.length === 0) {
-          setExerciseError("서버 운동 목록이 비어 있어 예시 정보를 표시합니다.");
+          setExerciseError(
+            "서버 운동 목록이 비어 있어 예시 정보를 표시합니다.",
+          );
           return;
         }
         setServerExercises(mapped);
         setExerciseError("");
       })
-      .catch(() => setExerciseError("운동 목록 서버에 연결할 수 없습니다. 예시 정보를 표시합니다."));
+      .catch(() =>
+        setExerciseError(
+          "운동 목록 서버에 연결할 수 없습니다. 예시 정보를 표시합니다.",
+        ),
+      );
   }, []);
 
   const videoUrlRef = useRef(null);
@@ -71,8 +82,11 @@ export function AppProvider({ children }) {
       // URL에는 서버에서 사용하는 공통 운동 코드(PUSHUP/SQUAT/PLANK)를 기록합니다.
       // 기존 숫자 링크도 열리도록 숫자·문자 운동 ID를 모두 받아들입니다.
       const requested = targetId ?? id;
-      const chosen = data.find((exercise) => exercise.code === requested ||
-        exercise.id === Number(requested)) ?? data[0];
+      const chosen =
+        data.find(
+          (exercise) =>
+            exercise.code === requested || exercise.id === Number(requested),
+        ) ?? data[0];
       I(chosen.id);
       navigate("/exercises/" + chosen.code);
     } else if (page === "expert-detail") {
@@ -84,6 +98,7 @@ export function AppProvider({ children }) {
         home: "/",
         library: "/library",
         studio: "/studio",
+        precision: "/studio",
         report: "/report",
         experts: "/experts",
         "expert-manage": "/expert/manage",

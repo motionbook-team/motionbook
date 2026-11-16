@@ -59,11 +59,10 @@ button:disabled {
   opacity: 0.42;
   cursor: not-allowed;
 }
-button:focus-visible,
-input:focus-visible,
-label:focus-within {
-  outline: 2px solid var(--clay);
-  outline-offset: 3px;
+/* Keyboard focus is visible on the control, not on its entire label wrapper. */
+:where(button, input, select, textarea, a):focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: 2px;
 }
 h1,
 h2,
@@ -140,7 +139,8 @@ nav button:hover {
   color: var(--white);
   overflow: hidden;
 }
-.hero > img,
+.hero-slides,
+.hero-slide,
 .hero-shade {
   position: absolute;
   inset: 0;
@@ -148,9 +148,25 @@ nav button:hover {
   height: 100%;
   object-fit: cover;
 }
-.hero > img {
+.hero-slide {
   object-position: center 40%;
   filter: saturate(0.65);
+  opacity: 0;
+  transform: scale(1.065);
+  transition:
+    opacity 1.8s ease-in-out,
+    transform 8s ease-out;
+  will-change: opacity, transform;
+}
+.hero-slide.is-active {
+  opacity: 1;
+  transform: scale(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide {
+    transition: none;
+    transform: none;
+  }
 }
 .hero-shade {
   background: linear-gradient(
@@ -818,7 +834,7 @@ footer {
     min-height: 630px;
     height: calc(100svh - 68px);
   }
-  .hero > img {
+  .hero-slide {
     object-position: 63% center;
   }
   .hero-shade {
@@ -1251,8 +1267,8 @@ button:active {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: saturate(.65);
-  transition: transform .3s ease;
+  filter: saturate(0.65);
+  transition: transform 0.3s ease;
 }
 .home-expert-card:hover .home-expert-photo img {
   transform: scale(1.035);
@@ -1293,23 +1309,123 @@ button:active {
   color: #7e8179;
 }
 @media (max-width: 730px) {
-  .experts-showcase { padding-block: 75px; }
-  .home-expert-grid { grid-template-columns: 1fr; gap: 32px; }
-  .home-expert-photo { height: 260px; }
+  .experts-showcase {
+    padding-block: 75px;
+  }
+  .home-expert-grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+  .home-expert-photo {
+    height: 260px;
+  }
 }
 
 /* Portrait-led instructor directory */
-.home-expert-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
-.home-expert-photo { height: auto; aspect-ratio: 3 / 4; }
-.home-expert-photo img { object-position: center 35%; }
-.home-expert-bio { margin-top: 9px; color: #7e8179; font-size: 13px; line-height: 1.7; }
-.expert-profile-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 38px 22px; }
-.expert-profile-card { text-align: left; padding: 0; min-width: 0; }
-.expert-profile-photo { aspect-ratio: 3 / 4; overflow: hidden; background: #e1e4dc; margin-bottom: 20px; }
-.expert-profile-photo img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: center 35%; transition: transform .25s ease; }
-.expert-profile-card:hover img { transform: scale(1.035); }
-.expert-profile-card h2 { font-size: 25px; margin-top: 7px; }
-.expert-profile-card p { margin-top: 10px; color: #7e8179; font-size: 13px; line-height: 1.75; }
-.expert-profile-link { display: inline-block; border-bottom: 1px solid currentColor; padding-bottom: 6px; margin-top: 20px; font-size: 13px; font-weight: 700; }
-@media (max-width: 730px) { .home-expert-grid, .expert-profile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; } .home-expert-info h3, .expert-profile-card h2 { font-size: 20px; } .home-expert-photo > span { right: 8px; bottom: 8px; padding: 8px; font-size: 10px; } }
-@media (max-width: 420px) { .home-expert-grid, .expert-profile-grid { grid-template-columns: 1fr; } }
+.home-expert-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+.home-expert-photo {
+  height: auto;
+  aspect-ratio: 3 / 4;
+}
+.home-expert-photo img {
+  object-position: center 35%;
+}
+.home-expert-bio {
+  margin-top: 9px;
+  color: #7e8179;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.expert-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 38px 22px;
+}
+.expert-profile-card {
+  text-align: left;
+  padding: 0;
+  min-width: 0;
+}
+.expert-profile-photo {
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: #e1e4dc;
+  margin-bottom: 20px;
+}
+.expert-profile-photo img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center 35%;
+  transition: transform 0.25s ease;
+}
+.expert-profile-card:hover img {
+  transform: scale(1.035);
+}
+.expert-profile-card h2 {
+  font-size: 25px;
+  margin-top: 7px;
+}
+.expert-profile-card p {
+  margin-top: 10px;
+  color: #7e8179;
+  font-size: 13px;
+  line-height: 1.75;
+}
+.expert-profile-link {
+  display: inline-block;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 6px;
+  margin-top: 20px;
+  font-size: 13px;
+  font-weight: 700;
+}
+@media (max-width: 730px) {
+  .home-expert-grid,
+  .expert-profile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 14px;
+  }
+  .home-expert-info h3,
+  .expert-profile-card h2 {
+    font-size: 20px;
+  }
+  .home-expert-photo > span {
+    right: 8px;
+    bottom: 8px;
+    padding: 8px;
+    font-size: 10px;
+  }
+}
+@media (max-width: 420px) {
+  .home-expert-grid,
+  .expert-profile-grid {
+    grid-template-columns: 1fr;
+  }
+}
+/* Studio: 기준 영상에서 추출한 썸네일이 없을 때 기존 카드 크기를 유지합니다. */
+.studio-thumbnail-placeholder {
+  display: flex;
+  width: 100%;
+  height: 100px;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 10px;
+  background: var(--extra-12);
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+}
+.tips > .studio-thumbnail-placeholder {
+  height: 225px;
+  margin-bottom: 0;
+}
+@media (max-width: 730px) {
+  .tips > .studio-thumbnail-placeholder {
+    height: 190px;
+  }
+}

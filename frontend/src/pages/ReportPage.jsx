@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { useSearchParams } from "react-router";
+import LiveAnalysisReport from "./LiveAnalysisReport.jsx";
 import { useApp } from "../context/appContext.js";
 import { formatPrice } from "../data/demoData.js";
 import { defaultReportExerciseId, getReportDemo } from "../data/reportDemo.js";
@@ -31,13 +32,17 @@ function getFeedbackSections(feedback, exerciseCode) {
   }));
   if (exerciseCode !== "SQUAT") return sections;
 
-  const expertMessages = Object.values(feedback).flat().filter(isExpertFeedback);
+  const expertMessages = Object.values(feedback)
+    .flat()
+    .filter(isExpertFeedback);
   if (!expertMessages.length) return sections;
 
   return [
     ...sections.map((section) => ({
       ...section,
-      messages: section.messages.filter((message) => !isExpertFeedback(message)),
+      messages: section.messages.filter(
+        (message) => !isExpertFeedback(message),
+      ),
     })),
     {
       key: "expert-comparison",
@@ -333,7 +338,7 @@ function ExerciseReport({ app, exercise, scenario }) {
   );
 }
 
-export default function ReportPage() {
+function DemoReportPage() {
   const app = useApp();
   const [params] = useSearchParams();
   const scenario = params.get("demo");
@@ -358,4 +363,9 @@ export default function ReportPage() {
       scenario={scenario}
     />
   );
+}
+
+export default function ReportPage() {
+  const [params] = useSearchParams();
+  return params.get("analysisId") ? <LiveAnalysisReport /> : <DemoReportPage />;
 }

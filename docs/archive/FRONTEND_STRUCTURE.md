@@ -1,5 +1,7 @@
 # MotionBook 프론트엔드 구조 안내
 
+> **보관 문서:** 초기 프론트엔드 구조 기록입니다. 아래 '미구현' 설명은 작성 당시 상태이며, 현재 기능 상태와 다를 수 있습니다.
+>
 > React 19 + Vite 8 + React Router 8 기준. 현재 화면은 **시연용 프론트엔드**입니다.
 > React 화면 분리는 완료했지만 Spring Boot, 실제 YOLO 비교, DB, 로그인, 결제는 구현된 상태가 아닙니다.
 
@@ -56,7 +58,7 @@ frontend/src/
 
 ## 실제 서버 연결 시 작업 순서
 
-1. [API_SPEC.md](./API_SPEC.md)를 기준으로 **exerciseId / expertId / referenceId / analysisId** 필드 의미 합의.
+1. [API_SPEC.md](../API_SPEC.md)를 기준으로 **exerciseId / expertId / referenceId / analysisId** 필드 의미 합의.
 2. Spring Boot 컨트롤러 구현 후 `.env.example`을 참고하여 `VITE_API_BASE_URL` 설정.
 3. `services/`의 함수 응답으로 `data/demoData.js` 임시 데이터를 교체.
 4. `StudioPage`에서 `analysisApi.submit` 요청·로딩·실패·재시도 처리 구현.

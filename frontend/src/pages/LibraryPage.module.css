@@ -4,21 +4,246 @@
   margin-bottom: 26px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 22px;
 }
-.tabs { display: flex; gap: 26px; align-self: stretch; }
-.tabs button { padding: 18px 0; font-size: 14px; color: #777d73; border-bottom: 2px solid transparent; }
-.tabs .active { color: #25382c; border-color: #25382c; font-weight: 800; }
-.search { min-width: 0; width: min(300px, 44%); }
-.search input { width: 100%; min-height: 43px; border: 1px solid #dce2d9; background: #fff; padding: 10px 14px; font-size: 13px; }
-.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
-.count { font-size: 13px; margin-bottom: 24px; color: #7e8179; }
-.count strong { color: #293c30; }
-.status { text-align: center; padding: 72px 22px; border: 1px solid #e1e4dc; background: #fff; color: #6c756c; font-size: 14px; line-height: 1.7; }
-.status button { display: inline-flex; margin-top: 18px; background: #293c30; color: #fff; padding: 12px 20px; font-weight: 700; }
+.search {
+  min-width: 0;
+  width: min(300px, 44%);
+}
+.search input {
+  width: 100%;
+  min-height: 43px;
+  border: 1px solid #dce2d9;
+  background: #fff;
+  padding: 10px 14px;
+  font-size: 13px;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+.count {
+  font-size: 13px;
+  margin-bottom: 24px;
+  color: #7e8179;
+}
+.count strong {
+  color: #293c30;
+}
+.status {
+  text-align: center;
+  padding: 72px 22px;
+  border: 1px solid #e1e4dc;
+  background: #fff;
+  color: #6c756c;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.status button {
+  display: inline-flex;
+  margin-top: 18px;
+  background: #293c30;
+  color: #fff;
+  padding: 12px 20px;
+  font-weight: 700;
+}
 @media (max-width: 650px) {
-  .toolbar { flex-direction: column; align-items: stretch; gap: 0; }
-  .tabs { justify-content: flex-start; }
-  .search { width: 100%; padding-bottom: 16px; }
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+  .search {
+    width: 100%;
+    padding-bottom: 16px;
+  }
+}
+
+.catalogLayout {
+  display: grid;
+  grid-template-columns: 218px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.filters {
+  border: 1px solid #e1e4dc;
+  background: #fefefb;
+  padding: 22px 20px;
+  min-width: 0;
+}
+.filters h2 {
+  font-size: 19px;
+  margin: 0 0 18px;
+}
+.filterOption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 13px;
+  padding: 5px 0;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+.filterOption input {
+  accent-color: #293c30;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  margin: 0;
+}
+.priceRange {
+  padding-top: 16px;
+  font-size: 12px;
+  color: #6c756c;
+  min-width: 0;
+}
+.reset {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #dce2d9;
+  font-weight: 700;
+  font-size: 13px;
+}
+.results {
+  min-width: 0;
+}
+@media (max-width: 850px) {
+  .catalogLayout {
+    grid-template-columns: 1fr;
+  }
+  .filters {
+    padding: 16px;
+  }
+}
+
+@media (min-width: 651px) {
+  .search {
+    width: min(300px, 100%);
+  }
+}
+
+/* Keep every filter option within the sidebar; no floated fieldset legends. */
+.filterGroup {
+  border-top: 1px solid #e1e4dc;
+  padding: 18px 0;
+  min-width: 0;
+}
+.filterGroup h3 {
+  display: block;
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 800;
+}
+@media (max-width: 850px) {
+  .filterGroup {
+    display: inline-block;
+    vertical-align: top;
+    width: 50%;
+  }
+}
+@media (max-width: 520px) {
+  .filterGroup {
+    display: block;
+    width: 100%;
+  }
+}
+
+.rangeValues {
+  display: flex;
+  justify-content: space-between;
+  gap: 3px;
+  align-items: center;
+  margin: 12px 0 10px;
+  color: #293c30;
+  font-size: 11px;
+  font-weight: 700;
+}
+.rangeValues output {
+  white-space: nowrap;
+}
+.rangeTrack {
+  position: relative;
+  height: 24px;
+  margin: 0 7px;
+}
+.rangeTrack::before,
+.rangeSelected {
+  position: absolute;
+  top: 11px;
+  height: 4px;
+  border-radius: 3px;
+  content: "";
+}
+.rangeTrack::before {
+  left: 0;
+  right: 0;
+  background: #dce2d9;
+}
+.rangeSelected {
+  background: #293c30;
+  pointer-events: none;
+}
+.rangeTrack input[type="range"] {
+  appearance: none;
+  -webkit-appearance: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+}
+.rangeTrack input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2px solid #293c30;
+  background: #fff;
+  cursor: grab;
+  pointer-events: auto;
+}
+.rangeTrack input[type="range"]::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid #293c30;
+  background: #fff;
+  cursor: grab;
+  pointer-events: auto;
+}
+.rangeTrack input[type="range"]:focus-visible {
+  outline: 2px solid #88a65c;
+  outline-offset: 4px;
+}
+.rangeLimits {
+  display: flex;
+  justify-content: space-between;
+  color: #838a82;
+  font-size: 10px;
+  margin-top: 3px;
+}
+
+/* Replace the global clay focus rectangle with a subtle radio focus cue. */
+.filterOption:focus-within {
+  outline: none;
+}
+.filterOption input[type="radio"]:focus-visible {
+  outline: 2px solid #6d886e;
+  outline-offset: 3px;
 }

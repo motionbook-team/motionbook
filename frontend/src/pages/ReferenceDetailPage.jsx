@@ -1,16 +1,28 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { referenceApi } from "../services/references.js";
-import { useApp } from "../context/appContext.js";
+import { isUsableCommonReference } from "../services/analysisReport.js";
 import "./ReferenceDetailPage.css";
 
 const exerciseNames = { PUSHUP: "푸쉬업", SQUAT: "스쿼트", PLANK: "플랭크" };
-const blank = { reviews: [], comments: [], likes: 0, liked: false, averageRating: 0, myReview: {} };
+const filmingDirectionNames = {
+  FRONT: "정면",
+  SIDE: "측면",
+  DIAGONAL: "대각선",
+  BACK: "후면",
+};
+const blank = {
+  reviews: [],
+  comments: [],
+  likes: 0,
+  liked: false,
+  averageRating: 0,
+  myReview: {},
+};
 
 export default function ReferenceDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { data, I, chooseFile } = useApp();
   const [video, setVideo] = useState(null);
   const [feedback, setFeedback] = useState(blank);
   const [loading, setLoading] = useState(true);
@@ -38,115 +50,301 @@ export default function ReferenceDetailPage() {
         setRating(result.myReview?.rating || 5);
         setReview(result.myReview?.body || "");
       })
-      .catch((e) => { if (alive) setError(e.message); })
-      .finally(() => { if (alive) setLoading(false); });
-    return () => { alive = false; };
+      .catch((e) => {
+        if (alive) setError(e.message);
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
   }, [id]);
 
   async function act(callback) {
     if (busy) return;
     setBusy(true);
     setActionError("");
-    try { await callback(); await reload(); }
-    catch (e) { setActionError(e.message); }
-    finally { setBusy(false); }
+    try {
+      await callback();
+      await reload();
+    } catch (e) {
+      setActionError(e.message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   function startPractice() {
-    if (video.priceKrw > 0) return;
-    const exercise = data.find((x) => x.code === video.exerciseId);
-    if (exercise) I(exercise.id);
-    chooseFile(null);
-    navigate("/studio?referenceId=" + encodeURIComponent(video.referenceId));
+    if (!isUsableCommonReference(video)) return;
+    navigate("/compare?referenceId=" + encodeURIComponent(video.referenceId));
   }
 
-  if (loading) return <main className="shell inner-page" role="status">영상을 불러오는 중입니다.</main>;
-  if (error || !video) return <main className="shell inner-page"><p role="alert">{error || "영상을 찾을 수 없습니다."}</p><Link to="/library">라이브러리로 돌아가기</Link></main>;
+  if (loading)
+    return (
+      <main className="shell inner-page" role="status">
+        영상을 불러오는 중입니다.
+      </main>
+    );
+  if (error || !video)
+    return (
+      <main className="shell inner-page">
+        <p role="alert">{error || "영상을 찾을 수 없습니다."}</p>
+        <Link to="/library">라이브러리로 돌아가기</Link>
+      </main>
+    );
 
-  const free = video.priceKrw === 0;
+  const free = Number(video.priceKrw) === 0;
+  const comparable = isUsableCommonReference(video);
   const seconds = Math.round(video.durationSeconds || 0);
-  const duration = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+  const duration =
+    Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
   const details = [
-    ["운동 종목", exerciseNames[video.exerciseId] || video.exerciseId || "미지정"],
+    [
+      "운동 종목",
+      exerciseNames[video.exerciseId] || video.exerciseId || "미지정",
+    ],
     ["난이도", video.difficulty],
-    ["촬영 방향", video.filmingDirection],
+    [
+      "촬영 방향",
+      filmingDirectionNames[video.filmingDirection] || video.filmingDirection,
+    ],
     ["영상 길이", duration],
   ].filter(([, value]) => value);
 
-  return <main className="shell inner-page motion-detail">
-    <nav className="motion-breadcrumb"><Link to="/library">라이브러리</Link><span> / 영상 상세</span></nav>
-    <div className="motion-layout">
-      <section className="motion-main">
-        <div className="motion-player">
-          {free ? <video controls playsInline preload="metadata" src={referenceApi.publicVideoUrl(id)} /> :
-            <div className="motion-locked"><span aria-hidden="true">◈</span><strong>유료 영상</strong><p>구매 권한 연동 후 전체 영상을 시청할 수 있습니다.</p></div>}
-        </div>
-        <div className="motion-tag">{exerciseNames[video.exerciseId] || "운동 영상"} · {free ? "무료" : "유료"}</div>
-        <h1>{video.title}</h1>
-        <div className="motion-meta"><span>영상 길이 {duration}</span><span>·</span><span>AI 비교 기준 영상</span></div>
-        <div className="motion-actions">
-          <button type="button" disabled={busy} onClick={() => act(() => referenceApi.feedback.like(id, !feedback.liked))}>
-            {feedback.liked ? "♥ 좋아요 취소" : "♡ 좋아요"} · {feedback.likes}
-          </button>
-          <span>★ {feedback.reviews.length ? feedback.averageRating.toFixed(1) : "평가 전"} ({feedback.reviews.length}개 리뷰)</span>
-        </div>
-        {video.description && <section className="motion-section"><h2>영상 소개</h2><p>{video.description}</p></section>}
-        <div className="motion-info-grid">
-          {video.keyPoints && <section className="motion-section"><h2>핵심 포인트</h2><p>{video.keyPoints}</p></section>}
-          {video.filmingGuide && <section className="motion-section"><h2>촬영 가이드</h2><p>{video.filmingGuide}</p></section>}
-        </div>
-        <section className="motion-section">
-          <h2>리뷰 및 별점 <small>{feedback.reviews.length}</small></h2>
-          <p className="motion-hint">현재는 인증 전 개발용 테스트 작성 기능입니다. 실제 구매자 검증은 추후 연동됩니다.</p>
-          <form onSubmit={(e) => { e.preventDefault(); act(() => referenceApi.feedback.review(id, { rating, body: review })); }}>
-            <label>내 별점 <select value={rating} onChange={(e) => setRating(Number(e.target.value))}>
-              {[5,4,3,2,1].map((n) => <option value={n} key={n}>{"★".repeat(n)} ({n}점)</option>)}
-            </select></label>
-            <textarea rows={3} maxLength={1500} value={review} onChange={(e) => setReview(e.target.value)} placeholder="운동 영상에 대한 리뷰를 작성해 주세요." />
-            <button className="motion-small-button" type="submit" disabled={busy}>{feedback.myReview?.rating ? "리뷰 수정" : "리뷰 등록"}</button>
-          </form>
-          <div className="motion-feedback-list">{feedback.reviews.map((item, index) =>
-            <article key={index}><strong>{"★".repeat(item.rating)}{"☆".repeat(5-item.rating)}</strong><p>{item.body || "별점 평가"}</p><small>{String(item.updated_at || "").slice(0,10)}</small></article>
-          )}{!feedback.reviews.length && <p className="motion-empty">아직 작성된 리뷰가 없습니다.</p>}</div>
+  return (
+    <main className="shell inner-page motion-detail">
+      <nav className="motion-breadcrumb">
+        <Link to="/library">라이브러리</Link>
+        <span> / 영상 상세</span>
+      </nav>
+      <div className="motion-layout">
+        <section className="motion-main">
+          <div className="motion-player">
+            {free ? (
+              <video
+                controls
+                playsInline
+                preload="metadata"
+                src={referenceApi.publicVideoUrl(id)}
+              />
+            ) : (
+              <div className="motion-locked">
+                <span aria-hidden="true">◈</span>
+                <strong>유료 영상</strong>
+                <p>구매 권한 연동 후 전체 영상을 시청할 수 있습니다.</p>
+              </div>
+            )}
+          </div>
+          <h1>{video.title}</h1>
+          <div className="motion-meta">
+            <span>영상 길이 {duration}</span>
+          </div>
+          <div className="motion-actions">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                act(() => referenceApi.feedback.like(id, !feedback.liked))
+              }
+            >
+              {feedback.liked ? "♥ 좋아요 취소" : "♡ 좋아요"} · {feedback.likes}
+            </button>
+            <span>
+              ★{" "}
+              {feedback.reviews.length
+                ? feedback.averageRating.toFixed(1)
+                : "평가 전"}{" "}
+              ({feedback.reviews.length}개 리뷰)
+            </span>
+          </div>
+          {video.description && (
+            <section className="motion-section">
+              <h2>영상 소개</h2>
+              <p>{video.description}</p>
+            </section>
+          )}
+          <div className="motion-info-grid">
+            {video.keyPoints && (
+              <section className="motion-section">
+                <h2>핵심 포인트</h2>
+                <p>{video.keyPoints}</p>
+              </section>
+            )}
+            {video.filmingGuide && (
+              <section className="motion-section">
+                <h2>촬영 가이드</h2>
+                <p>{video.filmingGuide}</p>
+              </section>
+            )}
+          </div>
+          <section className="motion-section">
+            <h2>
+              리뷰 및 별점 <small>{feedback.reviews.length}</small>
+            </h2>
+            <p className="motion-hint">
+              현재는 인증 전 개발용 테스트 작성 기능입니다. 실제 구매자 검증은
+              추후 연동됩니다.
+            </p>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                act(() =>
+                  referenceApi.feedback.review(id, { rating, body: review }),
+                );
+              }}
+            >
+              <label>
+                내 별점{" "}
+                <select
+                  value={rating}
+                  onChange={(e) => setRating(Number(e.target.value))}
+                >
+                  {[5, 4, 3, 2, 1].map((n) => (
+                    <option value={n} key={n}>
+                      {"★".repeat(n)} ({n}점)
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <textarea
+                rows={3}
+                maxLength={1500}
+                value={review}
+                onChange={(e) => setReview(e.target.value)}
+                placeholder="운동 영상에 대한 리뷰를 작성해 주세요."
+              />
+              <button
+                className="motion-small-button"
+                type="submit"
+                disabled={busy}
+              >
+                {feedback.myReview?.rating ? "리뷰 수정" : "리뷰 등록"}
+              </button>
+            </form>
+            <div className="motion-feedback-list">
+              {feedback.reviews.map((item, index) => (
+                <article key={index}>
+                  <strong>
+                    {"★".repeat(item.rating)}
+                    {"☆".repeat(5 - item.rating)}
+                  </strong>
+                  <p>{item.body || "별점 평가"}</p>
+                  <small>{String(item.updated_at || "").slice(0, 10)}</small>
+                </article>
+              ))}
+              {!feedback.reviews.length && (
+                <p className="motion-empty">아직 작성된 리뷰가 없습니다.</p>
+              )}
+            </div>
+          </section>
+          <section className="motion-section">
+            <h2>
+              댓글 <small>{feedback.comments.length}</small>
+            </h2>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                act(async () => {
+                  await referenceApi.feedback.comment(id, comment);
+                  setComment("");
+                });
+              }}
+            >
+              <textarea
+                rows={2}
+                required
+                maxLength={1000}
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                placeholder="댓글을 입력해 주세요."
+              />
+              <button
+                className="motion-small-button"
+                type="submit"
+                disabled={busy || !comment.trim()}
+              >
+                댓글 등록
+              </button>
+            </form>
+            <div className="motion-feedback-list">
+              {feedback.comments.map((item) => (
+                <article key={item.id}>
+                  <p>{item.body}</p>
+                  <small>{String(item.created_at || "").slice(0, 10)}</small>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      act(() =>
+                        referenceApi.feedback.removeComment(id, item.id),
+                      )
+                    }
+                  >
+                    삭제(개발용)
+                  </button>
+                </article>
+              ))}
+              {!feedback.comments.length && (
+                <p className="motion-empty">첫 댓글을 남겨보세요.</p>
+              )}
+            </div>
+          </section>
+          {actionError && (
+            <p role="alert" className="motion-error">
+              {actionError}
+            </p>
+          )}
         </section>
-        <section className="motion-section">
-          <h2>댓글 <small>{feedback.comments.length}</small></h2>
-          <form onSubmit={(e) => { e.preventDefault(); act(async () => { await referenceApi.feedback.comment(id, comment); setComment(""); }); }}>
-            <textarea rows={2} required maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="댓글을 입력해 주세요." />
-            <button className="motion-small-button" type="submit" disabled={busy || !comment.trim()}>댓글 등록</button>
-          </form>
-          <div className="motion-feedback-list">{feedback.comments.map((item) =>
-            <article key={item.id}><p>{item.body}</p><small>{String(item.created_at || "").slice(0,10)}</small>
-              <button type="button" disabled={busy} onClick={() => act(() => referenceApi.feedback.removeComment(id, item.id))}>삭제(개발용)</button>
-            </article>
-          )}{!feedback.comments.length && <p className="motion-empty">첫 댓글을 남겨보세요.</p>}</div>
-        </section>
-        {actionError && <p role="alert" className="motion-error">{actionError}</p>}
-      </section>
-      <aside className="motion-side">
-        <section className="motion-side-card">
-          <span className="motion-label">EXPERT CONTENT</span>
-          <h2>전문가 운동 영상</h2>
-          <p className="motion-hint">전문가 ID: {video.expertId}</p>
-        </section>
-        <section className="motion-side-card">
-          <div className="motion-purchase"><strong>{free ? "무료" : video.priceKrw.toLocaleString("ko-KR") + "원"}</strong><span>{free ? "바로 이용 가능" : "유료 콘텐츠"}</span></div>
-          <p>전문가 영상 시청과 해당 영상을 기준으로 한 AI 비교 분석 이용권입니다.</p>
-          <button className="motion-cta" type="button" disabled={!free} onClick={startPractice}>
-            {free ? "이 영상으로 운동하기 ↗" : "구매 기능 준비 중"}
-          </button>
-          {!free && <p className="motion-hint">실제 결제·이용 권한 검증 연결 전에는 유료 콘텐츠를 열지 않습니다.</p>}
-        </section>
-        <section className="motion-side-card">
-          <h2>이 영상으로 AI 운동 분석</h2>
-          <p>같은 각도에서 운동을 촬영하고 전문가 동작과의 유사도를 비교합니다.</p>
-          <ol><li>운동 영상 촬영·업로드</li><li>동작 비교 분석</li><li>결과 확인 및 저장</li></ol>
-        </section>
-        {details.length > 0 && <section className="motion-side-card">
-          <h2>운동 정보</h2>
-          <dl>{details.map(([key,value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
-        </section>}
-      </aside>
-    </div>
-  </main>;
+        <aside className="motion-side">
+          <section className="motion-side-card">
+            <p className="motion-hint">전문가 정보가 연동될 영역입니다</p>
+          </section>
+          <section className="motion-side-card">
+            <div className="motion-purchase">
+              <strong>
+                {free ? "무료" : video.priceKrw.toLocaleString("ko-KR") + "원"}
+              </strong>
+              <span>{free ? "바로 이용 가능" : "유료 콘텐츠"}</span>
+            </div>
+            <p>
+              전문가 영상 시청과 해당 영상을 기준으로 한 AI 비교 분석
+              이용권입니다.
+            </p>
+            <button
+              className="motion-cta"
+              type="button"
+              disabled={!comparable}
+              onClick={startPractice}
+            >
+              {comparable
+                ? "이 영상과 내 동작 비교하기 ↗"
+                : free
+                  ? "기준 영상 분석 준비 중"
+                  : "구매 기능 준비 중"}
+            </button>
+            {!free && (
+              <p className="motion-hint">
+                실제 결제·이용 권한 검증 연결 전에는 유료 콘텐츠를 열지
+                않습니다.
+              </p>
+            )}
+          </section>
+          {details.length > 0 && (
+            <section className="motion-side-card">
+              <h2>운동 정보</h2>
+              <dl>
+                {details.map(([key, value]) => (
+                  <div key={key}>
+                    <dt>{key}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
+        </aside>
+      </div>
+    </main>
+  );
 }

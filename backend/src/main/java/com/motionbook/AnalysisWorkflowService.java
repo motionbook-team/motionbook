@@ -9,6 +9,8 @@ import java.nio.file.Paths;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
+import tools.jackson.databind.ObjectMapper;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -40,6 +42,7 @@ public class AnalysisWorkflowService {
     private final TransactionTemplate transaction;
     private final Path uploadRoot;
     private final RestClient ai;
+    private final ObjectMapper mapper;
     private final ThreadPoolExecutor workers = new ThreadPoolExecutor(
         1, 1, 0L, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(16),
         task -> {
@@ -55,20 +58,26 @@ public class AnalysisWorkflowService {
         Instant createdAt, Instant updatedAt, Instant startedAt, Instant finishedAt
     ) {}
 
-    // Exact FastAPI v1 request/response field names.
+    // Common comparison v2. Legacy exercise-specific analysis uses a separate route.
     private record AiRequest(
-        int schemaVersion, UUID analysisId, String exerciseId, UUID referenceId,
-        String userVideoPath, String referenceVideoPath, String referencePosePath,
-        String referenceProfilePath, String workDir, Map<String, Object> options
+        int schemaVersion, UUID analysisId, UUID referenceId, String exerciseId,
+        String analysisMode, String userVideoPath, String referenceProfilePath,
+        String workDir, Map<String, Object> options
     ) {}
     private record AiResponse(
-        int schemaVersion, UUID analysisId, String exerciseId,
-        Double score, List<String> feedback, Map<String, Object> squatDetails
+        int schemaVersion, UUID analysisId, String exerciseId, String analysisMode,
+        Double score, List<String> feedback, Double confidence, String mode,
+        List<Map<String, Object>> differences, Integer profileVersion
     ) {}
     private static class AnalysisFailure extends RuntimeException {
+        final String status;
         final String code;
         AnalysisFailure(String code, String message) {
+            this("FAILED", code, message);
+        }
+        AnalysisFailure(String status, String code, String message) {
             super(message);
+            this.status = status;
             this.code = code;
         }
     }
@@ -77,6 +86,7 @@ public class AnalysisWorkflowService {
         JdbcTemplate db,
         VideoCatalog catalog,
         VideoFiles videos,
+        ObjectMapper mapper,
         ObjectProvider<AnalysisResultStorage> resultStorage,
         PlatformTransactionManager transactionManager,
         @Value("${motionbook.upload-dir:uploads}") String uploadDir,
@@ -85,6 +95,7 @@ public class AnalysisWorkflowService {
         this.db = db;
         this.catalog = catalog;
         this.videos = videos;
+        this.mapper = mapper;
         this.resultStorage = resultStorage;
         this.transaction = new TransactionTemplate(transactionManager);
         this.uploadRoot = Paths.get(uploadDir).toAbsolutePath().normalize();
@@ -114,15 +125,16 @@ public class AnalysisWorkflowService {
         if (reference.priceKrw() > 0) {
             throw new ApiException(HttpStatus.FORBIDDEN, "유료 영상의 이용 권한을 아직 확인할 수 없습니다.");
         }
-        if (!List.of("PUSHUP", "SQUAT").contains(reference.exerciseId())) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "이 운동의 AI 분석기는 아직 연결되지 않았습니다.");
+        Path comparisonProfile = uploadRoot.resolve("profiles").resolve(referenceId + ".json");
+        if (!Files.isRegularFile(comparisonProfile)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Reference comparison profile is not ready.");
         }
         // Fail before persisting an upload if its reference file has been removed.
         videos.find(referenceId, "references");
 
         UUID uploadId = UUID.randomUUID();
         UUID analysisId = UUID.randomUUID();
-        String group = "submissions/" + reference.exerciseId();
+        String group = "submissions/common";
         VideoFiles.Saved saved = videos.save(video, uploadId, group);
         try {
             transaction.executeWithoutResult(ignored -> {
@@ -166,6 +178,19 @@ public class AnalysisWorkflowService {
         return rows.get(0);
     }
 
+    public Map<String, Object> commonDetails(UUID analysisId) throws IOException {
+        AnalysisStatus analysis = status(analysisId);
+        if (!"COMPLETED".equals(analysis.status())) {
+            throw new ApiException(HttpStatus.CONFLICT, "Analysis is not completed.");
+        }
+        Path result = uploadRoot.resolve("analysis-runs").resolve(analysisId.toString())
+            .resolve("common-result.json");
+        if (!Files.isRegularFile(result)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Common comparison details are unavailable.");
+        }
+        return mapper.readValue(result.toFile(), new tools.jackson.core.type.TypeReference<>() {});
+    }
+
     private static Instant instantOrNull(java.sql.Timestamp value) {
         return value == null ? null : value.toInstant();
     }
@@ -178,38 +203,35 @@ public class AnalysisWorkflowService {
                 WHERE analysis_id = ? AND status = 'QUEUED'
                 """, analysisId);
             if (updated != 1) return;
-            Path userVideo = videos.find(uploadId, "submissions/" + exerciseId);
-            Path referenceVideo = videos.find(referenceId, "references");
-            Path referencePose = uploadRoot.resolve("poses").resolve(referenceId + ".json");
+            Path userVideo = videos.find(uploadId, "submissions/common");
             Path referenceProfile = uploadRoot.resolve("profiles").resolve(referenceId + ".json");
             Path workDir = uploadRoot.resolve("analysis-runs").resolve(analysisId.toString());
             AiRequest request = new AiRequest(
-                1, analysisId, exerciseId, referenceId,
-                userVideo.toString(), referenceVideo.toString(),
-                Files.isRegularFile(referencePose) ? referencePose.toString() : null,
-                Files.isRegularFile(referenceProfile) ? referenceProfile.toString() : null,
+                2, analysisId, referenceId, exerciseId, "COMMON_COMPARISON",
+                userVideo.toString(), referenceProfile.toString(),
                 workDir.toString(), Map.of()
             );
 
             AiResponse response;
             try {
-                response = ai.post().uri("/internal/analyze")
+                response = ai.post().uri("/internal/analyze/common")
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(request).retrieve().body(AiResponse.class);
             } catch (RestClientResponseException ex) {
-                if (ex.getStatusCode().value() == 422) {
-                    throw new AnalysisFailure("AI_INVALID_INPUT", "AI가 영상을 분석할 수 없었습니다.");
-                }
-                if (ex.getStatusCode().value() == 503) {
-                    throw new AnalysisFailure("AI_BUSY", "AI 분석 서버를 지금 사용할 수 없습니다.");
-                }
-                throw new AnalysisFailure("AI_SERVER_ERROR", "AI 분석 중 서버 오류가 발생했습니다.");
+                var rejection = AnalysisOutcomeClassifier.classify(ex);
+                throw new AnalysisFailure(
+                    rejection.status(), rejection.code(), rejection.message());
             } catch (org.springframework.web.client.RestClientException ex) {
                 throw new AnalysisFailure("AI_UNAVAILABLE", "AI 분석 서버에 연결할 수 없습니다.");
             }
-            if (response == null || response.schemaVersion() != 1
+            if (response == null || response.schemaVersion() != 2
                 || !analysisId.equals(response.analysisId())
-                || !exerciseId.equals(response.exerciseId())
+                || !Objects.equals(exerciseId, response.exerciseId())
+                || !"COMMON_COMPARISON".equals(response.analysisMode())
+                || response.confidence() == null || !Double.isFinite(response.confidence())
+                || response.confidence() < 0 || response.confidence() > 1
+                || response.profileVersion() == null || response.profileVersion() != 2
+                || response.differences() == null
                 || response.score() == null || !Double.isFinite(response.score())
                 || response.score() < 0 || response.score() > 100
                 || response.feedback() == null || response.feedback().isEmpty()
@@ -225,17 +247,22 @@ public class AnalysisWorkflowService {
             if (storage == null) {
                 throw new AnalysisFailure("RESULT_STORE_UNAVAILABLE", "결과 저장 기능 연결이 아직 완료되지 않았습니다.");
             }
-            storage.save(new AnalysisResultPayload(
-                analysisId, exerciseId, response.score(),
-                List.copyOf(response.feedback()), response.squatDetails()
-            ));
-            db.update("""
-                UPDATE analysis_jobs SET status = 'COMPLETED', error_code = NULL,
-                    error_message = NULL, updated_at = now(), finished_at = now()
-                WHERE analysis_id = ? AND status = 'COMPARING'
-                """, analysisId);
+            Files.write(workDir.resolve("common-result.json"), mapper.writeValueAsBytes(response));
+            transaction.executeWithoutResult(ignored -> {
+                storage.save(new AnalysisResultPayload(
+                    analysisId, exerciseId, response.score(),
+                    List.copyOf(response.feedback()), null
+                ));
+                if (db.update("""
+                    UPDATE analysis_jobs SET status = 'COMPLETED', error_code = NULL,
+                        error_message = NULL, updated_at = now(), finished_at = now()
+                    WHERE analysis_id = ? AND status = 'COMPARING'
+                    """, analysisId) != 1) {
+                    throw new IllegalStateException("Job state changed before completion.");
+                }
+            });
         } catch (AnalysisFailure ex) {
-            fail(analysisId, ex.code, ex.getMessage());
+            finishWithOutcome(analysisId, ex.status, ex.code, ex.getMessage());
         } catch (Exception ex) {
             if (ex instanceof InterruptedException) Thread.currentThread().interrupt();
             LOG.error("Analysis {} failed", analysisId, ex);
@@ -244,12 +271,19 @@ public class AnalysisWorkflowService {
     }
 
     private void fail(UUID id, String code, String message) {
+        finishWithOutcome(id, "FAILED", code, message);
+    }
+
+    private void finishWithOutcome(UUID id, String status, String code, String message) {
+        if (!"FAILED".equals(status) && !"NOT_COMPARABLE".equals(status)) {
+            throw new IllegalArgumentException("Unexpected terminal analysis status.");
+        }
         db.update("""
-            UPDATE analysis_jobs SET status = 'FAILED', error_code = ?, error_message = ?,
+            UPDATE analysis_jobs SET status = ?, error_code = ?, error_message = ?,
                 updated_at = now(), finished_at = now()
-            WHERE analysis_id = ? AND status <> 'COMPLETED'
-            """, code, message, id);
-        LOG.warn("Analysis {} failed: {}", id, code);
+            WHERE analysis_id = ? AND status IN ('QUEUED', 'EXTRACTING', 'COMPARING')
+            """, status, code, message, id);
+        LOG.warn("Analysis {} ended: {}, {}", id, status, code);
     }
 
     @PreDestroy

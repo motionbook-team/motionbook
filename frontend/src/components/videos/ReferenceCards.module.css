@@ -212,8 +212,70 @@
   }
 }
 
-.customThumbnail { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; pointer-events: none; }
-.poster .posterPlay, .poster .duration { z-index: 2; }
+.customThumbnail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 1;
+  pointer-events: none;
+}
+.poster .posterPlay,
+.poster .duration {
+  z-index: 2;
+}
 
-.posterOpen{position:absolute;inset:0;z-index:3}
-.posterOpen:focus-visible{outline:3px solid #bc8a70;outline-offset:-3px}
+.posterOpen {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
+.posterOpen:focus-visible {
+  outline: 3px solid #bc8a70;
+  outline-offset: -3px;
+}
+
+/* Library-only title treatment; other card usages remain unchanged. */
+.libraryGrid .body h2 {
+  margin-top: 10px;
+  min-height: 0;
+  font-size: 19px;
+  line-height: 1.45;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+.libraryGrid .body h2 a {
+  color: #253c30;
+  text-decoration: none;
+}
+.libraryGrid .body h2 a:hover {
+  color: #587c37;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.libraryGrid .body h2 a:focus-visible {
+  outline: 2px solid #587c37;
+  outline-offset: 3px;
+}
+
+.libraryGrid .body h2 {
+  border-left: 0;
+  padding-left: 0;
+  margin-top: 0;
+}
+.libraryGrid .action {
+  border-radius: 7px;
+  text-decoration: none;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+.libraryGrid .action:hover {
+  background: #365941;
+  transform: translateY(-1px);
+}
+.libraryGrid .action span {
+  font-size: 20px;
+  font-weight: 400;
+}

@@ -25,6 +25,11 @@ public class AnalysisController {
         return workflow.submit(referenceId, video);
     }
 
+    @GetMapping("/{analysisId}/details")
+    public java.util.Map<String, Object> details(@PathVariable UUID analysisId) throws IOException {
+        return workflow.commonDetails(analysisId);
+    }
+
     @GetMapping("/{analysisId}/status")
     public AnalysisWorkflowService.AnalysisStatus status(@PathVariable UUID analysisId) {
         return workflow.status(analysisId);

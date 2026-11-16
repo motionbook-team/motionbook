@@ -42,7 +42,7 @@ npm run build
 - **C · 유현호:** 결제, 결과·피드백, 마이페이지 관련 화면
 - **공통:** 푸시업·스쿼트·플랭크 중 각자 운동 1종의 기준 영상 등록 실습 및 종목별 분석 책임 협의
 
-자세한 폴더별 작업 위치는 [docs/FRONTEND_STRUCTURE.md](./docs/FRONTEND_STRUCTURE.md), 서버 연결을 위한 API 초안은 [docs/API_SPEC.md](./docs/API_SPEC.md)를 확인하세요.
+자세한 폴더별 작업 위치는 [초기 프론트엔드 구조 기록](./docs/archive/FRONTEND_STRUCTURE.md), 서버 연결을 위한 API 초안은 [docs/API_SPEC.md](./docs/API_SPEC.md)를 확인하세요.
 
 ## 협업 원칙
 

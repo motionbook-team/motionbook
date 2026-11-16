@@ -2,23 +2,31 @@ package com.motionbook;
 
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.*;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
-import org.springframework.http.*;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * 차지환 담당: 전문가 기준 영상 API 전체와 운영자 영상 관리.
- *
- * 책임 구분:
- * - 전문가 프로필/로그인은 유제훈 담당입니다.
- * - 여기서는 기준 영상 등록·수정·삭제 및 영상 파일만 관리합니다.
- * - AI 기준 동작의 관절 추출은 종목별 담당자가 작업하므로 준비 완료를 가짜로 표시하지 않습니다.
- *
- * ⚠ 인증 연결 전 로컬 개발 전용입니다.
- * 전문가 ID는 임시 전달값이며 나중에 로그인 계정에서 가져오도록 교체해야 합니다.
+ * Expert reference-video registration and file management.
+ * YOLO controls video readiness; the administrator assigns the database exercise category separately.
  */
 @RestController
 @RequestMapping("/api")
@@ -26,41 +34,57 @@ public class ReferenceController {
     private final VideoCatalog catalog;
     private final VideoFiles files;
     private final PoseAnalysisService pose;
+    private final ReferenceExerciseController exercises;
+    private final ReferenceClassificationService classifications;
 
-    public ReferenceController(VideoCatalog catalog, VideoFiles files, PoseAnalysisService pose) {
+    public ReferenceController(
+        VideoCatalog catalog,
+        VideoFiles files,
+        PoseAnalysisService pose,
+        ReferenceExerciseController exercises,
+        ReferenceClassificationService classifications
+    ) {
         this.catalog = catalog;
         this.files = files;
         this.pose = pose;
+        this.exercises = exercises;
+        this.classifications = classifications;
     }
 
-    /** 사용자에게는 AI 준비가 완료되고 숨김 처리되지 않은 영상만 보입니다. */
+    /** Public catalog contains only videos that passed YOLO preparation. */
     @GetMapping("/references")
     public List<VideoCatalog.ReferenceVideo> list(
         @RequestParam(required = false) String exerciseId,
         @RequestParam(required = false) UUID expertId
     ) {
         return catalog.all().stream()
-            .filter(v -> v.processingStatus().equals("READY") && !v.hidden())
-            .filter(v -> exerciseId == null || exerciseId.equalsIgnoreCase(v.exerciseId()))
-            .filter(v -> expertId == null || v.expertId().equals(expertId))
+            .filter(video -> "READY".equals(video.processingStatus()) && !video.hidden())
+            .filter(video -> exerciseId == null
+                || exerciseId.equalsIgnoreCase(video.exerciseId()))
+            .filter(video -> expertId == null || video.expertId().equals(expertId))
             .toList();
     }
 
     @GetMapping("/references/{id}")
     public VideoCatalog.ReferenceVideo get(@PathVariable UUID id) {
         VideoCatalog.ReferenceVideo video = catalog.require(id);
-        if (!video.processingStatus().equals("READY") || video.hidden())
-            throw new ApiException(HttpStatus.NOT_FOUND, "현재 공개되지 않은 영상입니다.");
+        if (video.hidden() || !"READY".equals(video.processingStatus())) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "현재 공개할 수 없는 영상입니다.");
+        }
         return video;
     }
 
-    /** 등록 후 PROCESSING으로 남겨 두고 실제 AI 준비가 완료됐을 때만 공개합니다. */
-    @PostMapping(value = "/experts/me/references", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    /** Upload creates an unclassified record; YOLO alone determines READY or FAILED. */
+    @PostMapping(
+        value = "/experts/me/references",
+        consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
     @ResponseStatus(HttpStatus.CREATED)
     public VideoCatalog.ReferenceVideo create(
         @RequestParam MultipartFile video,
         @RequestParam UUID expertId,
         @RequestParam(required = false) String exerciseId,
+        @RequestParam(required = false) String newExerciseName,
         @RequestParam String title,
         @RequestParam int priceKrw,
         @RequestParam(required = false) String description,
@@ -69,35 +93,51 @@ public class ReferenceController {
         @RequestParam(required = false) String difficulty,
         @RequestParam(required = false) String filmingDirection
     ) throws IOException {
-        String exercise = (exerciseId == null || exerciseId.isBlank()) ? null : ExerciseController.requireExercise(exerciseId);
+        String rawName = rawExerciseName(exerciseId, newExerciseName);
+        String direction = requireDirection(filmingDirection);
         validateFields(title, priceKrw);
+
         UUID id = UUID.randomUUID();
         VideoFiles.Saved saved = files.save(video, id, "references");
         VideoCatalog.ReferenceVideo entry = new VideoCatalog.ReferenceVideo(
-            id, expertId, exercise, title.trim(), priceKrw, "PROCESSING", false,
+            id, expertId, null, title.trim(), priceKrw, "PROCESSING", false,
             saved.originalName(), saved.durationSeconds(), null,
             optional(description, 2000), optional(keyPoints, 1000),
-            optional(filmingGuide, 1000), optional(difficulty, 40), optional(filmingDirection, 40)
+            optional(filmingGuide, 1000), optional(difficulty, 40), direction
         );
+
         try {
             catalog.save(entry);
-        } catch (IOException ex) {
+            classifications.register(id, rawName);
+        } catch (Exception error) {
+            catalog.delete(id);
             files.delete(id, "references");
-            throw ex;
+            if (error instanceof IOException io) throw io;
+            throw error;
         }
+
         pose.submit(id, saved.path());
         return entry;
     }
 
-    /** 전문가 본인 관리 화면에서는 처리 중인 영상도 목록에 표시합니다. */
+    /** Expert management shows processing and failed uploads as well as ready videos. */
     @GetMapping("/experts/me/references")
     public List<VideoCatalog.ReferenceVideo> mine(@RequestParam UUID expertId) {
-        return catalog.all().stream().filter(v -> v.expertId().equals(expertId)).toList();
+        return catalog.all().stream()
+            .filter(video -> video.expertId().equals(expertId))
+            .toList();
     }
 
-    public record UpdateRequest(String title, Integer priceKrw, String description,
-                                String keyPoints, String filmingGuide, String difficulty,
-                                String filmingDirection) {}
+    public record UpdateRequest(
+        String title,
+        Integer priceKrw,
+        String description,
+        String keyPoints,
+        String filmingGuide,
+        String difficulty,
+        String filmingDirection,
+        String newExerciseName
+    ) {}
 
     @PatchMapping("/experts/me/references/{id}")
     public VideoCatalog.ReferenceVideo update(
@@ -109,16 +149,49 @@ public class ReferenceController {
         String title = body.title() == null ? old.title() : body.title().trim();
         int price = body.priceKrw() == null ? old.priceKrw() : body.priceKrw();
         validateFields(title, price);
+
+        String oldRawName = classifications.classification(id).rawExerciseName();
+        boolean nameChanged = body.newExerciseName() != null
+            && !body.newExerciseName().isBlank()
+            && !ReferenceClassificationService.normalize(body.newExerciseName()).equals(oldRawName);
+        String direction = body.filmingDirection() == null
+            ? old.filmingDirection()
+            : requireDirection(body.filmingDirection());
+        boolean reanalyze = !Objects.equals(direction, old.filmingDirection());
+
+        if (reanalyze && "PROCESSING".equals(old.processingStatus())) {
+            throw new ApiException(
+                HttpStatus.CONFLICT,
+                "YOLO 검토가 끝난 후 촬영 방향을 수정해 주세요."
+            );
+        }
+
+        Path source = reanalyze ? files.find(id, "references") : null;
         VideoCatalog.ReferenceVideo updated = new VideoCatalog.ReferenceVideo(
-            id, old.expertId(), old.exerciseId(), title, price,
-            old.processingStatus(), old.hidden(), old.originalFileName(), old.durationSeconds(), old.poseError(),
+            id,
+            old.expertId(),
+            nameChanged ? null : old.exerciseId(),
+            title,
+            price,
+            reanalyze ? "PROCESSING" : old.processingStatus(),
+            old.hidden(),
+            old.originalFileName(),
+            old.durationSeconds(),
+            reanalyze ? null : old.poseError(),
             body.description() == null ? old.description() : optional(body.description(), 2000),
             body.keyPoints() == null ? old.keyPoints() : optional(body.keyPoints(), 1000),
             body.filmingGuide() == null ? old.filmingGuide() : optional(body.filmingGuide(), 1000),
             body.difficulty() == null ? old.difficulty() : optional(body.difficulty(), 40),
-            body.filmingDirection() == null ? old.filmingDirection() : optional(body.filmingDirection(), 40)
+            direction
         );
+
         catalog.save(updated);
+        if (nameChanged) {
+            classifications.reset(id, body.newExerciseName(), expertId);
+        }
+        if (reanalyze) {
+            pose.submit(id, source);
+        }
         return updated;
     }
 
@@ -129,9 +202,10 @@ public class ReferenceController {
         remove(id);
     }
 
-    /** 개발 중 영상이 맞는지 전문가 관리 화면에서 직접 확인하는 재생 API입니다. */
     @GetMapping("/experts/me/references/{id}/video")
-    public ResponseEntity<Resource> preview(@PathVariable UUID id, @RequestParam UUID expertId) {
+    public ResponseEntity<Resource> preview(
+        @PathVariable UUID id, @RequestParam UUID expertId
+    ) {
         requireOwned(id, expertId);
         return stream(id);
     }
@@ -139,54 +213,35 @@ public class ReferenceController {
     @GetMapping("/references/{id}/video")
     public ResponseEntity<Resource> publicVideo(@PathVariable UUID id) {
         VideoCatalog.ReferenceVideo entry = get(id);
-        if (entry.priceKrw() > 0)
-            throw new ApiException(HttpStatus.FORBIDDEN, "유료 영상의 재생 권한 확인 기능이 아직 연결되지 않았습니다.");
+        if (entry.priceKrw() > 0) {
+            throw new ApiException(
+                HttpStatus.FORBIDDEN,
+                "유료 영상의 재생 권한 확인 기능이 아직 연결되지 않았습니다."
+            );
+        }
         return stream(id);
     }
 
-    /** 운영자는 숨긴 영상과 아직 준비 중인 영상도 관리 목록에서 볼 수 있습니다. */
-    @GetMapping("/admin/references")
-    public List<VideoCatalog.ReferenceVideo> adminList() {
-        return catalog.all();
-    }
-
-    public record AdminUpdate(Boolean hidden) {}
-
-    /** 신고 등으로 영상 공개를 중단할 때는 파일을 지우지 않고 숨김 처리합니다. */
-    @PatchMapping("/admin/references/{id}")
-    public VideoCatalog.ReferenceVideo hide(
-        @PathVariable UUID id, @RequestBody AdminUpdate body
-    ) throws IOException {
-        VideoCatalog.ReferenceVideo old = catalog.require(id);
-        if (body.hidden() == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "숨김 여부를 지정해 주세요.");
-        }
-        VideoCatalog.ReferenceVideo changed = new VideoCatalog.ReferenceVideo(
-            old.referenceId(), old.expertId(), old.exerciseId(), old.title(), old.priceKrw(),
-            old.processingStatus(), body.hidden(), old.originalFileName(), old.durationSeconds(), old.poseError(),
-            old.description(), old.keyPoints(), old.filmingGuide(), old.difficulty(), old.filmingDirection()
-        );
-        catalog.save(changed);
-        return changed;
-    }
-
-    @DeleteMapping("/admin/references/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void adminDelete(@PathVariable UUID id) throws IOException {
-        catalog.require(id);
-        remove(id);
-    }
-
-    /** 분석 접수 시 공개 여부 검사에 사용합니다. */
     VideoCatalog.ReferenceVideo requireReady(UUID id) {
         return get(id);
     }
 
+    private String rawExerciseName(String exerciseId, String newExerciseName) {
+        if (newExerciseName != null && !newExerciseName.isBlank()) {
+            return ReferenceClassificationService.normalize(newExerciseName);
+        }
+        if (exerciseId != null && !exerciseId.isBlank()) {
+            return exercises.displayName(exercises.requireActive(exerciseId));
+        }
+        throw new ApiException(HttpStatus.BAD_REQUEST, "운동명을 입력해 주세요.");
+    }
+
     private VideoCatalog.ReferenceVideo requireOwned(UUID id, UUID expertId) {
-        VideoCatalog.ReferenceVideo item = catalog.require(id);
-        if (!item.expertId().equals(expertId))
+        VideoCatalog.ReferenceVideo video = catalog.require(id);
+        if (!video.expertId().equals(expertId)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "해당 전문가의 영상이 아닙니다.");
-        return item;
+        }
+        return video;
     }
 
     private void remove(UUID id) throws IOException {
@@ -195,24 +250,40 @@ public class ReferenceController {
         pose.remove(id);
     }
 
+    private static String requireDirection(String direction) {
+        if (direction == null
+            || !Set.of("FRONT", "SIDE", "BACK", "DIAGONAL").contains(direction)) {
+            throw new ApiException(
+                HttpStatus.BAD_REQUEST,
+                "촬영 방향은 정면·측면·후면·사선 중에서 선택해 주세요."
+            );
+        }
+        return direction;
+    }
+
     private static String optional(String value, int max) {
         if (value == null || value.isBlank()) return null;
-        if (value.length() > max)
+        if (value.length() > max) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "추가 정보의 글자 수 제한을 초과했습니다.");
+        }
         return value.trim();
     }
 
     private static void validateFields(String title, int priceKrw) {
-        if (title == null || title.isBlank() || title.length() > 120)
+        if (title == null || title.isBlank() || title.length() > 120) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "제목은 1~120자여야 합니다.");
-        if (priceKrw < 0)
+        }
+        if (priceKrw < 0) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "가격은 0원 이상이어야 합니다.");
+        }
     }
 
     private ResponseEntity<Resource> stream(UUID id) {
         Path file = files.find(id, "references");
-        String type = file.toString().endsWith(".webm") ? "video/webm" :
-            file.toString().endsWith(".mov") ? "video/quicktime" : "video/mp4";
+        String name = file.getFileName().toString().toLowerCase();
+        String type = name.endsWith(".webm")
+            ? "video/webm"
+            : name.endsWith(".mov") ? "video/quicktime" : "video/mp4";
         return ResponseEntity.ok()
             .contentType(MediaType.parseMediaType(type))
             .header(HttpHeaders.CONTENT_DISPOSITION, "inline")

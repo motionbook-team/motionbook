@@ -10,7 +10,10 @@ import sys
 from pathlib import Path
 
 import cv2
-from ultralytics import YOLO
+try:
+    from ultralytics import YOLO
+except ImportError:  # Keep API and validation tests independent from the model runtime.
+    YOLO = None
 
 # COCO-17: shoulders(5,6), elbows(7,8), wrists(9,10),
 # hips(11,12), knees(13,14), ankles(15,16).
@@ -18,14 +21,18 @@ CORE = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 MIN_CONF = 0.30
 
 
-def analyze(video: Path, output: Path) -> None:
-    model_name = os.environ.get("MOTIONBOOK_POSE_MODEL", "yolo26n-pose.pt")
+def analyze(video: Path, output: Path, model_name: str | None = None) -> None:
+    if YOLO is None:
+        raise RuntimeError("Install ai-server/requirements.txt to run YOLO pose analysis.")
+    model_name = model_name or os.environ.get("MOTIONBOOK_POSE_MODEL", "yolo26n-pose.pt")
     model = YOLO(model_name)
     capture = cv2.VideoCapture(str(video))
     if not capture.isOpened():
         raise ValueError("VIDEO_REJECTED: 영상 파일을 열 수 없습니다.")
     fps = capture.get(cv2.CAP_PROP_FPS)
     frames = capture.get(cv2.CAP_PROP_FRAME_COUNT)
+    frame_width = capture.get(cv2.CAP_PROP_FRAME_WIDTH)
+    frame_height = capture.get(cv2.CAP_PROP_FRAME_HEIGHT)
     if fps <= 0 or frames <= 0:
         capture.release()
         raise ValueError("VIDEO_REJECTED: 영상의 길이를 읽을 수 없습니다.")
@@ -73,6 +80,7 @@ def analyze(video: Path, output: Path) -> None:
     result = {
         "schemaVersion": 1,
         "model": model_name,
+        "aspectRatio": round(float(frame_width) / max(1.0, float(frame_height)), 6),
         "videoDurationSeconds": round(frames / fps, 3),
         "sampledFrames": len(samples),
         "validFrames": seen,
@@ -86,9 +94,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", required=True)
     parser.add_argument("--output", required=True)
+    parser.add_argument("--model", default=os.environ.get("MOTIONBOOK_POSE_MODEL", "yolo26n-pose.pt"))
     args = parser.parse_args()
     try:
-        analyze(Path(args.input), Path(args.output))
+        analyze(Path(args.input), Path(args.output), args.model)
     except Exception as exc:
         print(str(exc), file=sys.stderr)
         sys.exit(1)

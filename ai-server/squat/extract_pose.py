@@ -9,7 +9,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import cv2
-from ultralytics import YOLO
+try:
+    from ultralytics import YOLO
+except ImportError:  # Allow pose-logic tests to run without the heavyweight model runtime.
+    YOLO = None
 
 from detect_facing import EARS, NOSE, detect_facing
 from target_tracking import Box, TargetTracker
@@ -113,6 +116,8 @@ def analyze(video, model_path, output, threshold, target_point=None, *, facing_o
         }:
             raise ValueError("Choose a new facing output path. Input and existing files are preserved.")
 
+    if YOLO is None:
+        raise RuntimeError("Install ai-server/requirements.txt to run YOLO pose extraction.")
     model = YOLO(str(model_path))
     if model.task != "pose" or model.model.yaml.get("kpt_shape") != [17, 3]:
         raise ValueError("Use a COCO 17-keypoint pose model with confidence scores.")

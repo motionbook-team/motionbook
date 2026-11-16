@@ -185,6 +185,30 @@
 .preview {
   margin-top: 24px;
 }
+.liveTotal {
+  margin: 14px 0;
+  color: var(--extra-6);
+  font-size: 16px;
+}
+.liveTotal strong {
+  color: var(--ink);
+  font-size: clamp(38px, 6vw, 56px);
+}
+.liveNote {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.liveSection {
+  margin-top: 24px;
+}
+.liveSection p {
+  line-height: 1.7;
+}
+.liveSection ul {
+  margin-top: 14px;
+}
+
 @media (max-width: 680px) {
   .scoreGrid {
     grid-template-columns: minmax(0, 1fr);

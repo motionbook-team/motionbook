@@ -1,11 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { referenceApi } from "../../services/references.js";
-import { getThumbnail, saveThumbnail, removeThumbnail } from "../../services/thumbnails.js";
+import {
+  getThumbnail,
+  saveThumbnail,
+  removeThumbnail,
+} from "../../services/thumbnails.js";
 import styles from "./VideoManagePanel.module.css";
 
 const MAX_SIZE = 200 * 1024 * 1024;
 const MAX_SECONDS = 180;
 const ALLOWED = ["mp4", "mov", "webm"];
+const DIRECTIONS = [
+  { value: "FRONT", label: "정면" },
+  { value: "SIDE", label: "측면" },
+  { value: "BACK", label: "후면" },
+  { value: "DIAGONAL", label: "사선" },
+];
 
 function Icon({ name, size = 20 }) {
   const shapes = {
@@ -106,37 +116,66 @@ function formatPrice(price) {
 }
 
 function getStatus(video) {
-  if (video.hidden) return { label: "관리자 숨김", kind: "hidden" };
+  if (video.hidden) return { label: "운영자에 의해 숨김", kind: "hidden" };
   if (video.processingStatus === "READY")
-    return { label: "영상 등록 완료", kind: "ready" };
+    return { label: "등록 완료 · 동작 분석 완료", kind: "ready" };
   if (video.processingStatus === "FAILED")
-    return { label: "동작 확인 실패", kind: "failed" };
-  return { label: "동작 분석 중", kind: "pending" };
+    return { label: "등록 완료 · 동작 분석 오류", kind: "failed" };
+  return { label: "등록 완료 · 동작 분석 중", kind: "pending" };
 }
 
 /**
  * 전문가 영상 관리의 실제 작업 화면입니다.
  * 등록·목록·수정·삭제·재생은 기존 Spring Boot API와 연결합니다.
- * 로그인과 AI 준비 완료 처리는 별도 담당 영역이므로 임의의 게시 상태를 만들지 않습니다.
+ * 로그인과 계정 권한은 계정 담당 영역입니다. YOLO 처리 상태는 서버 응답만 표시하며 화면에서 임의로 변경하지 않습니다.
  */
+const FIELD_PLACEHOLDERS = {
+  description:
+    "\uc608: \ucd08\ubcf4\uc790\ub97c \uc704\ud55c \uae30\ubcf8 \uc2a4\ucffc\ud2b8 \uc790\uc138\ub97c \ub2e8\uacc4\ubcc4\ub85c \uc124\uba85\ud569\ub2c8\ub2e4.",
+  keyPoints:
+    "\uc608: \ud5c8\ub9ac\ub97c \uace7\uac8c \uc720\uc9c0\ud558\uace0 \ubb34\ub98e\uacfc \ubc1c\ub05d\uc758 \ubc29\ud5a5\uc744 \ub9de\ucdb0 \uc8fc\uc138\uc694.",
+  filmingGuide:
+    "\uc608: \uc804\uc2e0\uc774 \ubcf4\uc774\ub3c4\ub85d \uce74\uba54\ub77c\ub97c \uce21\uba74\uc5d0 \uace0\uc815\ud574 \uc8fc\uc138\uc694.",
+  difficulty: "\uc608: \ucd08\uae09, \uc911\uae09, \uace0\uae09",
+  filmingDirection: "\uc608: \uc815\uba74, \uce21\uba74, 45\ub3c4",
+};
 const OPTIONAL_FIELDS = [
   ["description", "영상 소개", 2000],
   ["keyPoints", "핵심 포인트", 1000],
   ["filmingGuide", "촬영 가이드", 1000],
   ["difficulty", "난이도", 40],
-  ["filmingDirection", "촬영 방향", 40],
 ];
 function OptionalDetails({ value, onChange }) {
-  return <div className={styles.optionalDetails}>
-    <strong>운동 정보 · 선택 입력</strong>
-    {OPTIONAL_FIELDS.map(([key, label, max]) => <label key={key}>
-      {label} <small>(선택)</small>
-      {max > 40 ? <textarea rows={key === "description" ? 3 : 2} maxLength={max}
-        value={value[key] || ""} onChange={(e) => onChange((v) => ({ ...v, [key]: e.target.value }))} /> :
-        <input maxLength={max} value={value[key] || ""}
-          onChange={(e) => onChange((v) => ({ ...v, [key]: e.target.value }))} />}
-    </label>)}
-  </div>;
+  return (
+    <div className={styles.optionalDetails}>
+      <strong>운동 정보 · 선택 입력</strong>
+      {OPTIONAL_FIELDS.map(([key, label, max]) => (
+        <label key={key}>
+          {label}
+          {max > 40 ? (
+            <textarea
+              rows={key === "description" ? 3 : 2}
+              maxLength={max}
+              placeholder={FIELD_PLACEHOLDERS[key]}
+              value={value[key] || ""}
+              onChange={(e) =>
+                onChange((v) => ({ ...v, [key]: e.target.value }))
+              }
+            />
+          ) : (
+            <input
+              maxLength={max}
+              placeholder={FIELD_PLACEHOLDERS[key]}
+              value={value[key] || ""}
+              onChange={(e) =>
+                onChange((v) => ({ ...v, [key]: e.target.value }))
+              }
+            />
+          )}
+        </label>
+      ))}
+    </div>
+  );
 }
 
 export default function VideoManagePanel() {
@@ -151,6 +190,10 @@ export default function VideoManagePanel() {
   const [title, setTitle] = useState("");
   const [priceKrw, setPriceKrw] = useState("0");
   const [extras, setExtras] = useState({});
+  const [filmingDirection, setFilmingDirection] = useState("");
+  const [newExerciseName, setNewExerciseName] = useState("");
+  const [editExerciseName, setEditExerciseName] = useState("");
+  const [editDirection, setEditDirection] = useState("");
   const [editExtras, setEditExtras] = useState({});
   const [videoFile, setVideoFile] = useState(null);
   const [fileUrl, setFileUrl] = useState(null);
@@ -193,11 +236,15 @@ export default function VideoManagePanel() {
 
   // 자동 분석이 완료되면 사용자가 새로고침하지 않아도 상태가 변경됩니다.
   useEffect(() => {
-    if (!videos.some((v) => v.processingStatus === "PROCESSING")) return undefined;
+    if (!videos.some((v) => v.processingStatus === "PROCESSING"))
+      return undefined;
     const timer = window.setInterval(() => {
-      referenceApi.mine().then((rows) => {
-        setVideos(rows);
-      }).catch(() => {});
+      referenceApi
+        .mine()
+        .then((rows) => {
+          setVideos(rows);
+        })
+        .catch(() => {});
     }, 3000);
     return () => window.clearInterval(timer);
   }, [videos]);
@@ -239,8 +286,14 @@ export default function VideoManagePanel() {
   }
   function selectThumbnail(file) {
     if (!file) return;
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 8 * 1024 * 1024) {
-      setNotice({ type: "error", text: "JPG, PNG, WebP 이미지(8MB 이하)를 선택해 주세요." });
+    if (
+      !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+      file.size > 8 * 1024 * 1024
+    ) {
+      setNotice({
+        type: "error",
+        text: "JPG, PNG, WebP 이미지(8MB 이하)를 선택해 주세요.",
+      });
       return;
     }
     setNewThumbnail(file);
@@ -287,6 +340,10 @@ export default function VideoManagePanel() {
       setFileError("영상은 3분 이내여야 합니다.");
       return;
     }
+    if (!newExerciseName.trim() || !filmingDirection) {
+      setNotice({ type: "error", text: "운동명과 촬영 방향을 입력해 주세요." });
+      return;
+    }
     const normalizedTitle = title.trim();
     if (!normalizedTitle || normalizedTitle.length > 120) {
       setNotice({
@@ -309,6 +366,8 @@ export default function VideoManagePanel() {
         video: videoFile,
         title: normalizedTitle,
         priceKrw: Number(priceKrw),
+        newExerciseName: newExerciseName.trim(),
+        filmingDirection,
         ...extras,
       });
       let thumbnailError = null;
@@ -324,10 +383,20 @@ export default function VideoManagePanel() {
       setTitle("");
       setPriceKrw("0");
       setExtras({});
+      setNewExerciseName("");
+      setFilmingDirection("");
       await refresh();
-      setNotice(thumbnailError
-        ? { type: "error", text: `영상은 등록됐지만 썸네일을 저장하지 못했습니다: ${thumbnailError}` }
-        : { type: "success", text: "영상이 등록됐습니다. 동작 분석이 끝나면 공개됩니다." });
+      setNotice(
+        thumbnailError
+          ? {
+              type: "error",
+              text: `영상은 등록됐지만 썸네일을 저장하지 못했습니다: ${thumbnailError}`,
+            }
+          : {
+              type: "success",
+              text: "영상이 등록됐습니다. 동작 분석이 끝나면 공개됩니다.",
+            },
+      );
     } catch (error) {
       setNotice({ type: "error", text: error.message });
     } finally {
@@ -339,7 +408,15 @@ export default function VideoManagePanel() {
     setEditing(video.referenceId);
     setEditTitle(video.title);
     setEditPrice(String(video.priceKrw));
-    setEditExtras(Object.fromEntries(["description", "keyPoints", "filmingGuide", "difficulty", "filmingDirection"].map((key) => [key, video[key] || ""])));
+    setEditExtras(
+      Object.fromEntries(
+        ["description", "keyPoints", "filmingGuide", "difficulty"].map(
+          (key) => [key, video[key] || ""],
+        ),
+      ),
+    );
+    setEditExerciseName(video.rawExerciseName || "");
+    setEditDirection(video.filmingDirection || "");
   }
 
   async function saveEdit(video) {
@@ -360,6 +437,8 @@ export default function VideoManagePanel() {
       await referenceApi.updateMine(video.referenceId, {
         title: editTitle.trim(),
         priceKrw: Number(editPrice),
+        newExerciseName: editExerciseName.trim() || undefined,
+        filmingDirection: editDirection || undefined,
         ...editExtras,
       });
       setEditing(null);
@@ -377,7 +456,10 @@ export default function VideoManagePanel() {
     try {
       await saveThumbnail(video.referenceId, file);
       setThumbnailVersion((n) => n + 1);
-      setNotice({ type: "success", text: "썸네일이 변경됐습니다. 현재 브라우저에 저장됩니다." });
+      setNotice({
+        type: "success",
+        text: "썸네일이 변경됐습니다. 현재 브라우저에 저장됩니다.",
+      });
     } catch (error) {
       setNotice({ type: "error", text: error.message });
     }
@@ -407,11 +489,10 @@ export default function VideoManagePanel() {
     (v) => v.processingStatus === "READY" && !v.hidden,
   ).length;
   const filtered = videos.filter((v) => {
-    const matchesText = [v.title, v.originalFileName].some(
-      (value) =>
-        String(value ?? "")
-          .toLowerCase()
-          .includes(query.toLowerCase().trim()),
+    const matchesText = [v.title, v.originalFileName].some((value) =>
+      String(value ?? "")
+        .toLowerCase()
+        .includes(query.toLowerCase().trim()),
     );
     const matchesStatus =
       filter === "all" ||
@@ -431,13 +512,7 @@ export default function VideoManagePanel() {
           <h1>
             콘텐츠 스튜디오<span className={styles.titleDot}>.</span>
           </h1>
-          <p>
-            영상을 등록하고 콘텐츠를 한곳에서
-            진행하세요.
-          </p>
-          <a href="#new-reference" className={styles.heroLink}>
-            새 영상 등록 <Icon name="arrow" size={17} />
-          </a>
+          <p>영상을 등록하고 콘텐츠를 한곳에서 진행하세요.</p>
         </div>
         <div className={styles.heroMetrics} aria-label="콘텐츠 현황">
           <div>
@@ -490,7 +565,6 @@ export default function VideoManagePanel() {
               <h2>새 영상 등록</h2>
               <p>촬영한 영상을 올리고 정보를 입력해 주세요.</p>
             </div>
-            <span className={styles.sectionNumber}>01</span>
           </div>
 
           <form onSubmit={register} className={styles.editor}>
@@ -535,7 +609,6 @@ export default function VideoManagePanel() {
               </p>
             </div>
 
-            <OptionalDetails value={extras} onChange={setExtras} />
             <div className={styles.fieldGroup}>
               <div className={styles.fieldTitle}>
                 영상 파일 <span className={styles.required}>*</span>
@@ -640,26 +713,86 @@ export default function VideoManagePanel() {
                 <div className={styles.fieldTitle}>썸네일 이미지 (선택)</div>
                 <label className={styles.uploadThumbnailField}>
                   이미지 선택
-                  <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { selectThumbnail(event.target.files?.[0]); event.target.value = ""; }} />
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(event) => {
+                      selectThumbnail(event.target.files?.[0]);
+                      event.target.value = "";
+                    }}
+                  />
                 </label>
-                {thumbnailPreview && <div className={styles.newThumbnailPreview}><img src={thumbnailPreview} alt="선택한 썸네일 미리보기" /><button type="button" onClick={clearThumbnail}>이미지 제거</button></div>}
+                {thumbnailPreview && (
+                  <div className={styles.newThumbnailPreview}>
+                    <img src={thumbnailPreview} alt="선택한 썸네일 미리보기" />
+                    <button type="button" onClick={clearThumbnail}>
+                      이미지 제거
+                    </button>
+                  </div>
+                )}
                 <p className={styles.fieldHint}>
-                  권장 크기: 1280 × 720px (가로 16:9) · JPG, PNG, WebP · 최대 8MB
+                  권장 크기: 1280 × 720px (가로 16:9) · JPG, PNG, WebP · 최대
+                  8MB
                   <br />
-                  이미지가 다른 비율이면 가운데를 기준으로 잘립니다. 중요한 인물이나 글자는 중앙에 배치해 주세요.
+                  이미지가 다른 비율이면 가운데를 기준으로 잘립니다. 중요한
+                  인물이나 글자는 중앙에 배치해 주세요.
                   <br />
                   썸네일은 선택사항이며, 등록 후에도 변경할 수 있습니다.
                 </p>
               </div>
             )}
+            <div className={styles.fieldGroup}>
+              <label className={styles.fieldTitle} htmlFor="reference-exercise">
+                운동명 (분류 참고) <span className={styles.required}>*</span>
+              </label>
+              <input
+                id="reference-exercise"
+                className={styles.textInput}
+                maxLength={80}
+                required
+                placeholder="예: 스쿼트, 푸시업, 케틀벨 스윙"
+                value={newExerciseName}
+                onChange={(event) => setNewExerciseName(event.target.value)}
+              />
+              <p className={styles.fieldHint}>
+                운동명은 참고 정보로 저장됩니다. DB 운동군 분류는 관리자가
+                별도로 지정합니다.
+              </p>
+            </div>
+            <div className={styles.fieldGroup}>
+              <label
+                className={styles.fieldTitle}
+                htmlFor="reference-direction"
+              >
+                촬영 방향 <span className={styles.required}>*</span>
+              </label>
+              <select
+                id="reference-direction"
+                className={styles.textInput}
+                value={filmingDirection}
+                required
+                onChange={(event) => setFilmingDirection(event.target.value)}
+              >
+                <option value="">촬영 방향을 선택해 주세요</option>
+                {DIRECTIONS.map((direction) => (
+                  <option key={direction.value} value={direction.value}>
+                    {direction.label}
+                  </option>
+                ))}
+              </select>
+              <p className={styles.fieldHint}>
+                분석 정확도를 위한 정보이며 게시물에는 표시되지 않습니다.
+              </p>
+            </div>
+            <div className={styles.submitHelp}>
+              <Icon name="info" size={17} />
+              <p>
+                영상 업로드 후 동작을 자동으로 확인합니다. 확인이 어려우면 다시
+                촬영하도록 안내합니다.
+              </p>
+            </div>
+            <OptionalDetails value={extras} onChange={setExtras} />
             <div className={styles.submitArea}>
-              <div className={styles.submitHelp}>
-                <Icon name="info" size={17} />
-                <p>
-                  영상 업로드 후 동작을 자동으로 확인합니다. 확인이 어려우면
-                  다시 촬영하도록 안내합니다.
-                </p>
-              </div>
               <button
                 type="submit"
                 className={styles.submitButton}
@@ -677,16 +810,12 @@ export default function VideoManagePanel() {
           </form>
         </section>
 
-        <section
-          className={styles.libraryColumn}
-          aria-label="내 영상 목록"
-        >
+        <section className={styles.libraryColumn} aria-label="내 영상 목록">
           <div className={styles.sectionHeader}>
             <div>
               <div className={styles.sectionKicker}>MY CONTENTS</div>
               <h2>
-                내 영상{" "}
-                <span className={styles.count}>{videos.length}</span>
+                내 영상 <span className={styles.count}>{videos.length}</span>
               </h2>
               <p>등록한 콘텐츠의 상태를 확인하고 정보를 관리하세요.</p>
             </div>
@@ -770,7 +899,7 @@ export default function VideoManagePanel() {
                   ? "검색어 또는 상태 필터를 변경해 보세요."
                   : "첫 번째 영상을 등록하면 이곳에서 관리할 수 있습니다."}
               </p>
-              {query || filter !== "all" ? (
+              {(query || filter !== "all") && (
                 <button
                   type="button"
                   className={styles.resetFilter}
@@ -781,10 +910,6 @@ export default function VideoManagePanel() {
                 >
                   필터 초기화
                 </button>
-              ) : (
-                <a href="#new-reference" className={styles.resetFilter}>
-                  영상 등록하러 가기 <Icon name="arrow" size={15} />
-                </a>
               )}
             </div>
           ) : (
@@ -794,9 +919,14 @@ export default function VideoManagePanel() {
                 return (
                   <article key={video.referenceId} className={styles.videoCard}>
                     <div className={styles.videoThumb}>
-                      {thumbnailVersion >= 0 && getThumbnail(video.referenceId) && (
-                        <img className={styles.customThumbnail} src={getThumbnail(video.referenceId)} alt="" />
-                      )}
+                      {thumbnailVersion >= 0 &&
+                        getThumbnail(video.referenceId) && (
+                          <img
+                            className={styles.customThumbnail}
+                            src={getThumbnail(video.referenceId)}
+                            alt=""
+                          />
+                        )}
                       <div className={styles.thumbAccent} aria-hidden="true" />
                       <span className={styles.thumbIndex}>
                         {String(index + 1).padStart(2, "0")}
@@ -821,11 +951,23 @@ export default function VideoManagePanel() {
                         >
                           <span /> {status.label}
                         </span>
+                        {video.hidden && (
+                          <button
+                            type="button"
+                            disabled
+                            title="문의 기능 준비 중"
+                            className={styles.inquiryButton}
+                          >
+                            문의하기
+                          </button>
+                        )}
                       </div>
                       <h3 title={video.title}>{video.title}</h3>
+
                       {video.processingStatus === "FAILED" && (
                         <p role="alert" className={styles.inputError}>
-                          {video.poseError || "동작을 확인할 수 없습니다. 다시 촬영해 주세요."}
+                          {video.poseError ||
+                            "동작을 확인할 수 없습니다. 다시 촬영해 주세요."}
                         </p>
                       )}
                       <div className={styles.videoMeta}>
@@ -834,12 +976,16 @@ export default function VideoManagePanel() {
                         <strong>{formatPrice(video.priceKrw)}</strong>
                       </div>
                       <div className={styles.videoActions}>
-                        <button type="button" onClick={() => setPreview(video)}>
-                          <Icon name="play" size={16} /> 미리보기
-                        </button>
                         <label className={styles.thumbnailUpload}>
                           썸네일 변경
-                          <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { changeThumbnail(video, event.target.files?.[0]); event.target.value = ""; }} />
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            onChange={(event) => {
+                              changeThumbnail(video, event.target.files?.[0]);
+                              event.target.value = "";
+                            }}
+                          />
                         </label>
                         <button type="button" onClick={() => startEdit(video)}>
                           <Icon name="edit" size={16} /> 수정
@@ -854,7 +1000,40 @@ export default function VideoManagePanel() {
                       </div>
                       {editing === video.referenceId && (
                         <div className={styles.inlineEdit}>
-                            <OptionalDetails value={editExtras} onChange={setEditExtras} />
+                          <label>
+                            운동명 (분류 참고)
+                            <input
+                              maxLength={80}
+                              value={editExerciseName}
+                              onChange={(event) =>
+                                setEditExerciseName(event.target.value)
+                              }
+                              placeholder="운동명을 입력하세요"
+                            />
+                          </label>
+                          <label>
+                            촬영 방향
+                            <select
+                              value={editDirection}
+                              onChange={(event) =>
+                                setEditDirection(event.target.value)
+                              }
+                            >
+                              <option value="">미지정</option>
+                              {DIRECTIONS.map((direction) => (
+                                <option
+                                  key={direction.value}
+                                  value={direction.value}
+                                >
+                                  {direction.label}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <OptionalDetails
+                            value={editExtras}
+                            onChange={setEditExtras}
+                          />
                           <label>
                             영상 제목
                             <input
@@ -905,8 +1084,8 @@ export default function VideoManagePanel() {
           <div className={styles.listFootnote}>
             <Icon name="info" size={16} />
             <p>
-              동작 분석을 통과한 영상만 학습용 영상으로 공개됩니다.
-              실패한 영상은 다시 촬영해 등록해 주세요.
+              영상 등록과 운동 분류는 별도로 처리됩니다. 운동 종류 분류 및
+              정리는 운영자 대시보드에서 진행합니다.
             </p>
           </div>
         </section>

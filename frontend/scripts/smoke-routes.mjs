@@ -16,6 +16,12 @@ const routes = [
   ["/exercises/1", "스쿼트"],
   ["/exercises/2", "플랭크"],
   ["/studio", "내 움직임 분석하기"],
+  ["/compare", "전문가 영상과 내 동작 비교"],
+  [
+    "/report?analysisId=00000000-0000-4000-8000-000000000011",
+    "운동 분석 리포트",
+  ],
+  ["/precision", "자세 분석 시연"],
   ["/report", "동작 비교 리포트"],
   ["/experts", "전문가 찾기"],
   ["/login", "로그인"],
@@ -73,6 +79,17 @@ try {
       const html = renderToString(tree);
       if (!html.includes(expected))
         throw new Error("기대 문구 누락: " + expected);
+      if (
+        path === "/studio" &&
+        (!html.includes("자세 분석 시작") ||
+          !html.includes("영상 파일 선택") ||
+          !html.includes("카메라로 직접 촬영") ||
+          !html.includes("기준 영상 없음") ||
+          !html.includes("02</span> 기준 영상") ||
+          html.includes("전문가 동작 영상 선택") ||
+          html.includes("공통 동작 비교 / 정밀 분석"))
+      )
+        throw new Error("시연 화면의 기준 영상·썸네일·촬영 UI 조건 불충족");
       console.log("PASS", path);
     } catch (error) {
       failed += 1;
