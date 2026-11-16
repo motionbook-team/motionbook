@@ -1,0 +1,64 @@
+.records {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.record,
+.notice {
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  background: var(--white);
+}
+
+.record {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.record h2,
+.notice h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.meta,
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.meta,
+.amount {
+  color: var(--extra-6);
+  font-size: 14px;
+}
+
+.amount strong {
+  color: var(--forest);
+  font-size: 18px;
+}
+
+.status {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--extra-12);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.status[data-status="completed"] {
+  background: var(--lime);
+  color: var(--forest);
+}
+
+.status[data-status="failed"] {
+  background: var(--extra-14);
+}

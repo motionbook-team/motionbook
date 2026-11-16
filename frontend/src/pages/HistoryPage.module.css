@@ -1,0 +1,57 @@
+.records {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.record {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  background: var(--white);
+}
+
+.record h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+
+.record time {
+  color: var(--extra-6);
+  font-size: 14px;
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.status {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--extra-12);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.status[data-status="COMPLETED"] {
+  background: var(--lime);
+  color: var(--forest);
+}
+
+.status[data-status="FAILED"] {
+  background: var(--extra-14);
+}
+
+.score {
+  color: var(--forest);
+  white-space: nowrap;
+}

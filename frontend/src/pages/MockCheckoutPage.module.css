@@ -1,0 +1,48 @@
+.card {
+  max-width: 620px;
+  margin-inline: auto;
+  padding: 32px;
+  border: 1px solid var(--line);
+  background: var(--white);
+}
+
+.card h1 {
+  margin: 0 0 18px;
+  font-size: 32px;
+}
+
+.details {
+  display: grid;
+  gap: 12px;
+  margin: 24px 0 16px;
+}
+
+.details > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.details dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 700;
+}
+
+.amount {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  align-items: baseline;
+}
+
+.amount dd {
+  color: var(--forest);
+  font-size: 24px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
