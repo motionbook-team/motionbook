@@ -2,8 +2,17 @@ import { useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import LiveAnalysisReport from "./LiveAnalysisReport.jsx";
 import { useApp } from "../context/appContext.js";
+import {
+  formatAnalysisDate,
+  getFeedbackSections,
+  getReportScores,
+} from "../data/analysisReport.js";
 import { formatPrice } from "../data/demoData.js";
-import { defaultReportExerciseId, getReportDemo } from "../data/reportDemo.js";
+import {
+  defaultReportExerciseId,
+  getReportDemo,
+  getReportState,
+} from "../data/reportDemo.js";
 import styles from "./ReportPage.module.css";
 
 const tabs = [
@@ -11,56 +20,6 @@ const tabs = [
   { id: "feedback", label: "피드백" },
   { id: "history", label: "저장 기록" },
 ];
-
-const feedbackGroups = [
-  { key: "strengths", title: "잘한 점" },
-  { key: "improvements", title: "개선할 점" },
-  { key: "tips", title: "다음 운동 팁" },
-];
-
-const expertFeedbackPrefix = "전문가 비교 ·";
-
-function isExpertFeedback(message) {
-  return message.startsWith(expertFeedbackPrefix);
-}
-
-function getFeedbackSections(feedback, exerciseCode) {
-  const sections = feedbackGroups.map(({ key, title }) => ({
-    key,
-    title,
-    messages: feedback[key] ?? [],
-  }));
-  if (exerciseCode !== "SQUAT") return sections;
-
-  const expertMessages = Object.values(feedback)
-    .flat()
-    .filter(isExpertFeedback);
-  if (!expertMessages.length) return sections;
-
-  return [
-    ...sections.map((section) => ({
-      ...section,
-      messages: section.messages.filter(
-        (message) => !isExpertFeedback(message),
-      ),
-    })),
-    {
-      key: "expert-comparison",
-      title: "전문가 영상 비교 피드백",
-      messages: [...new Set(expertMessages)],
-    },
-  ];
-}
-
-const dateFormat = new Intl.DateTimeFormat("ko-KR", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Asia/Seoul",
-});
-
-function totalScore(record, criteria) {
-  return criteria.reduce((sum, { key }) => sum + record.scores[key], 0);
-}
 
 function measurementText(record) {
   return (record.measurements ?? [])
@@ -98,65 +57,70 @@ function VideoPreview({ expert, item, videoUrl, file }) {
   );
 }
 
-function RecordNotice({ record }) {
+function RecordNotice({ state }) {
   return (
-    <div className={styles.empty}>
-      <h2>
-        {record ? "분석을 완료하지 못했어요" : "아직 분석 결과가 없습니다"}
-      </h2>
+    <div className={styles.empty} role="status" aria-atomic="true">
+      <h2>{state?.label ?? "아직 분석 결과가 없습니다"}</h2>
       <p>
-        {record?.reason ?? "분석을 완료하면 점수와 피드백을 확인할 수 있어요."}
+        {state?.message ?? "분석을 완료하면 점수와 피드백을 확인할 수 있어요."}
       </p>
+      {state?.reason && <p>{state.reason}</p>}
     </div>
   );
 }
 
 function ScorePanel({ record, criteria }) {
-  const score = totalScore(record, criteria);
-  const maxScore = criteria.reduce((sum, { max }) => sum + max, 0);
-  const percentage = maxScore > 0 ? (score / maxScore) * 100 : 0;
+  const { score, maxScore, breakdown } = getReportScores(record, criteria);
+  const percentage = score === null ? null : (score / maxScore) * 100;
   const measurements = measurementText(record);
   return (
     <div className={styles.scoreGrid}>
       <section className={styles.overview}>
         <h2>종합 점수</h2>
-        <div className={styles.gauge}>
-          <svg viewBox="0 0 200 112" aria-hidden="true">
-            <path className={styles.track} d="M12 100 A88 88 0 0 1 188 100" />
-            <path
-              className={styles.fill}
-              d="M12 100 A88 88 0 0 1 188 100"
-              pathLength="100"
-              strokeDasharray={`${percentage} 100`}
-            />
-          </svg>
-          <p className={styles.total}>
-            <strong>{score}</strong> / {maxScore}점
-          </p>
-        </div>
-        <p className={styles.assessment}>{assessment(percentage)}</p>
+        {percentage === null ? (
+          <p>표시할 점수가 없습니다.</p>
+        ) : (
+          <>
+            <div className={styles.gauge}>
+              <svg viewBox="0 0 200 112" aria-hidden="true">
+                <path
+                  className={styles.track}
+                  d="M12 100 A88 88 0 0 1 188 100"
+                />
+                <path
+                  className={styles.fill}
+                  d="M12 100 A88 88 0 0 1 188 100"
+                  pathLength="100"
+                  strokeDasharray={`${percentage} 100`}
+                />
+              </svg>
+              <p className={styles.total}>
+                <strong>{score}</strong> / {maxScore}점
+              </p>
+            </div>
+            <p className={styles.assessment}>{assessment(percentage)}</p>
+          </>
+        )}
         {measurements && <p className={styles.meta}>{measurements}</p>}
       </section>
-      <section className={styles.breakdown}>
-        <h2>항목별 점수</h2>
-        <ul>
-          {criteria.map(({ key, label, max }) => (
-            <li key={key}>
-              <div className={styles.criterion}>
-                <span>{label}</span>
-                <span>
-                  <strong>{record.scores[key]}</strong> / {max}점
-                </span>
-              </div>
-              <progress
-                aria-label={label}
-                value={record.scores[key]}
-                max={max}
-              />
-            </li>
-          ))}
-        </ul>
-      </section>
+      {breakdown.length > 0 && (
+        <section className={styles.breakdown}>
+          <h2>항목별 점수</h2>
+          <ul>
+            {breakdown.map(({ key, label, max, value }) => (
+              <li key={key}>
+                <div className={styles.criterion}>
+                  <span>{label}</span>
+                  <span>
+                    <strong>{value}</strong> / {max}점
+                  </span>
+                </div>
+                <progress aria-label={label} value={value} max={max} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }
@@ -169,7 +133,12 @@ function ExerciseReport({ app, exercise, scenario }) {
   );
   const tabRefs = useRef([]);
   const record = records.find(({ id }) => id === selectedId);
-  const completed = record?.status === "completed";
+  const state = getReportState(record);
+  const completed = state?.key === "COMPLETED";
+  const analyzedDate = formatAnalysisDate(record?.analyzedAt);
+  const feedbackSections = completed
+    ? getFeedbackSections(record, exercise.code)
+    : [];
 
   function activateTab(index) {
     setActiveTab(tabs[index].id);
@@ -195,11 +164,11 @@ function ExerciseReport({ app, exercise, scenario }) {
       <h1>동작 비교 리포트</h1>
       <div className={styles.heading}>
         <p className="lead">{exercise.name} 자세 분석 결과</p>
-        {record && (
+        {state && (
           <span
-            className={`${styles.status} ${completed ? styles.completed : styles.failed}`}
+            className={`${styles.status} ${completed ? styles.completed : state.key === "FAILED" ? styles.failed : ""}`}
           >
-            {completed ? "분석 완료" : "분석 실패"}
+            {state.label}
           </span>
         )}
       </div>
@@ -241,12 +210,10 @@ function ExerciseReport({ app, exercise, scenario }) {
         >
           {activeTab === id && (
             <>
-              {id !== "history" && record && (
+              {id !== "history" && analyzedDate && (
                 <p className={styles.recordDate}>
                   분석 일시{" "}
-                  <time dateTime={record.analyzedAt}>
-                    {dateFormat.format(new Date(record.analyzedAt))}
-                  </time>
+                  <time dateTime={record.analyzedAt}>{analyzedDate}</time>
                 </p>
               )}
               {id === "result" &&
@@ -262,13 +229,15 @@ function ExerciseReport({ app, exercise, scenario }) {
                       )}
                   </>
                 ) : (
-                  <RecordNotice record={record} />
+                  <RecordNotice state={state} />
                 ))}
               {id === "feedback" &&
                 (completed ? (
                   <div className={styles.feedback}>
-                    {getFeedbackSections(record.feedback, exercise.code).map(
-                      ({ key, title, messages }) => (
+                    {feedbackSections.length === 0 ? (
+                      <p>표시할 피드백이 없습니다.</p>
+                    ) : (
+                      feedbackSections.map(({ key, title, messages }) => (
                         <section key={key}>
                           <h2>{title}</h2>
                           <ul>
@@ -277,17 +246,23 @@ function ExerciseReport({ app, exercise, scenario }) {
                             ))}
                           </ul>
                         </section>
-                      ),
+                      ))
                     )}
                   </div>
                 ) : (
-                  <RecordNotice record={record} />
+                  <RecordNotice state={state} />
                 ))}
               {id === "history" &&
                 (records.length ? (
                   <ul className={styles.history}>
                     {records.map((entry) => {
                       const measurements = measurementText(entry);
+                      const date = formatAnalysisDate(entry.analyzedAt);
+                      const entryState = getReportState(entry);
+                      const score =
+                        entryState.key === "COMPLETED"
+                          ? getReportScores(entry, criteria).score
+                          : null;
                       return (
                         <li key={entry.id}>
                           <button
@@ -299,19 +274,24 @@ function ExerciseReport({ app, exercise, scenario }) {
                           >
                             <span>
                               <strong>{entry.exercise}</strong>
-                              <span className={styles.meta}>
-                                <time dateTime={entry.analyzedAt}>
-                                  {dateFormat.format(
-                                    new Date(entry.analyzedAt),
+                              {(date || measurements) && (
+                                <span className={styles.meta}>
+                                  {date && (
+                                    <time dateTime={entry.analyzedAt}>
+                                      {date}
+                                    </time>
                                   )}
-                                </time>
-                                {measurements && ` · ${measurements}`}
-                              </span>
+                                  {date && measurements && " · "}
+                                  {measurements}
+                                </span>
+                              )}
                             </span>
                             <strong>
-                              {entry.status === "completed"
-                                ? `${totalScore(entry, criteria)}점`
-                                : "분석 실패"}
+                              {entryState.key === "COMPLETED"
+                                ? score === null
+                                  ? "점수 없음"
+                                  : `${score}점`
+                                : entryState.label}
                             </strong>
                           </button>
                         </li>
