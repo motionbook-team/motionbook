@@ -31,7 +31,5 @@ ai-server/__pycache__/
 *.pyc
 backend/uploads/poses/
 
-# Local source recordings (do not publish without usage rights)
-motion/*.mp4
-motion/*.mov
-motion/*.webm
+# Retired Studio demo footage must not be committed if the local folder reappears.
+motion/

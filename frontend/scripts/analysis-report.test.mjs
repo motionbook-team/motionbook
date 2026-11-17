@@ -5,7 +5,6 @@ import {
   isCommonDetails,
   isUsableCommonReference,
 } from "../src/services/analysisReport.js";
-import { validatePrecisionResult } from "../src/services/studioPrecision.js";
 
 const id = "00000000-0000-4000-8000-000000000011";
 const common = {
@@ -24,20 +23,8 @@ const precision = {
 test("공용 Report는 동일 분석 번호로 정밀·공통 분석을 모두 수용한다", () => {
   assert.equal(validateReportResult(common, id), true);
   assert.equal(validateReportResult(precision, id), true);
-  assert.equal(
-    validatePrecisionResult(precision, {
-      analysisId: id,
-      exerciseId: "PUSHUP",
-    }),
-    true,
-  );
-  assert.equal(
-    validatePrecisionResult(common, {
-      analysisId: id,
-      exerciseId: "EXERCISE_CUSTOM",
-    }),
-    false,
-  );
+  assert.equal(validateReportResult({ ...precision, score: 101 }, id), false);
+  assert.equal(validateReportResult({ ...precision, feedback: [] }, id), false);
 });
 
 test("다른 번호·알 수 없는 엔진·잘못된 점수와 피드백은 거부한다", () => {

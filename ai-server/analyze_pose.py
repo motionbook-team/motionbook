@@ -24,7 +24,8 @@ MIN_CONF = 0.30
 def analyze(video: Path, output: Path, model_name: str | None = None, sample_fps: float = 5.0) -> None:
     if YOLO is None:
         raise RuntimeError("Install ai-server/requirements.txt to run YOLO pose analysis.")
-    model_name = model_name or os.environ.get("MOTIONBOOK_POSE_MODEL", "yolo26n-pose.pt")
+    model_name = str(model_name or os.environ.get("MOTIONBOOK_POSE_MODEL") or
+                     (Path(__file__).resolve().parent.parent / "yolo26n-pose.pt"))
     model = YOLO(model_name)
     capture = cv2.VideoCapture(str(video))
     if not capture.isOpened():
@@ -97,7 +98,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", required=True)
     parser.add_argument("--output", required=True)
-    parser.add_argument("--model", default=os.environ.get("MOTIONBOOK_POSE_MODEL", "yolo26n-pose.pt"))
+    parser.add_argument("--model", default=None)
     parser.add_argument("--sample-fps", type=float, default=5.0)
     args = parser.parse_args()
     try:

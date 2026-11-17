@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 SQUAT = Path(__file__).resolve().parent / "squat"
-MODEL = Path(__file__).resolve().parent / "yolo26n-pose.pt"
+MODEL = Path(__file__).resolve().parent.parent / "yolo26n-pose.pt"
 
 
 def stage(name, *args):

@@ -9,7 +9,7 @@
     "lint": "oxlint src",
     "preview": "vite preview",
     "test:routes": "node scripts/smoke-routes.mjs",
-    "test:studio": "node --test scripts/studio-precision.test.mjs",
+    "test:studio": "node --test scripts/studio-model.test.mjs",
     "test:unit": "node --test",
     "test": "npm run test:unit && npm run test:routes",
     "format": "node scripts/check-format.mjs --write",
