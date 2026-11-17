@@ -8,6 +8,8 @@ import {
   useSearchParams,
 } from "react-router";
 import { AuthContext } from "../src/context/authContext.js";
+import AuthProvider from "../src/context/AuthProvider.jsx";
+import AuthPage from "../src/pages/AuthPage.jsx";
 import MockCheckoutPage from "../src/pages/MockCheckoutPage.jsx";
 import PurchaseHistoryPage from "../src/pages/PurchaseHistoryPage.jsx";
 import "../src/index.css";
@@ -45,7 +47,7 @@ export function Preview() {
       </nav>
       <Routes>
         <Route path="/checkout" element={<MockCheckoutPage />} />
-        <Route path="/purchases" element={<PurchaseHistoryPage />} />
+        <Route path="/purchases" element={<PurchaseHistoryPage demo />} />
         <Route
           path="/login"
           element={
@@ -66,10 +68,46 @@ export function Preview() {
   );
 }
 
+function LivePreview() {
+  return (
+    <AuthProvider>
+      <nav className="shell" aria-label="서버 연동 미리보기 메뉴">
+        <p className="warning">
+          서버 연동 미리보기 · 가상 구매와 환불이 연결된 DB에 저장됩니다.
+        </p>
+        <Link className="button light" to="/purchases">
+          구매 내역
+        </Link>
+      </nav>
+      <Routes>
+        <Route path="/checkout/:referenceId" element={<MockCheckoutPage />} />
+        <Route path="/purchases" element={<PurchaseHistoryPage />} />
+        <Route path="/login" element={<AuthPage />} />
+        <Route path="/account" element={<Navigate to="/purchases" replace />} />
+        <Route path="/signup" element={<AuthPage mode="signup" />} />
+        <Route
+          path="/library"
+          element={
+            <p className="shell">
+              본 앱 라이브러리에서 기준 영상 ID를 확인해 주세요.
+            </p>
+          }
+        />
+        <Route
+          path="/videos/:referenceId"
+          element={
+            <p className="shell">영상 상세는 본 앱에서 확인해 주세요.</p>
+          }
+        />
+        <Route path="*" element={<Navigate to="/purchases" replace />} />
+      </Routes>
+    </AuthProvider>
+  );
+}
 if (import.meta.env.DEV) {
+  const live =
+    new URLSearchParams(window.location.search).get("mode") === "live";
   createRoot(document.getElementById("root")).render(
-    <HashRouter>
-      <Preview />
-    </HashRouter>,
+    <HashRouter>{live ? <LivePreview /> : <Preview />}</HashRouter>,
   );
 }

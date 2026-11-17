@@ -62,3 +62,75 @@
 .status[data-status="failed"] {
   background: var(--extra-14);
 }
+
+.liveRecord {
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  background: var(--white);
+}
+
+.liveRecord .record {
+  padding: 0;
+  border: 0;
+}
+
+.liveRecord > button {
+  margin-top: 12px;
+}
+
+.status[data-status="refunded"] {
+  background: var(--extra-14);
+}
+
+.refundInfo {
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+
+.refund {
+  margin-top: 12px;
+}
+
+.refund fieldset,
+.refund label {
+  display: grid;
+  gap: 8px;
+}
+
+.refund fieldset {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.refund select,
+.refund textarea {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.refund textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 600px) {
+  .liveRecord .record {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .liveRecord .summary {
+    flex-wrap: wrap;
+  }
+}

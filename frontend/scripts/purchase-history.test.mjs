@@ -37,7 +37,7 @@ test("구매 내역 목록, 빈 상태, 세션 상태를 렌더링한다", async
           createElement(
             AuthContext.Provider,
             { value: auth },
-            createElement(Page),
+            createElement(Page, { demo: true }),
           ),
         ),
       );

@@ -311,23 +311,30 @@ export default function ReferenceDetailPage() {
               전문가 영상 시청과 해당 영상을 기준으로 한 AI 비교 분석
               이용권입니다.
             </p>
-            <button
-              className="motion-cta"
-              type="button"
-              disabled={!comparable}
-              onClick={startPractice}
-            >
-              {comparable
-                ? "이 영상과 내 동작 비교하기 ↗"
-                : free
-                  ? "기준 영상 분석 준비 중"
-                  : "구매 기능 준비 중"}
-            </button>
-            {!free && (
-              <p className="motion-hint">
-                실제 결제·이용 권한 검증 연결 전에는 유료 콘텐츠를 열지
-                않습니다.
-              </p>
+            {free ? (
+              <button
+                className="motion-cta"
+                type="button"
+                disabled={!comparable}
+                onClick={startPractice}
+              >
+                {comparable
+                  ? "이 영상과 내 동작 비교하기 ↗"
+                  : "기준 영상 분석 준비 중"}
+              </button>
+            ) : (
+              <>
+                <Link
+                  className="button dark block motion-cta"
+                  to={"/checkout/" + encodeURIComponent(video.referenceId)}
+                >
+                  구매하기 ↗
+                </Link>
+                <p className="motion-hint">
+                  가상 구매가 저장됩니다. 영상 재생과 분석 이용권 연결은 준비
+                  중입니다.
+                </p>
+              </>
             )}
           </section>
           {details.length > 0 && (

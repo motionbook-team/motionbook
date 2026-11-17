@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { useAuth } from "../context/authContext.js";
 import { exercises, formatPrice } from "../data/demoData.js";
-import { referenceApi } from "../services/references.js";
+import { purchaseApi } from "../services/purchases.js";
 import styles from "./MockCheckoutPage.module.css";
 
 const demoVideo = {
@@ -11,15 +11,6 @@ const demoVideo = {
   priceKrw: 12000,
 };
 
-function isPurchasable(video) {
-  return (
-    typeof video?.title === "string" &&
-    video.title.trim() &&
-    Number.isSafeInteger(video.priceKrw) &&
-    video.priceKrw > 0
-  );
-}
-
 export function MockCheckoutCard({
   phase,
   video,
@@ -27,6 +18,10 @@ export function MockCheckoutCard({
   returnTo = "/library",
   onPay,
   onRetry,
+  onLogin,
+  live = false,
+  busy = false,
+  error,
 }) {
   const exercise = exercises.find(({ code }) => code === video?.exerciseId);
   const showContent = ["confirm", "success"].includes(phase);
@@ -36,7 +31,7 @@ export function MockCheckoutCard({
     missing: "기준 영상이 선택되지 않았습니다",
     unavailable: "구매할 영상 정보를 확인할 수 없습니다",
     confirm: "구매 확인",
-    success: "시연 결제 성공",
+    success: live ? "가상 구매 완료" : "시연 결제 성공",
     failed: "시연 결제 실패",
   };
 
@@ -45,11 +40,17 @@ export function MockCheckoutCard({
       <section className={styles.card} aria-labelledby="checkout-title">
         <h1 id="checkout-title">{titles[phase]}</h1>
         <p className="warning">
-          시연용 결제입니다. 실제 결제나 영상 이용 권한은 발생하지 않습니다.
+          {live
+            ? "서버에 저장되는 가상결제입니다. 실제 금전 거래는 발생하지 않습니다."
+            : "시연용 결제입니다. 실제 결제나 영상 이용 권한은 발생하지 않습니다."}
         </p>
         <div role="status" aria-atomic="true">
           {phase === "guest" && (
-            <p>로그인하면 결제 화면을 시연할 수 있습니다.</p>
+            <p>
+              {live
+                ? "로그인 후 구매할 수 있습니다."
+                : "로그인하면 결제 화면을 시연할 수 있습니다."}
+            </p>
           )}
           {phase === "missing" && (
             <p>운동 라이브러리에서 영상을 선택해 주세요.</p>
@@ -63,6 +64,7 @@ export function MockCheckoutCard({
             </p>
           )}
         </div>
+        {error && <p role="alert">{error}</p>}
         {showContent && (
           <>
             <dl className={styles.details}>
@@ -70,35 +72,52 @@ export function MockCheckoutCard({
                 <dt>영상</dt>
                 <dd>{video.title}</dd>
               </div>
-              <div>
-                <dt>운동</dt>
-                <dd>{exercise?.name ?? video.exerciseId ?? "미지정"}</dd>
-              </div>
-              <div>
-                <dt>영상 정보 출처</dt>
-                <dd>
-                  {source === "reference" ? "기준 영상 조회" : "시연용 샘플"}
-                </dd>
-              </div>
+              {!live && (
+                <>
+                  <div>
+                    <dt>운동</dt>
+                    <dd>{exercise?.name ?? video.exerciseId ?? "미지정"}</dd>
+                  </div>
+                  <div>
+                    <dt>영상 정보 출처</dt>
+                    <dd>
+                      {source === "reference"
+                        ? "기준 영상 조회"
+                        : "시연용 샘플"}
+                    </dd>
+                  </div>
+                </>
+              )}
               <div className={styles.amount}>
-                <dt>{phase === "success" ? "시연 결제 금액" : "결제 금액"}</dt>
+                <dt>
+                  {phase === "success"
+                    ? live
+                      ? "확정 구매 금액"
+                      : "시연 결제 금액"
+                    : "결제 금액"}
+                </dt>
                 <dd>{formatPrice(video.priceKrw)}</dd>
               </div>
             </dl>
-            {phase === "confirm" && (
+            {phase === "confirm" && !live && (
               <p>선택한 전문가 운동 영상 한 건의 구매를 시연합니다.</p>
             )}
           </>
         )}
         <div className={styles.actions}>
           {phase === "guest" && (
-            <Link className="button dark" to="/login">
+            <Link className="button dark" to="/login" onClick={onLogin}>
               로그인
             </Link>
           )}
           {phase === "confirm" && (
-            <button type="button" className="button dark" onClick={onPay}>
-              결제하기
+            <button
+              type="button"
+              className="button dark"
+              onClick={onPay}
+              disabled={busy}
+            >
+              {busy ? "구매 처리 중…" : "결제하기"}
             </button>
           )}
           {phase === "failed" && (
@@ -115,31 +134,9 @@ export function MockCheckoutCard({
   );
 }
 
-function CheckoutSession({ referenceId, demo, returnTo }) {
-  const [lookup, setLookup] = useState(null);
+function CheckoutSession({ demo, returnTo }) {
   const [phase, setPhase] = useState("confirm");
   const [failOnce, setFailOnce] = useState(demo === "failed");
-
-  useEffect(() => {
-    if (!referenceId) return;
-    const abort = new AbortController();
-    referenceApi
-      .get(referenceId, { signal: abort.signal })
-      .then((video) => {
-        if (!abort.signal.aborted) setLookup({ video });
-      })
-      .catch(() => {
-        if (!abort.signal.aborted) setLookup({ video: null });
-      });
-    return () => abort.abort();
-  }, [referenceId]);
-
-  if (!referenceId && !demo) return <MockCheckoutCard phase="missing" />;
-  if (referenceId && !lookup)
-    return <MockCheckoutCard phase="loading" returnTo={returnTo} />;
-  const video = referenceId ? lookup.video : demoVideo;
-  if (!isPurchasable(video))
-    return <MockCheckoutCard phase="unavailable" returnTo={returnTo} />;
 
   function pay() {
     setPhase(failOnce ? "failed" : "success");
@@ -149,15 +146,89 @@ function CheckoutSession({ referenceId, demo, returnTo }) {
   return (
     <MockCheckoutCard
       phase={phase}
-      video={video}
-      source={referenceId ? "reference" : "demo"}
+      video={demoVideo}
       returnTo={returnTo}
       onPay={pay}
       onRetry={() => setPhase("confirm")}
     />
   );
 }
+function LiveCheckout({ referenceId, returnTo }) {
+  const { expire } = useAuth();
+  const [lookup, setLookup] = useState(null);
+  const [purchase, setPurchase] = useState(null);
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
 
+  useEffect(() => {
+    const abort = new AbortController();
+    purchaseApi.product(referenceId, { signal: abort.signal }).then(
+      (product) => {
+        if (!abort.signal.aborted) setLookup({ product });
+      },
+      (failure) => {
+        if (!abort.signal.aborted) setLookup({ failure });
+      },
+    );
+    return () => abort.abort();
+  }, [referenceId]);
+
+  if (!lookup)
+    return <MockCheckoutCard live phase="loading" returnTo={returnTo} />;
+  if (lookup.failure) {
+    const { status } = lookup.failure;
+    const message =
+      status === 404
+        ? "현재 구매할 수 있는 상품이 없습니다."
+        : status === 409
+          ? "상품 설정에 문제가 있습니다. 관리자에게 문의해 주세요."
+          : "상품 정보를 불러오지 못했습니다. 다시 접속해 주세요.";
+    return (
+      <MockCheckoutCard
+        live
+        phase="unavailable"
+        error={message}
+        returnTo={returnTo}
+      />
+    );
+  }
+
+  async function pay() {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      setPurchase(await purchaseApi.buy(lookup.product.productId));
+    } catch (failure) {
+      setError(failure);
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
+
+  const video = purchase
+    ? { title: purchase.productName, priceKrw: purchase.amountKrw }
+    : { title: lookup.product.productName, priceKrw: lookup.product.priceKrw };
+  return (
+    <MockCheckoutCard
+      live
+      phase={error?.status === 401 ? "guest" : purchase ? "success" : "confirm"}
+      video={video}
+      returnTo={returnTo}
+      busy={busy}
+      error={
+        error?.status === 401
+          ? "로그인 세션을 다시 확인해 주세요."
+          : error?.message
+      }
+      onPay={pay}
+      onLogin={error?.status === 401 ? expire : undefined}
+    />
+  );
+}
 export default function MockCheckoutPage() {
   const { referenceId } = useParams();
   const [params] = useSearchParams();
@@ -170,14 +241,20 @@ export default function MockCheckoutPage() {
     ? "/videos/" + encodeURIComponent(referenceId)
     : "/library";
 
-  if (loading) return <MockCheckoutCard phase="loading" returnTo={returnTo} />;
-  if (!member) return <MockCheckoutCard phase="guest" returnTo={returnTo} />;
-  return (
-    <CheckoutSession
-      key={JSON.stringify([member.memberId, referenceId, demo])}
-      referenceId={referenceId}
-      demo={demo}
-      returnTo={returnTo}
-    />
-  );
+  const live = Boolean(referenceId);
+  if (loading)
+    return <MockCheckoutCard live={live} phase="loading" returnTo={returnTo} />;
+  if (!member)
+    return <MockCheckoutCard live={live} phase="guest" returnTo={returnTo} />;
+  if (referenceId) {
+    return (
+      <LiveCheckout
+        key={JSON.stringify([member.memberId, referenceId])}
+        referenceId={referenceId}
+        returnTo={returnTo}
+      />
+    );
+  }
+  if (!demo) return <MockCheckoutCard phase="missing" />;
+  return <CheckoutSession key={demo} demo={demo} returnTo={returnTo} />;
 }

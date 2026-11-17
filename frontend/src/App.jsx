@@ -25,6 +25,8 @@ import ExpertManagePage from "./pages/ExpertManagePage.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
 import HistoryPage from "./pages/HistoryPage.jsx";
 import MyPage from "./pages/MyPage.jsx";
+import MockCheckoutPage from "./pages/MockCheckoutPage.jsx";
+import PurchaseHistoryPage from "./pages/PurchaseHistoryPage.jsx";
 import "./App.css";
 import "./CameraUpload.css";
 
@@ -113,6 +115,11 @@ export default function App() {
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/history" element={<HistoryPage />} />
             <Route path="/mypage" element={<MyPage />} />
+            <Route
+              path="/checkout/:referenceId"
+              element={<MockCheckoutPage />}
+            />
+            <Route path="/purchases" element={<PurchaseHistoryPage />} />
             <Route path="*" element={<StatusView status={404} />} />
           </Routes>
         </PageErrorBoundary>
