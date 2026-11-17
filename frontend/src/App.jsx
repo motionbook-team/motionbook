@@ -24,6 +24,7 @@ import ExpertDetailPage from "./pages/ExpertDetailPage.jsx";
 import ExpertManagePage from "./pages/ExpertManagePage.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
 import HistoryPage from "./pages/HistoryPage.jsx";
+import MyPage from "./pages/MyPage.jsx";
 import "./App.css";
 import "./CameraUpload.css";
 
@@ -111,6 +112,7 @@ export default function App() {
             <Route path="/expert/manage" element={<ExpertManagePage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/history" element={<HistoryPage />} />
+            <Route path="/mypage" element={<MyPage />} />
             <Route path="*" element={<StatusView status={404} />} />
           </Routes>
         </PageErrorBoundary>
