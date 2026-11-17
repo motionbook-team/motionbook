@@ -36,8 +36,6 @@ public class PrecisionWorkflowService {
     private final JdbcTemplate db;
     private final VideoCatalog catalog;
     private final VideoFiles videos;
-    private final StudioDemoVideos studioVideos;
-    private static final UUID STUDIO_DEMO_REFERENCE_ID = UUID.fromString("ffffffff-ffff-4fff-8fff-ffffffff0001");
     private final ObjectProvider<AnalysisResultStorage> storage;
     private final TransactionTemplate transaction;
     private final Path root;
@@ -63,7 +61,7 @@ public class PrecisionWorkflowService {
     ) {}
 
     public PrecisionWorkflowService(
-        JdbcTemplate db, VideoCatalog catalog, VideoFiles videos, StudioDemoVideos studioVideos,
+        JdbcTemplate db, VideoCatalog catalog, VideoFiles videos,
         ObjectProvider<AnalysisResultStorage> storage,
         ObjectMapper json,
         PlatformTransactionManager manager,
@@ -73,7 +71,6 @@ public class PrecisionWorkflowService {
         this.db = db;
         this.catalog = catalog;
         this.videos = videos;
-        this.studioVideos = studioVideos;
         this.storage = storage;
         this.json = json;
         this.transaction = new TransactionTemplate(manager);
@@ -103,23 +100,11 @@ public class PrecisionWorkflowService {
                 "Squat precision reference profile must be prepared first.");
         }
         videos.find(referenceId, "references");
-        return enqueue(referenceId, exercise, video, squatProfile, false);
-    }
-
-    /** The Studio uses motion/, never a commercial reference registration. */
-    public AnalysisWorkflowService.Submission submitStudioDemo(
-        String exercise, MultipartFile video
-    ) throws IOException {
-        if (!"PUSHUP".equals(exercise)) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
-                "This exercise does not have a Studio demo analyzer and video yet.");
-        }
-        studioVideos.require(exercise);
-        return enqueue(STUDIO_DEMO_REFERENCE_ID, exercise, video, null, true);
+        return enqueue(referenceId, exercise, video, squatProfile);
     }
 
     private AnalysisWorkflowService.Submission enqueue(
-        UUID referenceId, String exercise, MultipartFile video, Path squatProfile, boolean studioDemo
+        UUID referenceId, String exercise, MultipartFile video, Path squatProfile
     ) throws IOException {
         UUID uploadId = UUID.randomUUID();
         UUID analysisId = UUID.randomUUID();
@@ -135,14 +120,14 @@ public class PrecisionWorkflowService {
                     INSERT INTO analysis_jobs
                         (analysis_id, reference_id, upload_id, status, analysis_mode)
                     VALUES (?, ?, ?, 'QUEUED', 'PRECISION')
-                    """, analysisId, studioDemo ? null : referenceId, uploadId);
+                    """, analysisId, referenceId, uploadId);
             });
         } catch (RuntimeException error) {
             videos.delete(uploadId, "submissions/precision");
             throw error;
         }
         try {
-            workers.execute(() -> execute(analysisId, referenceId, uploadId, exercise, squatProfile, studioDemo));
+            workers.execute(() -> execute(analysisId, referenceId, uploadId, exercise, squatProfile));
         } catch (RejectedExecutionException error) {
             fail(analysisId, "QUEUE_FULL", "Precision analysis queue is full.");
             return new AnalysisWorkflowService.Submission(analysisId, "FAILED");
@@ -150,7 +135,7 @@ public class PrecisionWorkflowService {
         return new AnalysisWorkflowService.Submission(analysisId, "QUEUED");
     }
 
-    private void execute(UUID id, UUID referenceId, UUID uploadId, String exercise, Path squatProfile, boolean studioDemo) {
+    private void execute(UUID id, UUID referenceId, UUID uploadId, String exercise, Path squatProfile) {
         try {
             int claimed = db.update("""
                 UPDATE analysis_jobs SET status = 'EXTRACTING', started_at = now(),
@@ -159,16 +144,15 @@ public class PrecisionWorkflowService {
                 """, id);
             if (claimed != 1) return;
             Path workDir = root.resolve("analysis-runs").resolve(id.toString());
-            Path referencePose = studioDemo ? null : root.resolve("poses").resolve(referenceId + ".json");
-            Path referenceVideo = studioDemo
-                ? studioVideos.require(exercise) : videos.find(referenceId, "references");
+            Path referencePose = root.resolve("poses").resolve(referenceId + ".json");
+            Path referenceVideo = videos.find(referenceId, "references");
             PrecisionRequest request = new PrecisionRequest(
                 1, id, exercise, referenceId,
                 videos.find(uploadId, "submissions/precision").toString(),
                 referenceVideo.toString(),
                 referencePose != null && Files.isRegularFile(referencePose) ? referencePose.toString() : null,
                 squatProfile != null && Files.isRegularFile(squatProfile) ? squatProfile.toString() : null,
-                workDir.toString(), studioDemo ? Map.of("studioDemo", true) : Map.of()
+                workDir.toString(), Map.of()
             );
             PrecisionResponse response;
             try {

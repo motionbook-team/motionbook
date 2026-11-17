@@ -26,22 +26,6 @@ export const analysisApi = {
   mine: ({ signal } = {}) => apiRequest("/analyses", { signal }),
 };
 
-export const studioDemoApi = {
-  listReferences: ({ signal } = {}) =>
-    apiRequest("/studio/demo-references", { signal }),
-  videoUrl: (exerciseId) =>
-    "/api/studio/demo-references/" + encodeURIComponent(exerciseId) + "/video",
-  submit: ({ exerciseId, video }) => {
-    const form = new FormData();
-    form.append("exerciseId", String(exerciseId));
-    form.append("video", video);
-    return apiRequest("/studio/precision-analyses", {
-      method: "POST",
-      body: form,
-    });
-  },
-};
-
 export const studioModelApi = {
   models: ({ signal } = {}) => apiRequest("/studio/models", { signal }),
   submit: ({ exerciseId, video }) => {

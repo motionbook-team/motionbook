@@ -97,20 +97,7 @@ def analyze(body: AnalyzeRequest):
     if run is None:
         raise Failure(503, "MODEL_UNAVAILABLE", "이 운동 분석기는 아직 준비되지 않았습니다.")
     body.userVideoPath = validate_path(body.userVideoPath)
-    if body.options.get("studioDemo") is True:
-        # Only the exact bundled Studio push-up video is allowed outside uploads.
-        studio_root = Path(os.environ.get(
-            "MOTIONBOOK_STUDIO_DEMO_DIR",
-            str(Path(__file__).resolve().parents[2] / "motion"),
-        )).resolve()
-        expected = (studio_root / "push_up.mp4").resolve()
-        if body.exerciseId != "PUSHUP" or body.referenceVideoPath.resolve() != expected:
-            raise Failure(422, "INVALID_INPUT", "Invalid Studio demo reference path.")
-        if not expected.is_file():
-            raise Failure(404, "FILE_NOT_FOUND", "Studio demo video is not available.")
-        body.referenceVideoPath = expected
-    else:
-        body.referenceVideoPath = validate_path(body.referenceVideoPath)
+    body.referenceVideoPath = validate_path(body.referenceVideoPath)
     if body.userVideoPath.suffix.lower() not in {".mp4", ".mov", ".webm"}:
         raise Failure(422, "INVALID_INPUT", "지원하지 않는 영상 형식입니다.")
     if body.referenceVideoPath.suffix.lower() not in {".mp4", ".mov", ".webm"}:
