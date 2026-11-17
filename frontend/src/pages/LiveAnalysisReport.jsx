@@ -24,6 +24,34 @@ const postureNames = {
   INCOMPLETE_EXTENSION: "관절 펴기 부족",
 };
 
+function formatMeasurement(value, unit) {
+  return Number.isFinite(value) ? `${value}${unit}` : "정보 없음";
+}
+
+export function SquatDetailsSection({ result }) {
+  const { exerciseId, analysisMode, squatDetails } = result;
+  if (exerciseId !== "SQUAT" || analysisMode !== "PRECISION" || !squatDetails) {
+    return null;
+  }
+
+  const { basicScore, expertScore, repetitions } = squatDetails;
+  return (
+    <section className={`${styles.feedback} ${styles.liveSection}`}>
+      <h2>스쿼트 세부 분석</h2>
+      <ul aria-label="세부 점수">
+        <li>기본 자세 점수 · {formatMeasurement(basicScore, "점")}</li>
+        <li>전문가 비교 점수 · {formatMeasurement(expertScore, "점")}</li>
+      </ul>
+      <h3>반복 횟수</h3>
+      <ul>
+        <li>완료 · {formatMeasurement(repetitions?.completed, "회")}</li>
+        <li>얕은 시도 · {formatMeasurement(repetitions?.shallow, "회")}</li>
+        <li>미완료 · {formatMeasurement(repetitions?.incomplete, "회")}</li>
+      </ul>
+    </section>
+  );
+}
+
 export default function LiveAnalysisReport() {
   const [params] = useSearchParams();
   const analysisId = params.get("analysisId");
@@ -233,15 +261,7 @@ export default function LiveAnalysisReport() {
               </p>
             </section>
           )}
-          {!common && result.squatDetails && (
-            <section className={`${styles.feedback} ${styles.liveSection}`}>
-              <h2>스쿼트 세부 분석</h2>
-              <p>
-                세부 분석 데이터가 제공되었습니다. 표시 항목은 분석 담당자와
-                협의 후 연결합니다.
-              </p>
-            </section>
-          )}
+          <SquatDetailsSection result={result} />
           <section className={`${styles.feedback} ${styles.liveSection}`}>
             <h2>분석 영상</h2>
             <p>
