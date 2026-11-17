@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { referenceApi } from "../../services/references.js";
+import { useAuth } from "../../context/authContext.js";
 import {
   getThumbnail,
   saveThumbnail,
@@ -179,6 +180,7 @@ function OptionalDetails({ value, onChange }) {
 }
 
 export default function VideoManagePanel() {
+  const { member } = useAuth();
   const fileInputRef = useRef(null);
   const currentFileUrl = useRef(null);
   const [videos, setVideos] = useState([]);
@@ -216,7 +218,7 @@ export default function VideoManagePanel() {
   useEffect(() => {
     let active = true;
     referenceApi
-      .mine()
+      .mine(member.memberId)
       .then((rows) => {
         if (active) {
           setVideos(rows);
@@ -232,7 +234,7 @@ export default function VideoManagePanel() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [member.memberId]);
 
   // 자동 분석이 완료되면 사용자가 새로고침하지 않아도 상태가 변경됩니다.
   useEffect(() => {
@@ -240,14 +242,14 @@ export default function VideoManagePanel() {
       return undefined;
     const timer = window.setInterval(() => {
       referenceApi
-        .mine()
+        .mine(member.memberId)
         .then((rows) => {
           setVideos(rows);
         })
         .catch(() => {});
     }, 3000);
     return () => window.clearInterval(timer);
-  }, [videos]);
+  }, [videos, member.memberId]);
 
   // 사용자가 선택한 로컬 영상의 임시 미리보기 URL을 페이지 이탈 시 정리합니다.
   useEffect(
@@ -272,7 +274,7 @@ export default function VideoManagePanel() {
 
   async function refresh() {
     try {
-      const rows = await referenceApi.mine();
+      const rows = await referenceApi.mine(member.memberId);
       setVideos(rows);
       setListError("");
     } catch (error) {
@@ -363,6 +365,7 @@ export default function VideoManagePanel() {
     setNotice(null);
     try {
       const created = await referenceApi.registerMine({
+        expertId: member.memberId,
         video: videoFile,
         title: normalizedTitle,
         priceKrw: Number(priceKrw),
@@ -434,13 +437,17 @@ export default function VideoManagePanel() {
     }
     setBusy(true);
     try {
-      await referenceApi.updateMine(video.referenceId, {
-        title: editTitle.trim(),
-        priceKrw: Number(editPrice),
-        newExerciseName: editExerciseName.trim() || undefined,
-        filmingDirection: editDirection || undefined,
-        ...editExtras,
-      });
+      await referenceApi.updateMine(
+        video.referenceId,
+        {
+          title: editTitle.trim(),
+          priceKrw: Number(editPrice),
+          newExerciseName: editExerciseName.trim() || undefined,
+          filmingDirection: editDirection || undefined,
+          ...editExtras,
+        },
+        member.memberId,
+      );
       setEditing(null);
       await refresh();
       setNotice({ type: "success", text: "영상 정보가 수정됐습니다." });
@@ -468,7 +475,7 @@ export default function VideoManagePanel() {
     if (!toDelete) return;
     setBusy(true);
     try {
-      await referenceApi.deleteMine(toDelete.referenceId);
+      await referenceApi.deleteMine(toDelete.referenceId, member.memberId);
       removeThumbnail(toDelete.referenceId);
       setToDelete(null);
       setEditing(null);
@@ -1119,7 +1126,10 @@ export default function VideoManagePanel() {
               </button>
             </div>
             <video
-              src={referenceApi.previewUrl(preview.referenceId)}
+              src={referenceApi.previewUrl(
+                preview.referenceId,
+                member.memberId,
+              )}
               controls
               playsInline
               autoPlay

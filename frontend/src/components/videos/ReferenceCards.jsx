@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { referenceApi } from "../../services/references.js";
-import { getThumbnail } from "../../services/thumbnails.js";
+import { getThumbnail, videoThumbnailUrl } from "../../services/thumbnails.js";
 import styles from "./ReferenceCards.module.css";
 
 const formatPrice = (price) =>
@@ -17,12 +17,15 @@ export default function ReferenceCards({ items, libraryStyle = false }) {
     <div className={`${styles.grid} ${libraryStyle ? styles.libraryGrid : ""}`}>
       {items.map((item) => {
         const url = "/videos/" + item.referenceId;
-        const free = Number(item.priceKrw) === 0;
+        const free = item.accessMode
+          ? item.accessMode === "FREE"
+          : Number(item.priceKrw) === 0;
+        const viewable = free || item.accessible === true;
         const thumbnail = getThumbnail(item.referenceId);
         return (
           <article key={item.referenceId} className={styles.card}>
             <div className={styles.poster}>
-              {free ? (
+              {viewable ? (
                 <video
                   src={referenceApi.publicVideoUrl(item.referenceId)}
                   preload="metadata"
@@ -36,13 +39,14 @@ export default function ReferenceCards({ items, libraryStyle = false }) {
                   {"\uC804\uBB38\uAC00 \uC601\uC0C1"}
                 </div>
               )}
-              {thumbnail && (
-                <img
-                  src={thumbnail}
-                  alt=""
-                  className={styles.customThumbnail}
-                />
-              )}
+              <img
+                src={thumbnail || videoThumbnailUrl(item.referenceId)}
+                alt=""
+                className={styles.customThumbnail}
+                onError={(event) => {
+                  event.currentTarget.style.display = "none";
+                }}
+              />
               {!libraryStyle && (
                 <span className={styles.duration}>
                   {formatDuration(item.durationSeconds)}
@@ -68,7 +72,11 @@ export default function ReferenceCards({ items, libraryStyle = false }) {
                     <span>\u00b7</span>
                   </>
                 )}
-                <strong>{formatPrice(item.priceKrw)}</strong>
+                <strong>
+                  {item.accessMode === "PACKAGE_ONLY"
+                    ? "패키지 전용"
+                    : formatPrice(item.priceKrw)}
+                </strong>
               </div>
               <Link className={styles.action} to={url}>
                 {libraryStyle

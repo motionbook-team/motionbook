@@ -6,6 +6,9 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import jakarta.servlet.http.HttpServletRequest;
+import com.motionbook.auth.CurrentMember;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
@@ -36,19 +39,45 @@ public class ReferenceController {
     private final PoseAnalysisService pose;
     private final ReferenceExerciseController exercises;
     private final ReferenceClassificationService classifications;
+    private final CommerceService commerce;
+    private final CurrentMember current;
+    private final ThumbnailStore thumbnailStore;
 
+    @Autowired
     public ReferenceController(
         VideoCatalog catalog,
         VideoFiles files,
         PoseAnalysisService pose,
         ReferenceExerciseController exercises,
-        ReferenceClassificationService classifications
+        ReferenceClassificationService classifications, CommerceService commerce, CurrentMember current,
+        ThumbnailStore thumbnailStore
     ) {
         this.catalog = catalog;
         this.files = files;
         this.pose = pose;
         this.exercises = exercises;
         this.classifications = classifications;
+        this.commerce = commerce;
+        this.current = current;
+        this.thumbnailStore = thumbnailStore;
+    }
+    ReferenceController(VideoCatalog catalog, VideoFiles files, PoseAnalysisService pose,
+        ReferenceExerciseController exercises, ReferenceClassificationService classifications) {
+        this(catalog, files, pose, exercises, classifications, null, null, null);
+    }
+    private void checkMutationHeader(HttpServletRequest request) {
+        if (current != null &&
+            (!"1".equals(request.getHeader("X-MotionBook-Auth"))
+             || "cross-site".equals(request.getHeader("Sec-Fetch-Site")))) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "허용되지 않은 변경 요청입니다.");
+        }
+    }
+
+    private void checkExpert(UUID expertId, HttpServletRequest request) {
+        if (current == null) return;
+        UUID sessionId = current.requireRole(request, "EXPERT").memberId();
+        if (!sessionId.equals(expertId))
+            throw new ApiException(HttpStatus.FORBIDDEN, "본인 영상만 관리할 수 있습니다.");
     }
 
     /** Public catalog contains only videos that passed YOLO preparation. */
@@ -59,6 +88,7 @@ public class ReferenceController {
     ) {
         return catalog.all().stream()
             .filter(video -> "READY".equals(video.processingStatus()) && !video.hidden())
+            .filter(video -> commerce == null || commerce.isPublished(video.referenceId()))
             .filter(video -> exerciseId == null
                 || exerciseId.equalsIgnoreCase(video.exerciseId()))
             .filter(video -> expertId == null || video.expertId().equals(expertId))
@@ -68,7 +98,8 @@ public class ReferenceController {
     @GetMapping("/references/{id}")
     public VideoCatalog.ReferenceVideo get(@PathVariable UUID id) {
         VideoCatalog.ReferenceVideo video = catalog.require(id);
-        if (video.hidden() || !"READY".equals(video.processingStatus())) {
+        if (video.hidden() || !"READY".equals(video.processingStatus())
+            || (commerce != null && !commerce.isPublished(id))) {
             throw new ApiException(HttpStatus.NOT_FOUND, "현재 공개할 수 없는 영상입니다.");
         }
         return video;
@@ -91,8 +122,11 @@ public class ReferenceController {
         @RequestParam(required = false) String keyPoints,
         @RequestParam(required = false) String filmingGuide,
         @RequestParam(required = false) String difficulty,
-        @RequestParam(required = false) String filmingDirection
+        @RequestParam(required = false) String filmingDirection,
+        HttpServletRequest request
     ) throws IOException {
+        checkMutationHeader(request);
+        checkExpert(expertId, request);
         String rawName = rawExerciseName(exerciseId, newExerciseName);
         String direction = requireDirection(filmingDirection);
         validateFields(title, priceKrw);
@@ -103,12 +137,14 @@ public class ReferenceController {
             id, expertId, null, title.trim(), priceKrw, "PROCESSING", false,
             saved.originalName(), saved.durationSeconds(), null,
             optional(description, 2000), optional(keyPoints, 1000),
-            optional(filmingGuide, 1000), optional(difficulty, 40), direction
+            optional(filmingGuide, 1000), optional(difficulty, 40), direction,
+            priceKrw == 0 ? "FREE" : "INDIVIDUAL", "DRAFT"
         );
 
         try {
             catalog.save(entry);
             classifications.register(id, rawName);
+            if (commerce != null) commerce.draftAfterUpload(id);
         } catch (Exception error) {
             catalog.delete(id);
             files.delete(id, "references");
@@ -117,12 +153,21 @@ public class ReferenceController {
         }
 
         pose.submit(id, saved.path());
-        return entry;
+        return commerce == null ? entry : catalog.require(id);
     }
 
+    VideoCatalog.ReferenceVideo create(
+        MultipartFile video, UUID expertId, String exerciseId, String newExerciseName,
+        String title, int priceKrw, String description, String keyPoints, String filmingGuide,
+        String difficulty, String filmingDirection
+    ) throws IOException {
+        return create(video, expertId, exerciseId, newExerciseName, title, priceKrw,
+            description, keyPoints, filmingGuide, difficulty, filmingDirection, null);
+    }
     /** Expert management shows processing and failed uploads as well as ready videos. */
     @GetMapping("/experts/me/references")
-    public List<VideoCatalog.ReferenceVideo> mine(@RequestParam UUID expertId) {
+    public List<VideoCatalog.ReferenceVideo> mine(@RequestParam UUID expertId, HttpServletRequest request) {
+        checkExpert(expertId, request);
         return catalog.all().stream()
             .filter(video -> video.expertId().equals(expertId))
             .toList();
@@ -143,8 +188,10 @@ public class ReferenceController {
     public VideoCatalog.ReferenceVideo update(
         @PathVariable UUID id,
         @RequestParam UUID expertId,
-        @RequestBody UpdateRequest body
+        @RequestBody UpdateRequest body, HttpServletRequest request
     ) throws IOException {
+        checkMutationHeader(request);
+        checkExpert(expertId, request);
         VideoCatalog.ReferenceVideo old = requireOwned(id, expertId);
         String title = body.title() == null ? old.title() : body.title().trim();
         int price = body.priceKrw() == null ? old.priceKrw() : body.priceKrw();
@@ -182,10 +229,11 @@ public class ReferenceController {
             body.keyPoints() == null ? old.keyPoints() : optional(body.keyPoints(), 1000),
             body.filmingGuide() == null ? old.filmingGuide() : optional(body.filmingGuide(), 1000),
             body.difficulty() == null ? old.difficulty() : optional(body.difficulty(), 40),
-            direction
+            direction, old.accessMode(), old.publicationStatus()
         );
 
         catalog.save(updated);
+        if (commerce != null && price != old.priceKrw()) commerce.setIndividualSale(id, price, request);
         if (nameChanged) {
             classifications.reset(id, body.newExerciseName(), expertId);
         }
@@ -197,23 +245,28 @@ public class ReferenceController {
 
     @DeleteMapping("/experts/me/references/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable UUID id, @RequestParam UUID expertId) throws IOException {
+    public void delete(@PathVariable UUID id, @RequestParam UUID expertId, HttpServletRequest request) throws IOException {
+        checkMutationHeader(request);
+        checkExpert(expertId, request);
+        if (commerce != null) commerce.ensureVideoDeletable(id);
         requireOwned(id, expertId);
         remove(id);
     }
 
     @GetMapping("/experts/me/references/{id}/video")
     public ResponseEntity<Resource> preview(
-        @PathVariable UUID id, @RequestParam UUID expertId
+        @PathVariable UUID id, @RequestParam UUID expertId, HttpServletRequest request
     ) {
+        checkExpert(expertId, request);
         requireOwned(id, expertId);
         return stream(id);
     }
 
     @GetMapping("/references/{id}/video")
-    public ResponseEntity<Resource> publicVideo(@PathVariable UUID id) {
+    public ResponseEntity<Resource> publicVideo(@PathVariable UUID id, HttpServletRequest request) {
         VideoCatalog.ReferenceVideo entry = get(id);
-        if (entry.priceKrw() > 0) {
+        if (commerce != null) commerce.requireVideoAccess(id, request);
+        else if (entry.priceKrw() > 0) {
             throw new ApiException(
                 HttpStatus.FORBIDDEN,
                 "유료 영상의 재생 권한 확인 기능이 아직 연결되지 않았습니다."
@@ -248,6 +301,7 @@ public class ReferenceController {
         catalog.delete(id);
         files.delete(id, "references");
         pose.remove(id);
+        if (thumbnailStore != null) thumbnailStore.delete("videos", id);
     }
 
     private static String requireDirection(String direction) {

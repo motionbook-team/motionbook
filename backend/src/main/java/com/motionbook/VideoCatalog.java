@@ -23,8 +23,18 @@ public class VideoCatalog {
     public record ReferenceVideo(
         UUID referenceId, UUID expertId, String exerciseId, String title, int priceKrw,
         String processingStatus, boolean hidden, String originalFileName, double durationSeconds, String poseError,
-        String description, String keyPoints, String filmingGuide, String difficulty, String filmingDirection
-    ) {}
+        String description, String keyPoints, String filmingGuide, String difficulty, String filmingDirection,
+        String accessMode, String publicationStatus
+    ) {
+        // Preserve compatibility with legacy test data and imported reference fixtures.
+        public ReferenceVideo(UUID referenceId, UUID expertId, String exerciseId, String title, int priceKrw,
+            String processingStatus, boolean hidden, String originalFileName, double durationSeconds, String poseError,
+            String description, String keyPoints, String filmingGuide, String difficulty, String filmingDirection) {
+            this(referenceId, expertId, exerciseId, title, priceKrw, processingStatus, hidden,
+                originalFileName, durationSeconds, poseError, description, keyPoints, filmingGuide,
+                difficulty, filmingDirection, priceKrw == 0 ? "FREE" : "INDIVIDUAL", "PUBLISHED");
+        }
+    }
 
     private final JdbcTemplate db;
     private final Path legacyFolder;
@@ -48,7 +58,8 @@ public class VideoCatalog {
             rs.getDouble("duration_seconds"),
             rs.getString("pose_error"),
             rs.getString("description"), rs.getString("key_points"), rs.getString("filming_guide"),
-            rs.getString("difficulty"), rs.getString("filming_direction")
+            rs.getString("difficulty"), rs.getString("filming_direction"),
+            rs.getString("access_mode"), rs.getString("publication_status")
         );
 
     /** 영상 조회는 서버 메모리가 아닌 PostgreSQL 데이터를 읽습니다. */

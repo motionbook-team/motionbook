@@ -37,13 +37,17 @@ export function validateReportResult(result, analysisId) {
   );
 }
 
-export function isUsableCommonReference(reference) {
+export function isUsableCommonReference(reference, accessible = undefined) {
   return Boolean(
     reference &&
     reference.referenceId &&
     reference.processingStatus === "READY" &&
     !reference.hidden &&
-    Number(reference.priceKrw) === 0,
+    (accessible === undefined
+      ? reference.accessMode
+        ? reference.accessMode === "FREE"
+        : Number(reference.priceKrw) === 0
+      : accessible === true),
   );
 }
 

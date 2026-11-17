@@ -89,6 +89,11 @@ function Run-Service([string]$name) {
             if ($LASTEXITCODE -ne 0) { throw 'Frontend exited with an error.' }
         }
         'Backend' {
+            # The dedicated loopback-only local launcher enables simulated purchases for UI testing.
+            # A production backend started independently retains demo-enabled=false.
+            if ([string]::IsNullOrWhiteSpace($env:MOTIONBOOK_DEMO_PURCHASES_ENABLED)) {
+                $env:MOTIONBOOK_DEMO_PURCHASES_ENABLED = 'true'
+            }
             Set-Location (Join-Path $root 'backend')
             if ([string]::IsNullOrWhiteSpace($env:JAVA_HOME)) {
                 $java = Get-Command java.exe -ErrorAction SilentlyContinue

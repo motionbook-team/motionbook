@@ -86,9 +86,6 @@ public class PrecisionWorkflowService {
         if (!"READY".equals(reference.processingStatus()) || reference.hidden()) {
             throw new ApiException(HttpStatus.CONFLICT, "Reference video is not ready.");
         }
-        if (reference.priceKrw() > 0) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "Purchase entitlement is not connected.");
-        }
         String exercise = reference.exerciseId();
         if (!List.of("PUSHUP", "SQUAT").contains(exercise)) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,

@@ -46,7 +46,8 @@ export default function SiteHeader() {
     <header>
       <div className="shell header-inner">
         <button className="logo" onClick={() => page("home")}>
-          m<span>.</span> <b>Motion to Motion</b>
+          <img src="/favicon.svg" alt="" className="logo-icon" />{" "}
+          <b>MotionBook</b>
         </button>
         {member ? (
           <span className="fineprint" role="status">
@@ -78,6 +79,7 @@ export default function SiteHeader() {
               )}
               <button onClick={() => page("expert-manage")}>영상 관리</button>
               <button onClick={() => page("experts")}>전문가 찾기</button>
+              <button onClick={() => path("/packages")}>운동 패키지</button>
               <button onClick={() => page("library")}>라이브러리</button>
             </>
           ) : activeRole === "admin" ? (
@@ -97,9 +99,13 @@ export default function SiteHeader() {
           ) : (
             <>
               <button onClick={() => page("home")}>홈</button>
+              <button onClick={() => path("/packages")}>운동 패키지</button>
               <button onClick={() => page("library")}>라이브러리</button>
               <button onClick={() => page("experts")}>전문가 찾기</button>
               <button onClick={() => page("studio")}>자세 분석 시연</button>
+              {member && (
+                <button onClick={() => path("/my-learning")}>내 학습실</button>
+              )}
               <button onClick={() => page("history")}>내 기록</button>
             </>
           )}

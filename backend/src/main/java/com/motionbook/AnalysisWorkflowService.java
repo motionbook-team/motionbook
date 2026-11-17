@@ -121,10 +121,6 @@ public class AnalysisWorkflowService {
         if (!"READY".equals(reference.processingStatus()) || reference.hidden()) {
             throw new ApiException(HttpStatus.CONFLICT, "분석 가능한 기준 영상이 아닙니다.");
         }
-        // Authorization/entitlement service is not connected yet.
-        if (reference.priceKrw() > 0) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "유료 영상의 이용 권한을 아직 확인할 수 없습니다.");
-        }
         Path comparisonProfile = uploadRoot.resolve("profiles").resolve(referenceId + ".json");
         if (!Files.isRegularFile(comparisonProfile)) {
             throw new ApiException(HttpStatus.CONFLICT, "Reference comparison profile is not ready.");
