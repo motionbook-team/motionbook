@@ -21,7 +21,7 @@ const routes = [
     "/report?analysisId=00000000-0000-4000-8000-000000000011",
     "운동 분석 리포트",
   ],
-  ["/precision", "자세 분석 시연"],
+  ["/precision", "마이페이지"],
   ["/report", "동작 비교 리포트"],
   ["/experts", "전문가 찾기"],
   ["/login", "로그인"],
