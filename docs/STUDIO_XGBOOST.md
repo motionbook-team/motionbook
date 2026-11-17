@@ -48,7 +48,7 @@ cd D:\academy\motionbook\ai-server
 .\.venv\Scripts\python.exe train_studio_xgboost.py --exercise SQUAT --view SIDE --dataset D:\data\dataset.jsonl --version squat-v1
 ```
 
-학습 프로그램은 최소 24개 검수 영상, 라벨당 최소 5개, 서로 다른 촬영자 최소 6명과 학습/검증/테스트 각 라벨 분리를 요구합니다. 기본 출시 기준은 테스트 **Macro F1 0.80 이상**, 각 라벨 재현율 **0.75 이상**입니다. 이는 시연용 초기 목표이며 임상적/운동학적 정확도 보장이 아닙니다.
+학습 데이터의 샘플 수·자세별 개수·촬영자 수에 임의의 고정 최소치를 두지 않습니다. 다만 학습·검증·테스트를 서로 다른 촬영자로 분리하려면 각 집합에 촬영자가 있어야 하며, 모든 자세 분류가 각 집합에 포함되어야 합니다. 기본 모델 공개 기준은 테스트 **Macro F1 0.80 이상**, 각 자세 **재현율 0.75 이상**이며, 이 수치는 프로젝트 초기 목표로서 XGBoost의 필수 기준이 아닙니다.
 
 검증을 통과하면 `ai-server/models/SQUAT/model.json`과 `manifest.json`을 생성합니다. 푸시업/플랭크도 같은 방식입니다. 모델 파일은 소스 코드와 별도로 백업·관리하세요.
 

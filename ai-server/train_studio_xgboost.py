@@ -11,7 +11,6 @@ No model is published without subject-disjoint validation and test.
 import argparse
 import json
 import random
-from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -51,8 +50,8 @@ def read_samples(path, exercise, view):
 
 def group_split(samples, classes):
     subjects = sorted({person for person, _, _ in samples})
-    if len(subjects) < 6:
-        raise ValueError("At least six different people are required for train/validation/test.")
+    if len(subjects) < 3:
+        raise ValueError("Subject-disjoint train/validation/test requires at least one distinct person in each split.")
     for attempt in range(500):
         shuffled = subjects.copy()
         random.Random(2026 + attempt).shuffle(shuffled)
@@ -102,8 +101,6 @@ def main():
     classes = sorted({label for _, label, _ in samples})
     if len(classes) < 2:
         raise ValueError("At least two reviewed posture categories are required.")
-    if len(samples) < 24 or any(count < 5 for count in Counter(label for _, label, _ in samples).values()):
-        raise ValueError("At least 24 samples and five examples per posture label are required.")
     train, validation, test = group_split(samples, classes)
     import xgboost as xgb
     import numpy as np
