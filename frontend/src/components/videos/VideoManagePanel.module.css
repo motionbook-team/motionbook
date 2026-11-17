@@ -1266,6 +1266,38 @@
 }
 
 /* MotionBook shared radius: explicit component classes. */
-:where(.deleteModal, .localPreview, .newThumbnailPreview, .previewModal, .requestExerciseBox, .resetFilter, .searchBox, .thumbnailUpload, .videoCard) { border-radius: var(--radius-surface); }
-:where(.iconButton, .inquiryButton, .refreshButton, .requestExerciseButton, .submitButton) { border-radius: var(--radius-control); }
+:where(
+  .deleteModal,
+  .localPreview,
+  .newThumbnailPreview,
+  .previewModal,
+  .requestExerciseBox,
+  .resetFilter,
+  .searchBox,
+  .thumbnailUpload,
+  .videoCard
+) {
+  border-radius: var(--radius-surface);
+}
+:where(
+  .iconButton,
+  .inquiryButton,
+  .refreshButton,
+  .requestExerciseButton,
+  .submitButton
+) {
+  border-radius: var(--radius-control);
+}
 /* end shared radius */
+
+.multipleUploadGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+  margin-top: 28px;
+}
+.multipleUploadGrid .uploadColumn,
+.multipleUploadGrid .libraryColumn {
+  width: 100%;
+}

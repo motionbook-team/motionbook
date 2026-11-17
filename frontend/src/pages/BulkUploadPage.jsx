@@ -10,7 +10,7 @@ const DIRECTIONS = [
   { value: "DIAGONAL", label: "사선" },
 ];
 let seq = 0;
-export default function BulkUploadPage() {
+export default function BulkUploadPage({ onUploaded }) {
   const { member } = useAuth();
   const [items, setItems] = useState([]);
   const [running, setRunning] = useState(false);
@@ -36,6 +36,7 @@ export default function BulkUploadPage() {
   async function uploadAll() {
     if (!member) return;
     setRunning(true);
+    let uploaded = false;
     const todo = items.filter((item) => item.status !== "완료");
     for (const item of todo) {
       if (
@@ -87,6 +88,7 @@ export default function BulkUploadPage() {
           priceKrw: 0,
           expertId: member.memberId,
         });
+        uploaded = true;
         setItems((old) =>
           old.map((v) => (v.key === item.key ? { ...v, status: "완료" } : v)),
         );
@@ -101,10 +103,11 @@ export default function BulkUploadPage() {
       }
     }
     setRunning(false);
+    if (uploaded) onUploaded?.();
   }
   return (
-    <section className="commerce-panel">
-      <h2>영상 여러 개 등록</h2>
+    <section className="commerce-multi-upload">
+      <h3>여러 영상 한 번에 등록</h3>
       <p className="commerce-muted">
         영상을 먼저 등록한 뒤, YOLO 처리가 끝나면 패키지로 묶을 수 있습니다.
         영상은 등록 즉시 공개되지 않습니다.

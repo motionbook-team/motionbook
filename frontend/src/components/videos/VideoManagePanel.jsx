@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { referenceApi } from "../../services/references.js";
 import { useAuth } from "../../context/authContext.js";
+import BulkUploadPage from "../../pages/BulkUploadPage.jsx";
 import {
   getThumbnail,
   saveThumbnail,
@@ -181,6 +182,7 @@ function OptionalDetails({ value, onChange }) {
 
 export default function VideoManagePanel() {
   const { member } = useAuth();
+  const [uploadMode, setUploadMode] = useState("single");
   const fileInputRef = useRef(null);
   const currentFileUrl = useRef(null);
   const [videos, setVideos] = useState([]);
@@ -560,7 +562,13 @@ export default function VideoManagePanel() {
         </div>
       )}
 
-      <div className={styles.contentGrid}>
+      <div
+        className={
+          uploadMode === "multiple"
+            ? styles.multipleUploadGrid
+            : styles.contentGrid
+        }
+      >
         <section
           className={styles.uploadColumn}
           id="new-reference"
@@ -574,247 +582,280 @@ export default function VideoManagePanel() {
             </div>
           </div>
 
-          <form onSubmit={register} className={styles.editor}>
-            <div className={styles.fieldGroup}>
-              <label className={styles.fieldTitle} htmlFor="reference-title">
-                영상 제목 <span className={styles.required}>*</span>
-              </label>
-              <input
-                id="reference-title"
-                className={styles.textInput}
-                placeholder="예: 초보자를 위한 정확한 푸시업 자세"
-                value={title}
-                maxLength={120}
-                required
-                onChange={(event) => setTitle(event.target.value)}
-              />
-              <div className={styles.fieldMeta}>
-                <span>영상의 특징이 드러나는 제목을 입력해 주세요.</span>
-                <span>{title.length}/120</span>
-              </div>
-            </div>
-
-            <div className={styles.fieldGroup}>
-              <label className={styles.fieldTitle} htmlFor="reference-price">
-                콘텐츠 가격 <span className={styles.required}>*</span>
-              </label>
-              <div className={styles.priceField}>
+          <div
+            className="commerce-upload-mode"
+            role="group"
+            aria-label="영상 등록 방식"
+          >
+            <button
+              type="button"
+              aria-pressed={uploadMode === "single"}
+              onClick={() => setUploadMode("single")}
+            >
+              영상 1개 등록
+            </button>
+            <button
+              type="button"
+              aria-pressed={uploadMode === "multiple"}
+              onClick={() => setUploadMode("multiple")}
+            >
+              영상 여러 개 등록
+            </button>
+          </div>
+          <div
+            className={uploadMode === "multiple" ? "" : "commerce-bulk-hidden"}
+          >
+            <BulkUploadPage onUploaded={refresh} />
+          </div>
+          {uploadMode === "single" && (
+            <form onSubmit={register} className={styles.editor}>
+              <div className={styles.fieldGroup}>
+                <label className={styles.fieldTitle} htmlFor="reference-title">
+                  영상 제목 <span className={styles.required}>*</span>
+                </label>
                 <input
-                  id="reference-price"
-                  type="number"
-                  min="0"
-                  step="1"
-                  value={priceKrw}
+                  id="reference-title"
+                  className={styles.textInput}
+                  placeholder="예: 초보자를 위한 정확한 푸시업 자세"
+                  value={title}
+                  maxLength={120}
                   required
-                  onChange={(event) => setPriceKrw(event.target.value)}
+                  onChange={(event) => setTitle(event.target.value)}
                 />
-                <span>원</span>
+                <div className={styles.fieldMeta}>
+                  <span>영상의 특징이 드러나는 제목을 입력해 주세요.</span>
+                  <span>{title.length}/120</span>
+                </div>
               </div>
-              <p className={styles.fieldHint}>
-                0원을 입력하면 무료 콘텐츠로 등록됩니다. 실제 결제 기능은 추후
-                연결됩니다.
-              </p>
-            </div>
 
-            <div className={styles.fieldGroup}>
-              <div className={styles.fieldTitle}>
-                영상 파일 <span className={styles.required}>*</span>
+              <div className={styles.fieldGroup}>
+                <label className={styles.fieldTitle} htmlFor="reference-price">
+                  콘텐츠 가격 <span className={styles.required}>*</span>
+                </label>
+                <div className={styles.priceField}>
+                  <input
+                    id="reference-price"
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={priceKrw}
+                    required
+                    onChange={(event) => setPriceKrw(event.target.value)}
+                  />
+                  <span>원</span>
+                </div>
+                <p className={styles.fieldHint}>
+                  0원을 입력하면 무료 콘텐츠로 등록됩니다. 실제 결제 기능은 추후
+                  연결됩니다.
+                </p>
               </div>
-              <input
-                ref={fileInputRef}
-                className={styles.visuallyHidden}
-                type="file"
-                accept=".mp4,.mov,.webm,video/mp4,video/quicktime,video/webm"
-                aria-label="영상 파일 선택"
-                onChange={(event) => acceptFile(event.target.files?.[0])}
-              />
-              {videoFile ? (
-                <div className={styles.fileSelected}>
-                  <video
-                    className={styles.localPreview}
-                    src={fileUrl}
-                    controls
-                    playsInline
-                    preload="metadata"
-                    onLoadedMetadata={(event) => {
-                      const seconds = event.currentTarget.duration;
-                      if (Number.isFinite(seconds)) {
-                        setDuration(seconds);
-                        if (seconds > MAX_SECONDS)
-                          setFileError(
-                            "영상 길이가 3분을 초과합니다. 더 짧은 영상을 선택해 주세요.",
-                          );
+
+              <div className={styles.fieldGroup}>
+                <div className={styles.fieldTitle}>
+                  영상 파일 <span className={styles.required}>*</span>
+                </div>
+                <input
+                  ref={fileInputRef}
+                  className={styles.visuallyHidden}
+                  type="file"
+                  accept=".mp4,.mov,.webm,video/mp4,video/quicktime,video/webm"
+                  aria-label="영상 파일 선택"
+                  onChange={(event) => acceptFile(event.target.files?.[0])}
+                />
+                {videoFile ? (
+                  <div className={styles.fileSelected}>
+                    <video
+                      className={styles.localPreview}
+                      src={fileUrl}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      onLoadedMetadata={(event) => {
+                        const seconds = event.currentTarget.duration;
+                        if (Number.isFinite(seconds)) {
+                          setDuration(seconds);
+                          if (seconds > MAX_SECONDS)
+                            setFileError(
+                              "영상 길이가 3분을 초과합니다. 더 짧은 영상을 선택해 주세요.",
+                            );
+                        }
+                      }}
+                    />
+                    <div className={styles.fileDetails}>
+                      <div className={styles.fileDetailsIcon}>
+                        <Icon name="video" size={20} />
+                      </div>
+                      <div className={styles.fileInfo}>
+                        <strong title={videoFile.name}>{videoFile.name}</strong>
+                        <small>
+                          {(videoFile.size / (1024 * 1024)).toFixed(1)} MB ·{" "}
+                          {formatDuration(duration)}
+                        </small>
+                      </div>
+                      <button
+                        type="button"
+                        className={styles.iconButton}
+                        onClick={clearFile}
+                        aria-label="선택한 영상 제거"
+                      >
+                        <Icon name="close" size={18} />
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div
+                    className={`${styles.dropzone} ${dragging ? styles.dropzoneActive : ""}`}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => fileInputRef.current?.click()}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        fileInputRef.current?.click();
                       }
                     }}
-                  />
-                  <div className={styles.fileDetails}>
-                    <div className={styles.fileDetailsIcon}>
-                      <Icon name="video" size={20} />
-                    </div>
-                    <div className={styles.fileInfo}>
-                      <strong title={videoFile.name}>{videoFile.name}</strong>
-                      <small>
-                        {(videoFile.size / (1024 * 1024)).toFixed(1)} MB ·{" "}
-                        {formatDuration(duration)}
-                      </small>
-                    </div>
-                    <button
-                      type="button"
-                      className={styles.iconButton}
-                      onClick={clearFile}
-                      aria-label="선택한 영상 제거"
-                    >
-                      <Icon name="close" size={18} />
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div
-                  className={`${styles.dropzone} ${dragging ? styles.dropzoneActive : ""}`}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => fileInputRef.current?.click()}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
+                    onDragOver={(e) => {
                       e.preventDefault();
-                      fileInputRef.current?.click();
-                    }
-                  }}
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    setDragging(true);
-                  }}
-                  onDragLeave={(e) => {
-                    e.preventDefault();
-                    setDragging(false);
-                  }}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    setDragging(false);
-                    acceptFile(e.dataTransfer.files?.[0]);
-                  }}
-                >
-                  <div className={styles.uploadIcon}>
-                    <Icon name="upload" size={25} />
-                  </div>
-                  <strong>영상 파일을 이곳에 끌어다 놓으세요</strong>
-                  <p>또는 클릭해서 파일을 선택할 수 있습니다.</p>
-                  <span className={styles.fileSelect}>
-                    파일 찾아보기 <Icon name="arrow" size={15} />
-                  </span>
-                  <small>
-                    MP4 · MOV · WebM &nbsp; / &nbsp; 최대 200MB · 3분
-                  </small>
-                </div>
-              )}
-              {fileError && (
-                <p className={styles.inputError} role="alert">
-                  <Icon name="info" size={15} />
-                  {fileError}
-                </p>
-              )}
-            </div>
-
-            {videoFile && (
-              <div className={styles.fieldGroup}>
-                <div className={styles.fieldTitle}>썸네일 이미지 (선택)</div>
-                <label className={styles.uploadThumbnailField}>
-                  이미지 선택
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={(event) => {
-                      selectThumbnail(event.target.files?.[0]);
-                      event.target.value = "";
+                      setDragging(true);
                     }}
-                  />
-                </label>
-                {thumbnailPreview && (
-                  <div className={styles.newThumbnailPreview}>
-                    <img src={thumbnailPreview} alt="선택한 썸네일 미리보기" />
-                    <button type="button" onClick={clearThumbnail}>
-                      이미지 제거
-                    </button>
+                    onDragLeave={(e) => {
+                      e.preventDefault();
+                      setDragging(false);
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setDragging(false);
+                      acceptFile(e.dataTransfer.files?.[0]);
+                    }}
+                  >
+                    <div className={styles.uploadIcon}>
+                      <Icon name="upload" size={25} />
+                    </div>
+                    <strong>영상 파일을 이곳에 끌어다 놓으세요</strong>
+                    <p>또는 클릭해서 파일을 선택할 수 있습니다.</p>
+                    <span className={styles.fileSelect}>
+                      파일 찾아보기 <Icon name="arrow" size={15} />
+                    </span>
+                    <small>
+                      MP4 · MOV · WebM &nbsp; / &nbsp; 최대 200MB · 3분
+                    </small>
                   </div>
                 )}
+                {fileError && (
+                  <p className={styles.inputError} role="alert">
+                    <Icon name="info" size={15} />
+                    {fileError}
+                  </p>
+                )}
+              </div>
+
+              {videoFile && (
+                <div className={styles.fieldGroup}>
+                  <div className={styles.fieldTitle}>썸네일 이미지 (선택)</div>
+                  <label className={styles.uploadThumbnailField}>
+                    이미지 선택
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={(event) => {
+                        selectThumbnail(event.target.files?.[0]);
+                        event.target.value = "";
+                      }}
+                    />
+                  </label>
+                  {thumbnailPreview && (
+                    <div className={styles.newThumbnailPreview}>
+                      <img
+                        src={thumbnailPreview}
+                        alt="선택한 썸네일 미리보기"
+                      />
+                      <button type="button" onClick={clearThumbnail}>
+                        이미지 제거
+                      </button>
+                    </div>
+                  )}
+                  <p className={styles.fieldHint}>
+                    권장 크기: 1280 × 720px (가로 16:9) · JPG, PNG, WebP · 최대
+                    8MB
+                    <br />
+                    이미지가 다른 비율이면 가운데를 기준으로 잘립니다. 중요한
+                    인물이나 글자는 중앙에 배치해 주세요.
+                    <br />
+                    썸네일은 선택사항이며, 등록 후에도 변경할 수 있습니다.
+                  </p>
+                </div>
+              )}
+              <div className={styles.fieldGroup}>
+                <label
+                  className={styles.fieldTitle}
+                  htmlFor="reference-exercise"
+                >
+                  운동명 (분류 참고) <span className={styles.required}>*</span>
+                </label>
+                <input
+                  id="reference-exercise"
+                  className={styles.textInput}
+                  maxLength={80}
+                  required
+                  placeholder="예: 스쿼트, 푸시업, 케틀벨 스윙"
+                  value={newExerciseName}
+                  onChange={(event) => setNewExerciseName(event.target.value)}
+                />
                 <p className={styles.fieldHint}>
-                  권장 크기: 1280 × 720px (가로 16:9) · JPG, PNG, WebP · 최대
-                  8MB
-                  <br />
-                  이미지가 다른 비율이면 가운데를 기준으로 잘립니다. 중요한
-                  인물이나 글자는 중앙에 배치해 주세요.
-                  <br />
-                  썸네일은 선택사항이며, 등록 후에도 변경할 수 있습니다.
+                  운동명은 참고 정보로 저장됩니다. DB 운동군 분류는 관리자가
+                  별도로 지정합니다.
                 </p>
               </div>
-            )}
-            <div className={styles.fieldGroup}>
-              <label className={styles.fieldTitle} htmlFor="reference-exercise">
-                운동명 (분류 참고) <span className={styles.required}>*</span>
-              </label>
-              <input
-                id="reference-exercise"
-                className={styles.textInput}
-                maxLength={80}
-                required
-                placeholder="예: 스쿼트, 푸시업, 케틀벨 스윙"
-                value={newExerciseName}
-                onChange={(event) => setNewExerciseName(event.target.value)}
-              />
-              <p className={styles.fieldHint}>
-                운동명은 참고 정보로 저장됩니다. DB 운동군 분류는 관리자가
-                별도로 지정합니다.
-              </p>
-            </div>
-            <div className={styles.fieldGroup}>
-              <label
-                className={styles.fieldTitle}
-                htmlFor="reference-direction"
-              >
-                촬영 방향 <span className={styles.required}>*</span>
-              </label>
-              <select
-                id="reference-direction"
-                className={styles.textInput}
-                value={filmingDirection}
-                required
-                onChange={(event) => setFilmingDirection(event.target.value)}
-              >
-                <option value="">촬영 방향을 선택해 주세요</option>
-                {DIRECTIONS.map((direction) => (
-                  <option key={direction.value} value={direction.value}>
-                    {direction.label}
-                  </option>
-                ))}
-              </select>
-              <p className={styles.fieldHint}>
-                분석 정확도를 위한 정보이며 게시물에는 표시되지 않습니다.
-              </p>
-            </div>
-            <div className={styles.submitHelp}>
-              <Icon name="info" size={17} />
-              <p>
-                영상 업로드 후 동작을 자동으로 확인합니다. 확인이 어려우면 다시
-                촬영하도록 안내합니다.
-              </p>
-            </div>
-            <OptionalDetails value={extras} onChange={setExtras} />
-            <div className={styles.submitArea}>
-              <button
-                type="submit"
-                className={styles.submitButton}
-                disabled={busy || !videoFile || Boolean(fileError)}
-              >
-                {busy ? (
-                  <span className={styles.spinner} />
-                ) : (
-                  <Icon name="upload" size={18} />
-                )}
-                {busy ? "영상 등록 중..." : "영상 등록하기"}
-                {!busy && <Icon name="arrow" size={19} />}
-              </button>
-            </div>
-          </form>
+              <div className={styles.fieldGroup}>
+                <label
+                  className={styles.fieldTitle}
+                  htmlFor="reference-direction"
+                >
+                  촬영 방향 <span className={styles.required}>*</span>
+                </label>
+                <select
+                  id="reference-direction"
+                  className={styles.textInput}
+                  value={filmingDirection}
+                  required
+                  onChange={(event) => setFilmingDirection(event.target.value)}
+                >
+                  <option value="">촬영 방향을 선택해 주세요</option>
+                  {DIRECTIONS.map((direction) => (
+                    <option key={direction.value} value={direction.value}>
+                      {direction.label}
+                    </option>
+                  ))}
+                </select>
+                <p className={styles.fieldHint}>
+                  분석 정확도를 위한 정보이며 게시물에는 표시되지 않습니다.
+                </p>
+              </div>
+              <div className={styles.submitHelp}>
+                <Icon name="info" size={17} />
+                <p>
+                  영상 업로드 후 동작을 자동으로 확인합니다. 확인이 어려우면
+                  다시 촬영하도록 안내합니다.
+                </p>
+              </div>
+              <OptionalDetails value={extras} onChange={setExtras} />
+              <div className={styles.submitArea}>
+                <button
+                  type="submit"
+                  className={styles.submitButton}
+                  disabled={busy || !videoFile || Boolean(fileError)}
+                >
+                  {busy ? (
+                    <span className={styles.spinner} />
+                  ) : (
+                    <Icon name="upload" size={18} />
+                  )}
+                  {busy ? "영상 등록 중..." : "영상 등록하기"}
+                  {!busy && <Icon name="arrow" size={19} />}
+                </button>
+              </div>
+            </form>
+          )}
         </section>
 
         <section className={styles.libraryColumn} aria-label="내 영상 목록">
