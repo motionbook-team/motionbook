@@ -69,7 +69,7 @@ class PurchaseService {
         return new ProductLookupResponse(candidates.get(0), referenceId, video.title(), video.priceKrw(), true);
     }
 
-    private static boolean isPurchasable(VideoCatalog.ReferenceVideo video) {
+    static boolean isPurchasable(VideoCatalog.ReferenceVideo video) {
         return !video.hidden() && "READY".equals(video.processingStatus()) && video.priceKrw() > 0;
     }
 

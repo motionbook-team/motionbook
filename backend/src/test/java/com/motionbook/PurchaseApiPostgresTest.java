@@ -32,6 +32,8 @@ class PurchaseApiPostgresTest {
     private final UUID member = UUID.randomUUID(), other = UUID.randomUUID();
     private final UUID reference = UUID.randomUUID(), product = UUID.randomUUID(), secondProduct = UUID.randomUUID();
     private final UUID bundleReference = UUID.randomUUID();
+    private final UUID managedReference = UUID.randomUUID();
+    private ExpertProductService expertProducts;
     private JdbcTemplate db;
     private MockMvc mvc;
     private PurchaseService service;
@@ -66,15 +68,24 @@ class PurchaseApiPostgresTest {
             db.update("INSERT INTO products (product_id,sale_active) VALUES (?,true)", id);
             db.update("INSERT INTO product_videos VALUES (?,?)", id, reference);
         }
+        db.update("UPDATE members SET role='EXPERT' WHERE member_id=?", member);
+        db.update("""
+            INSERT INTO reference_videos (reference_id,expert_id,title,price_krw,processing_status,
+                original_file_name,duration_seconds) VALUES (?,?,'판매 관리 영상',5000,'READY','managed.mp4',10)
+            """, managedReference, member);
         context = new AnnotationConfigApplicationContext();
         context.register(Transactions.class);
         context.registerBean(DataSourceTransactionManager.class, () -> new DataSourceTransactionManager(source));
         context.registerBean(PurchaseService.class, () -> new PurchaseService(new PurchaseRepository(db),
             new VideoCatalog(db, "unused-test-dir")));
+        context.registerBean(ExpertProductService.class, () -> new ExpertProductService(new PurchaseRepository(db),
+            new VideoCatalog(db, "unused-test-dir")));
         context.refresh();
+        expertProducts = context.getBean(ExpertProductService.class);
         service = context.getBean(PurchaseService.class);
         var auth = new CurrentMember(new MemberAuthService(new MemberRepository(db)));
-        mvc = MockMvcBuilders.standaloneSetup(new PurchaseController(auth, service), new ProductController(service))
+        mvc = MockMvcBuilders.standaloneSetup(new PurchaseController(auth, service), new ProductController(service),
+            new ExpertProductController(auth, expertProducts))
             .setControllerAdvice(new ApiErrorHandler()).build();
     }
 
@@ -82,6 +93,14 @@ class PurchaseApiPostgresTest {
     void cleanUp() {
         try {
             if (db == null) return;
+            var productIds = db.queryForList("SELECT product_id FROM product_videos WHERE reference_id=?",
+                UUID.class, managedReference);
+            for (UUID productId : productIds) {
+                db.update("DELETE FROM purchases WHERE product_id=? AND member_id IN (?,?)", productId, member, other);
+                db.update("DELETE FROM product_videos WHERE product_id=? AND reference_id=?", productId, managedReference);
+                db.update("DELETE FROM products WHERE product_id=?", productId);
+            }
+            db.update("DELETE FROM reference_videos WHERE reference_id=?", managedReference);
             db.update("DELETE FROM purchases WHERE member_id IN (?,?) AND product_id IN (?,?)",
                 member, other, product, secondProduct);
             db.update("DELETE FROM product_videos WHERE product_id IN (?,?)", product, secondProduct);
@@ -256,6 +275,99 @@ class PurchaseApiPostgresTest {
     private void assertLookupNotFound() throws Exception {
         mvc.perform(get("/api/products/by-reference/{referenceId}", reference))
             .andExpect(status().isNotFound()).andExpect(jsonPath("$.message").isString());
+    }
+
+    @Test
+    void expertProductRequiresSessionRoleAndOwnership() throws Exception {
+        mvc.perform(get(expertProductPath())).andExpect(status().isUnauthorized());
+        mvc.perform(put(expertProductPath()).header("X-MotionBook-Auth", "1")
+            .contentType("application/json").content("{\"saleActive\":true}"))
+            .andExpect(status().isUnauthorized());
+        mvc.perform(saleRequest(other, true)).andExpect(status().isForbidden());
+        db.update("UPDATE members SET role='EXPERT' WHERE member_id=?", other);
+        mvc.perform(get(expertProductPath()).session(session(other))).andExpect(status().isForbidden());
+        mvc.perform(saleRequest(other, true)).andExpect(status().isForbidden());
+        mvc.perform(put(expertProductPath()).session(session(member))
+            .contentType("application/json").content("{\"saleActive\":true}"))
+            .andExpect(status().isForbidden());
+        mvc.perform(saleRequest(member, true)).andExpect(status().isCreated());
+        mvc.perform(saleRequest(other, false)).andExpect(status().isForbidden());
+        mvc.perform(saleRequest(member, false)).andExpect(status().isOk());
+        mvc.perform(saleRequest(other, true)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void expertProductRejectsUnavailableVideoAndPreservesPurchaseAcrossSaleChanges() throws Exception {
+        mvc.perform(get(expertProductPath()).session(session(member)))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UNREGISTERED"));
+        mvc.perform(saleRequest(member, false)).andExpect(status().isNotFound());
+        db.update("UPDATE reference_videos SET price_krw=0 WHERE reference_id=?", managedReference);
+        mvc.perform(saleRequest(member, true)).andExpect(status().isConflict());
+        db.update("UPDATE reference_videos SET price_krw=5000, hidden=true WHERE reference_id=?", managedReference);
+        mvc.perform(saleRequest(member, true)).andExpect(status().isConflict());
+        db.update("UPDATE reference_videos SET hidden=false, processing_status='PROCESSING' WHERE reference_id=?",
+            managedReference);
+        mvc.perform(saleRequest(member, true)).andExpect(status().isConflict());
+        db.update("UPDATE reference_videos SET processing_status='READY' WHERE reference_id=?", managedReference);
+        mvc.perform(saleRequest(member, true)).andExpect(status().isCreated())
+            .andExpect(jsonPath("$.status").value("ACTIVE"));
+        UUID saleId = expertProducts.status(member, managedReference).productId();
+        mvc.perform(saleRequest(member, true)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.productId").value(saleId.toString()));
+        var purchase = service.buy(other, saleId).purchase();
+        db.update("UPDATE reference_videos SET hidden=true, processing_status='PROCESSING' WHERE reference_id=?",
+            managedReference);
+        mvc.perform(saleRequest(member, false)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("STOPPED"));
+        mvc.perform(get(expertProductPath()).session(session(member))).andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("STOPPED"))
+            .andExpect(jsonPath("$.productId").value(saleId.toString()));
+        assertTrue(service.entitled(other, managedReference));
+        mvc.perform(saleRequest(member, true)).andExpect(status().isConflict());
+        db.update("UPDATE reference_videos SET hidden=false, processing_status='READY' WHERE reference_id=?",
+            managedReference);
+        mvc.perform(saleRequest(member, true)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("ACTIVE"))
+            .andExpect(jsonPath("$.productId").value(saleId.toString()));
+        assertEquals(java.util.List.of(purchase), service.history(other));
+    }
+
+    @Test
+    void concurrentExpertRegistrationsKeepOneProduct() throws Exception {
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            var ready = new CountDownLatch(2);
+            var start = new CountDownLatch(1);
+            java.util.concurrent.Callable<ExpertProductService.SaleChange> request = () -> {
+                ready.countDown();
+                assertTrue(start.await(10, TimeUnit.SECONDS));
+                return expertProducts.changeSale(member, managedReference, true);
+            };
+            var first = executor.submit(request);
+            var second = executor.submit(request);
+            assertTrue(ready.await(10, TimeUnit.SECONDS));
+            start.countDown();
+            var a = first.get(10, TimeUnit.SECONDS);
+            var b = second.get(10, TimeUnit.SECONDS);
+            assertNotEquals(a.created(), b.created());
+            assertEquals(a.state().productId(), b.state().productId());
+            assertEquals(1, db.queryForObject("SELECT count(*) FROM product_videos WHERE reference_id=?",
+                Integer.class, managedReference));
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    private String expertProductPath() {
+        return "/api/experts/me/products/by-reference/" + managedReference;
+    }
+
+    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder saleRequest(
+        UUID memberId, boolean active
+    ) {
+        return put(expertProductPath()).session(session(memberId))
+            .header("X-MotionBook-Auth", "1").contentType("application/json")
+            .content("{\"saleActive\":" + active + "}");
     }
 
     private void assertEntitlement(boolean expected) throws Exception {

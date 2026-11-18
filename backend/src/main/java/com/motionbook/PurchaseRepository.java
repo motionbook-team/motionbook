@@ -37,17 +37,40 @@ class PurchaseRepository {
             (row, index) -> row.getBoolean("sale_active"), productId).stream().findFirst();
     }
 
+    record SingleProduct(UUID id, boolean active) {}
+
     List<UUID> activeSingleVideoProducts(UUID referenceId) {
+        return singleVideoProducts(referenceId, true).stream().map(SingleProduct::id).toList();
+    }
+
+    List<SingleProduct> singleVideoProducts(UUID referenceId, boolean activeOnly) {
         return db.query("""
-            SELECT p.product_id
+            SELECT p.product_id, p.sale_active
             FROM product_videos pv JOIN products p USING (product_id)
-            WHERE pv.reference_id = ? AND p.sale_active
+            WHERE pv.reference_id = ? AND (NOT ? OR p.sale_active)
               AND NOT EXISTS (
                   SELECT 1 FROM product_videos other
                   WHERE other.product_id = p.product_id AND other.reference_id <> pv.reference_id
               )
             LIMIT 2
-            """, (row, index) -> row.getObject("product_id", UUID.class), referenceId);
+            """, (row, index) -> new SingleProduct(
+                row.getObject("product_id", UUID.class), row.getBoolean("sale_active")),
+            referenceId, activeOnly);
+    }
+
+    boolean lockReference(UUID referenceId) {
+        return Boolean.TRUE.equals(db.query(
+            "SELECT reference_id FROM reference_videos WHERE reference_id = ? FOR UPDATE",
+            rs -> { return rs.next(); }, referenceId));
+    }
+
+    void registerProduct(UUID productId, UUID referenceId) {
+        db.update("INSERT INTO products (product_id, sale_active) VALUES (?, true)", productId);
+        db.update("INSERT INTO product_videos (product_id, reference_id) VALUES (?, ?)", productId, referenceId);
+    }
+
+    void setSaleActive(UUID productId, boolean saleActive) {
+        db.update("UPDATE products SET sale_active = ? WHERE product_id = ?", saleActive, productId);
     }
 
     List<UUID> referenceIds(UUID productId) {
