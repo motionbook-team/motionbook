@@ -9,8 +9,11 @@ export default function AuthProvider({ children }) {
   const [notice, setNotice] = useState("");
   const revision = useRef(0);
   const currentMember = useRef(null);
+  const authMutation = useRef(null);
 
   const refresh = useCallback(async ({ signal } = {}) => {
+    // A read must not supersede an in-flight login/logout that changes the session.
+    if (authMutation.current !== null) return currentMember.current;
     const version = ++revision.current;
     try {
       const received = await authApi.me({ signal });
@@ -67,6 +70,7 @@ export default function AuthProvider({ children }) {
 
   async function login(credentials) {
     const version = ++revision.current;
+    authMutation.current = version;
     try {
       const received = await authApi.login(credentials);
       if (version === revision.current) {
@@ -77,12 +81,14 @@ export default function AuthProvider({ children }) {
       }
       return received;
     } finally {
+      if (authMutation.current === version) authMutation.current = null;
       if (version === revision.current) setLoading(false);
     }
   }
 
   async function logout() {
     const version = ++revision.current;
+    authMutation.current = version;
     try {
       await authApi.logout();
       if (version === revision.current) {
@@ -92,6 +98,7 @@ export default function AuthProvider({ children }) {
         setNotice("");
       }
     } finally {
+      if (authMutation.current === version) authMutation.current = null;
       if (version === revision.current) setLoading(false);
     }
   }
