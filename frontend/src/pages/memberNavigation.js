@@ -32,6 +32,7 @@ export function memberLinks(role) {
     return [
       { to: "/admin/account", label: "관리자 개인 페이지" },
       { to: "/admin/members", label: "회원 조회" },
+      { to: "/expert/manage", label: "영상·패키지 관리" },
       { to: "/admin", label: "영상 관리" },
       ...links,
     ];

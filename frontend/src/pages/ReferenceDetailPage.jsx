@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { referenceApi } from "../services/references.js";
 import { commerceApi } from "../services/commerce.js";
+import ContentVideoPlayer from "../components/videos/ContentVideoPlayer.jsx";
 import { useAuth } from "../context/authContext.js";
 import { isUsableCommonReference } from "../services/analysisReport.js";
 import "./ReferenceDetailPage.css";
@@ -131,22 +132,11 @@ export default function ReferenceDetailPage() {
       </nav>
       <div className="motion-layout">
         <section className="motion-main">
-          <div className="motion-player">
-            {canView ? (
-              <video
-                controls
-                playsInline
-                preload="metadata"
-                src={referenceApi.publicVideoUrl(id)}
-              />
-            ) : (
-              <div className="motion-locked">
-                <span aria-hidden="true">◈</span>
-                <strong>유료 영상</strong>
-                <p>구매 권한 연동 후 전체 영상을 시청할 수 있습니다.</p>
-              </div>
-            )}
-          </div>
+          <ContentVideoPlayer
+            src={canView ? referenceApi.publicVideoUrl(id) : null}
+            videoKey={id}
+            title={video.title}
+          />
           <h1>{video.title}</h1>
           <div className="motion-meta">
             <span>영상 길이 {duration}</span>

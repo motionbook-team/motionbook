@@ -1,5 +1,19 @@
 import { apiRequest } from "./apiClient.js";
 
+export function packageVisibilityAction(status, videosReady) {
+  if (status === "PUBLISHED") {
+    return { action: "archive", label: "비공개로 전환", disabled: false };
+  }
+  if (status === "DRAFT" || status === "ARCHIVED") {
+    return {
+      action: "publish",
+      label: status === "ARCHIVED" ? "공개로 전환" : "공개하기",
+      disabled: !videosReady,
+    };
+  }
+  return null;
+}
+
 export const commerceApi = {
   packages: (expertId) =>
     apiRequest(
@@ -26,10 +40,22 @@ export const commerceApi = {
     apiRequest("/experts/me/packages/" + encodeURIComponent(id) + "/publish", {
       method: "POST",
     }),
+  remove: (id) =>
+    apiRequest("/experts/me/packages/" + encodeURIComponent(id), {
+      method: "DELETE",
+    }),
   archive: (id) =>
     apiRequest("/experts/me/packages/" + encodeURIComponent(id) + "/archive", {
       method: "POST",
     }),
+  setVideoPublication: (id, published) =>
+    apiRequest(
+      "/experts/me/references/" + encodeURIComponent(id) + "/publication",
+      {
+        method: "PUT",
+        body: { published },
+      },
+    ),
   publishVideo: (id) =>
     apiRequest(
       "/experts/me/references/" + encodeURIComponent(id) + "/publish",

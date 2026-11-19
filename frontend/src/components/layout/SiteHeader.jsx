@@ -46,11 +46,16 @@ export default function SiteHeader() {
     <header>
       <div className="shell header-inner">
         <button className="logo" onClick={() => page("home")}>
-          <img src="/favicon.svg" alt="" className="logo-icon" />{" "}
-          <b>MotionBook</b>
+          <img
+            src="/motionbook-logo-clear.png"
+            alt="MotionBook"
+            className="header-brand-image"
+            width="360"
+            height="65"
+          />
         </button>
         {member ? (
-          <span className="fineprint" role="status">
+          <span className="fineprint header-account-label" role="status">
             {memberRoleNames[member.role] || member.role} 계정
           </span>
         ) : (
@@ -94,6 +99,9 @@ export default function SiteHeader() {
                   </button>
                 </>
               )}
+              <button onClick={() => path("/expert/manage")}>
+                영상·패키지 관리
+              </button>
               <button onClick={() => page("admin")}>영상 관리</button>
             </>
           ) : (

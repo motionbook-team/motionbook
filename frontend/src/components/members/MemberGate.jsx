@@ -29,7 +29,7 @@ export default function MemberGate({ role, children }) {
     );
   if (!member)
     return <Navigate to="/login" replace state={{ from: pathname }} />;
-  if (role && member.role !== role)
+  if (role && member.role !== role && member.role !== "ADMIN")
     return (
       <main className="shell inner-page">
         <section className={styles.panel}>

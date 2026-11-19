@@ -2,11 +2,13 @@ import { useState } from "react";
 import VideoManagePanel from "../components/videos/VideoManagePanel.jsx";
 import PackageManager from "./PackageManager.jsx";
 import SalesPanel from "./SalesPanel.jsx";
+import MyContentsPage from "./MyContentsPage.jsx";
+import ContentStudioHero from "../components/videos/ContentStudioHero.jsx";
 import "./Commerce.css";
 
 export default function ExpertManagePage() {
   const [section, setSection] = useState("content");
-  const [contentType, setContentType] = useState("video");
+  const [packageMode, setPackageMode] = useState(false);
 
   return (
     <main className="shell commerce-page">
@@ -27,6 +29,13 @@ export default function ExpertManagePage() {
         </button>
         <button
           type="button"
+          aria-pressed={section === "videos"}
+          onClick={() => setSection("videos")}
+        >
+          내 컨텐츠
+        </button>
+        <button
+          type="button"
           aria-pressed={section === "sales"}
           onClick={() => setSection("sales")}
         >
@@ -34,36 +43,31 @@ export default function ExpertManagePage() {
         </button>
       </nav>
 
-      {section === "content" ? (
-        <section aria-label="콘텐츠 관리">
-          <div
-            className="commerce-content-tabs"
-            role="group"
-            aria-label="콘텐츠 유형"
-          >
-            <button
-              type="button"
-              aria-pressed={contentType === "video"}
-              onClick={() => setContentType("video")}
-            >
-              단일 영상
-            </button>
-            <button
-              type="button"
-              aria-pressed={contentType === "package"}
-              onClick={() => setContentType("package")}
-            >
-              패키지
-            </button>
-          </div>
-          <div hidden={contentType !== "video"}>
-            <VideoManagePanel />
-          </div>
-          {contentType === "package" && <PackageManager />}
-        </section>
-      ) : (
-        <SalesPanel />
-      )}
+      <ContentStudioHero />
+
+      <section hidden={section !== "content"} aria-label="콘텐츠 관리">
+        <div hidden={section !== "content"}>
+          <label className="commerce-package-toggle">
+            <input
+              type="checkbox"
+              checked={packageMode}
+              onChange={(event) => setPackageMode(event.target.checked)}
+            />
+            <span>
+              <strong>패키지 상품으로 등록</strong>
+              <small>여러 영상을 하나의 상품으로 묶어 판매합니다.</small>
+            </span>
+          </label>
+        </div>
+        <div hidden={packageMode}>
+          <VideoManagePanel activeView="register" />
+        </div>
+        <div hidden={section !== "content" || !packageMode}>
+          <PackageManager />
+        </div>
+      </section>
+      {section === "videos" && <MyContentsPage />}
+      {section === "sales" && <SalesPanel />}
     </main>
   );
 }

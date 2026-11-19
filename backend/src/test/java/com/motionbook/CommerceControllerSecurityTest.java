@@ -38,6 +38,20 @@ class CommerceControllerSecurityTest {
     }
 
     @Test
+    void videoVisibilityChangeRequiresAuthenticatedMutationRequest() {
+        CommerceService commerce = mock(CommerceService.class);
+        CommerceController controller = new CommerceController(commerce);
+        UUID video = UUID.randomUUID();
+        var body = new CommerceController.PublicationRequest(false);
+        var request = new MockHttpServletRequest();
+        assertThrows(ApiException.class, () -> controller.publication(video, body, request));
+        verifyNoInteractions(commerce);
+        request.addHeader("X-MotionBook-Auth", "1");
+        controller.publication(video, body, request);
+        verify(commerce).setVideoPublication(video, false, request);
+    }
+
+    @Test
     void unauthenticatedMutationCannotPublishPackage() {
         CommerceService commerce = mock(CommerceService.class);
         CommerceController controller = new CommerceController(commerce);

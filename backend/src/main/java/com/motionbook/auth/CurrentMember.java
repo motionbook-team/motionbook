@@ -31,7 +31,7 @@ public class CurrentMember {
 
     public MemberAuthService.MemberView requireRole(HttpServletRequest request, String role) {
         var member = require(request);
-        if (!role.equals(member.role())) {
+        if (!role.equals(member.role()) && !"ADMIN".equals(member.role())) {
             throw new MemberAuthService.AuthFailure(HttpStatus.FORBIDDEN, "접근 권한이 없습니다.");
         }
         return member;

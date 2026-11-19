@@ -611,6 +611,9 @@ nav button:hover {
   margin-top: 13px;
   line-height: 1.7;
 }
+.header-inner .header-account-label {
+  margin-top: 7px;
+}
 .tips {
   background: var(--white);
   align-self: start;
@@ -1431,12 +1434,101 @@ button:active {
 }
 
 /* MotionBook shared radius: explicit component classes. */
-:where(.card-name, .card-sub, .expert-card, .expert-panel, .expert-profile-card, .home-expert-card, .upload) { border-radius: var(--radius-surface); }
-:where(.button, .file-button) { border-radius: var(--radius-control); }
-/* end shared radius */
-
-/* MotionBook shared radius: base rectangular controls. */
-:where(button, input:not([type="radio"]):not([type="checkbox"]), textarea, select) {
+:where(
+  .card-name,
+  .card-sub,
+  .expert-card,
+  .expert-panel,
+  .expert-profile-card,
+  .home-expert-card,
+  .upload
+) {
+  border-radius: var(--radius-surface);
+}
+:where(.button, .file-button) {
   border-radius: var(--radius-control);
 }
 /* end shared radius */
+
+/* MotionBook shared radius: base rectangular controls. */
+:where(
+  button,
+  input:not([type="radio"]):not([type="checkbox"]),
+  textarea,
+  select
+) {
+  border-radius: var(--radius-control);
+}
+/* end shared radius */
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  letter-spacing: normal;
+}
+.logo .logo-icon {
+  display: block;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+}
+.logo b {
+  margin-left: 0;
+}
+@media (max-width: 600px) {
+  .logo b {
+    display: inline;
+  }
+}
+
+/* MotionBook: clean geometric wordmark matching the selected logo */
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.logo .logo-icon {
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+.logo .motionbook-wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  margin: 0;
+  font-family: "Arial Black", "Arial", sans-serif;
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: -0.065em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.logo .wordmark-motion {
+  color: #06143a;
+}
+.logo .wordmark-book {
+  background: linear-gradient(115deg, #04d4db 0%, #0099c4 62%, #007ea9 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@media (max-width: 600px) {
+  .logo .motionbook-wordmark {
+    display: inline-flex;
+    font-size: 16px;
+  }
+}
+/* Original MotionBook image logo */
+.logo .header-brand-image {
+  display: block;
+  width: 176px;
+  height: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+@media (max-width: 600px) {
+  .logo .header-brand-image {
+    width: 145px;
+  }
+}

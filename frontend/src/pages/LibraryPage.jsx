@@ -31,18 +31,24 @@ export default function LibraryPage() {
     Promise.all([
       referenceApi.list({}, { signal: abort.signal }),
       commerceApi.catalogAccess(),
+      commerceApi.packages(),
     ])
-      .then(([rows, rights]) => {
+      .then(([rows, rights, packages]) => {
         if (abort.signal.aborted) return;
         const byId = new Map(rights.map((right) => [right.referenceId, right]));
-        setItems(
-          rows.map((item) => ({
+        setItems([
+          ...rows.map((item) => ({
             ...item,
             accessMode:
               byId.get(item.referenceId)?.accessMode ?? item.accessMode,
             accessible: byId.get(item.referenceId)?.accessible ?? false,
           })),
-        );
+          ...packages.map((item) => ({
+            ...item,
+            accessMode: item.priceKrw === 0 ? "FREE" : "INDIVIDUAL",
+            kind: "PACKAGE",
+          })),
+        ]);
         setError(null);
       })
       .catch((err) => {
@@ -69,7 +75,9 @@ export default function LibraryPage() {
         (priceFilter === "free" && isFree) ||
         (priceFilter === "paid" && !isFree);
       const exercise =
-        `${item.exerciseId || ""} ${item.title}`.toLocaleLowerCase("ko-KR");
+        `${item.exerciseId || ""} ${item.title} ${item.videos?.map((video) => video.title).join(" ") || ""}`.toLocaleLowerCase(
+          "ko-KR",
+        );
       const matchesBody =
         bodyFilter === "all" || BODY_GROUP_PATTERNS[bodyFilter]?.test(exercise);
       const matchesRange =

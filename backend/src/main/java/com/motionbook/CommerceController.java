@@ -62,6 +62,13 @@ public class CommerceController {
         requireMutationHeader(request);
         return commerce.publish(id,request);
     }
+    @DeleteMapping("/experts/me/packages/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deletePackage(@PathVariable UUID id,HttpServletRequest request) {
+        requireMutationHeader(request);
+        commerce.deletePackage(id,request);
+    }
+
     @PostMapping("/experts/me/packages/{id}/archive")
     public CommerceService.PackageView archive(@PathVariable UUID id,HttpServletRequest request) {
         requireMutationHeader(request);
@@ -71,6 +78,15 @@ public class CommerceController {
     public void publishVideo(@PathVariable UUID id,HttpServletRequest request) {
         requireMutationHeader(request);
         commerce.publishVideo(id,request);
+    }
+    public record PublicationRequest(Boolean published) {}
+    @PutMapping("/experts/me/references/{id}/publication")
+    public void publication(@PathVariable UUID id, @RequestBody PublicationRequest body,
+                            HttpServletRequest request) {
+        requireMutationHeader(request);
+        if (body == null || body.published() == null)
+            throw new ApiException(HttpStatus.BAD_REQUEST, "공개 상태를 선택해 주세요.");
+        commerce.setVideoPublication(id, body.published(), request);
     }
     public record PriceRequest(Integer priceKrw) {}
     @PutMapping("/experts/me/references/{id}/sale")

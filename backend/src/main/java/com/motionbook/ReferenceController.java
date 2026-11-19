@@ -75,8 +75,8 @@ public class ReferenceController {
 
     private void checkExpert(UUID expertId, HttpServletRequest request) {
         if (current == null) return;
-        UUID sessionId = current.requireRole(request, "EXPERT").memberId();
-        if (!sessionId.equals(expertId))
+        var member = current.requireRole(request, "EXPERT");
+        if (!"ADMIN".equals(member.role()) && !member.memberId().equals(expertId))
             throw new ApiException(HttpStatus.FORBIDDEN, "본인 영상만 관리할 수 있습니다.");
     }
 
@@ -89,6 +89,7 @@ public class ReferenceController {
         return catalog.all().stream()
             .filter(video -> "READY".equals(video.processingStatus()) && !video.hidden())
             .filter(video -> commerce == null || commerce.isPublished(video.referenceId()))
+            .filter(video -> !"PACKAGE_ONLY".equals(video.accessMode()))
             .filter(video -> exerciseId == null
                 || exerciseId.equalsIgnoreCase(video.exerciseId()))
             .filter(video -> expertId == null || video.expertId().equals(expertId))
@@ -123,6 +124,7 @@ public class ReferenceController {
         @RequestParam(required = false) String filmingGuide,
         @RequestParam(required = false) String difficulty,
         @RequestParam(required = false) String filmingDirection,
+        @RequestParam(defaultValue = "false") boolean packageUpload,
         HttpServletRequest request
     ) throws IOException {
         checkMutationHeader(request);
@@ -138,13 +140,13 @@ public class ReferenceController {
             saved.originalName(), saved.durationSeconds(), null,
             optional(description, 2000), optional(keyPoints, 1000),
             optional(filmingGuide, 1000), optional(difficulty, 40), direction,
-            priceKrw == 0 ? "FREE" : "INDIVIDUAL", "DRAFT"
+            priceKrw == 0 ? "FREE" : "INDIVIDUAL", packageUpload ? "DRAFT" : "PUBLISHED"
         );
 
         try {
             catalog.save(entry);
             classifications.register(id, rawName);
-            if (commerce != null) commerce.draftAfterUpload(id);
+            if (commerce != null && packageUpload) commerce.draftAfterUpload(id);
         } catch (Exception error) {
             catalog.delete(id);
             files.delete(id, "references");
@@ -162,14 +164,15 @@ public class ReferenceController {
         String difficulty, String filmingDirection
     ) throws IOException {
         return create(video, expertId, exerciseId, newExerciseName, title, priceKrw,
-            description, keyPoints, filmingGuide, difficulty, filmingDirection, null);
+            description, keyPoints, filmingGuide, difficulty, filmingDirection, false, null);
     }
     /** Expert management shows processing and failed uploads as well as ready videos. */
     @GetMapping("/experts/me/references")
     public List<VideoCatalog.ReferenceVideo> mine(@RequestParam UUID expertId, HttpServletRequest request) {
         checkExpert(expertId, request);
+        boolean admin = current != null && "ADMIN".equals(current.require(request).role());
         return catalog.all().stream()
-            .filter(video -> video.expertId().equals(expertId))
+            .filter(video -> admin || video.expertId().equals(expertId))
             .toList();
     }
 
@@ -192,7 +195,7 @@ public class ReferenceController {
     ) throws IOException {
         checkMutationHeader(request);
         checkExpert(expertId, request);
-        VideoCatalog.ReferenceVideo old = requireOwned(id, expertId);
+        VideoCatalog.ReferenceVideo old = requireOwned(id, expertId, request);
         String title = body.title() == null ? old.title() : body.title().trim();
         int price = body.priceKrw() == null ? old.priceKrw() : body.priceKrw();
         validateFields(title, price);
@@ -235,7 +238,7 @@ public class ReferenceController {
         catalog.save(updated);
         if (commerce != null && price != old.priceKrw()) commerce.setIndividualSale(id, price, request);
         if (nameChanged) {
-            classifications.reset(id, body.newExerciseName(), expertId);
+            classifications.reset(id, body.newExerciseName(), old.expertId());
         }
         if (reanalyze) {
             pose.submit(id, source);
@@ -249,7 +252,7 @@ public class ReferenceController {
         checkMutationHeader(request);
         checkExpert(expertId, request);
         if (commerce != null) commerce.ensureVideoDeletable(id);
-        requireOwned(id, expertId);
+        requireOwned(id, expertId, request);
         remove(id);
     }
 
@@ -258,7 +261,14 @@ public class ReferenceController {
         @PathVariable UUID id, @RequestParam UUID expertId, HttpServletRequest request
     ) {
         checkExpert(expertId, request);
-        requireOwned(id, expertId);
+        requireOwned(id, expertId, request);
+        return stream(id);
+    }
+
+    @GetMapping("/packages/{packageId}/videos/{id}/stream")
+    public ResponseEntity<Resource> packageVideo(@PathVariable UUID packageId, @PathVariable UUID id,
+                                                 HttpServletRequest request) {
+        commerce.requirePackageVideoAccess(packageId, id, request);
         return stream(id);
     }
 
@@ -289,9 +299,10 @@ public class ReferenceController {
         throw new ApiException(HttpStatus.BAD_REQUEST, "운동명을 입력해 주세요.");
     }
 
-    private VideoCatalog.ReferenceVideo requireOwned(UUID id, UUID expertId) {
+    private VideoCatalog.ReferenceVideo requireOwned(UUID id, UUID expertId, HttpServletRequest request) {
         VideoCatalog.ReferenceVideo video = catalog.require(id);
-        if (!video.expertId().equals(expertId)) {
+        boolean admin = current != null && "ADMIN".equals(current.require(request).role());
+        if (!admin && !video.expertId().equals(expertId)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "해당 전문가의 영상이 아닙니다.");
         }
         return video;

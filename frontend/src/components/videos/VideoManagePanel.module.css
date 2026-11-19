@@ -1,6 +1,6 @@
 /* MotionBook 전문가용 콘텐츠 스튜디오 — 기존 녹색/아이보리 디자인 시스템 활용 */
 .workspace {
-  padding: 44px 0 116px;
+  padding: 0 0 80px;
   color: #202a23;
   min-height: calc(100vh - 85px);
 }
@@ -151,10 +151,13 @@
 }
 .contentGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: 24px;
-  margin-top: 28px;
+  margin-top: 18px;
+}
+.contentGrid > [hidden] {
+  display: none;
 }
 .uploadColumn,
 .libraryColumn {
@@ -1300,4 +1303,68 @@
 .multipleUploadGrid .uploadColumn,
 .multipleUploadGrid .libraryColumn {
   width: 100%;
+}
+
+/* Shared video/package management card. */
+.contentVideoPreview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  z-index: 0;
+}
+.videoThumb .customThumbnail {
+  z-index: 1;
+}
+.videoThumb .thumbIndex {
+  z-index: 2;
+  text-shadow: 0 1px 4px #17271f;
+}
+.videoThumb .thumbPlay {
+  z-index: 3;
+}
+.contentExpandButton {
+  align-self: center;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-left: 4px;
+  border: 1px solid #d5ddd2;
+  border-radius: 7px;
+  background: #f6f8f3;
+  color: #263d30;
+  cursor: pointer;
+  font-size: 21px;
+  font-weight: 800;
+}
+.contentExpandButton:hover {
+  background: #e8f0e5;
+}
+.videoActions a {
+  display: inline-flex;
+  align-items: center;
+  color: #617062;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+  padding: 2px 0;
+}
+.videoActions a:hover {
+  color: #213d2b;
+}
+@media (max-width: 580px) {
+  .videoThumb {
+    width: 100px;
+    min-height: 104px;
+  }
+  .videoCard {
+    gap: 10px;
+  }
+  .contentExpandButton {
+    width: 32px;
+  }
 }

@@ -1,137 +1,277 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { useAuth } from "../context/authContext.js";
 import { commerceApi } from "../services/commerce.js";
-import { packageThumbnailUrl } from "../services/thumbnails.js";
+import ContentVideoPlayer from "../components/videos/ContentVideoPlayer.jsx";
+import "./ReferenceDetailPage.css";
 import "./Commerce.css";
+
+const directionNames = {
+  FRONT: "정면",
+  SIDE: "측면",
+  BACK: "후면",
+  DIAGONAL: "대각선",
+};
 
 export default function PackageDetailPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { member } = useAuth();
-  const [p, setPackage] = useState(null);
+  const [item, setItem] = useState(null);
   const [purchases, setPurchases] = useState([]);
+  const [selected, setSelected] = useState(0);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+
   useEffect(() => {
-    let alive = true;
+    let active = true;
     Promise.all([
       commerceApi.package(id),
       member ? commerceApi.purchases() : Promise.resolve([]),
     ])
-      .then(([item, owned]) => {
-        if (alive) {
-          setPackage(item);
-          setPurchases(owned);
-        }
+      .then(([content, owned]) => {
+        if (!active) return;
+        setItem(content);
+        setPurchases(owned);
+        setSelected(0);
       })
-      .catch((e) => {
-        if (alive) setError(e.message);
+      .catch((failure) => {
+        if (active) setError(failure.message);
       });
     return () => {
-      alive = false;
+      active = false;
     };
   }, [id, member]);
+
   const owned = purchases.some(
-    (r) =>
-      r.productType === "PACKAGE" &&
-      r.productId === id &&
-      r.status !== "REFUNDED",
+    (purchase) =>
+      purchase.productType === "PACKAGE" &&
+      purchase.productId === id &&
+      purchase.status !== "REFUNDED",
   );
+  const free = item?.priceKrw === 0 && item?.publicationStatus === "PUBLISHED";
+  const canWatch =
+    free ||
+    owned ||
+    member?.role === "ADMIN" ||
+    Boolean(member?.memberId && member.memberId === item?.expertId);
+  const current = item?.videos[selected];
+  const streamUrl =
+    canWatch && current
+      ? "/api/packages/" +
+        encodeURIComponent(id) +
+        "/videos/" +
+        encodeURIComponent(current.referenceId) +
+        "/stream"
+      : null;
+
   async function buy() {
+    if (!member) {
+      navigate("/login");
+      return;
+    }
     setBusy(true);
     setError("");
-    setNotice("");
     try {
       await commerceApi.demoPurchase("PACKAGE", id);
       setPurchases(await commerceApi.purchases());
       setNotice(
-        "개발용 테스트 구매가 완료되었습니다. 포함 영상 전체를 이용할 수 있습니다.",
+        "테스트 구매가 완료되었습니다. 포함 영상을 시청할 수 있습니다.",
       );
-    } catch (e) {
-      setError(e.message);
+    } catch (failure) {
+      setError(failure.message);
     } finally {
       setBusy(false);
     }
   }
-  if (!p && !error)
+
+  if (!item && !error) {
     return (
-      <main className="shell commerce-page">패키지를 불러오는 중입니다.</main>
+      <main className="shell inner-page motion-detail" role="status">
+        패키지를 불러오는 중입니다.
+      </main>
     );
-  return (
-    <main className="shell commerce-page">
-      <Link to="/packages">← 전체 패키지</Link>
-      {error && (
-        <p role="alert" className="commerce-error">
+  }
+  if (error && !item) {
+    return (
+      <main className="shell inner-page motion-detail">
+        <p role="alert" className="motion-error">
           {error}
         </p>
-      )}
-      {p && (
-        <>
-          <img
-            src={packageThumbnailUrl(p.packageId)}
-            className="commerce-cover"
-            alt=""
-            onError={(event) => {
-              event.currentTarget.style.display = "none";
-            }}
+        <Link to="/library">라이브러리로 돌아가기</Link>
+      </main>
+    );
+  }
+
+  return (
+    <main className="shell inner-page motion-detail">
+      <nav className="motion-breadcrumb">
+        <Link to="/library">라이브러리</Link>
+        <span> / 영상 상세</span>
+      </nav>
+      <div className="motion-layout">
+        <section className="motion-main">
+          <ContentVideoPlayer
+            src={streamUrl}
+            videoKey={current?.referenceId}
+            title={current?.title || item.title}
+            lockedMessage={
+              item.publicationStatus === "PUBLISHED"
+                ? "패키지 구매 후 전체 영상을 시청할 수 있습니다."
+                : "준비 중인 콘텐츠입니다."
+            }
           />
-          <h1>{p.title}</h1>
-          <p>{p.description}</p>
-          <div className="commerce-panel">
-            <strong className="commerce-price">
-              {p.priceKrw.toLocaleString("ko-KR")}원
-            </strong>
-            <p className="commerce-muted">
-              포함 영상 {p.videos.length}개 · 영상 시청 + 각 영상 AI 자세 비교
-              모두 포함
-            </p>
-            {!member && (
-              <Link className="button dark" to="/login">
-                로그인 후 구매
-              </Link>
-            )}
-            {member && !owned && p.publicationStatus === "PUBLISHED" && (
+          <h1>{item.title}</h1>
+          <div className="motion-meta">
+            <span>패키지 콘텐츠 · 영상 {item.videos.length}개</span>
+          </div>
+          <div className="motion-actions">
+            <span>포함 영상 {item.videos.length}개</span>
+            <span>·</span>
+            <span>
+              {current ? `${selected + 1}강 ${current.title}` : "영상 준비 중"}
+            </span>
+          </div>
+          <section className="motion-section">
+            <h2>
+              포함 영상 <small>{item.videos.length}</small>
+            </h2>
+            <div className="motion-lesson-list" aria-label="패키지 영상 목록">
+              {item.videos.map((video, index) => (
+                <button
+                  key={video.referenceId}
+                  type="button"
+                  disabled={!canWatch || video.processingStatus !== "READY"}
+                  className={index === selected ? "motion-lesson-active" : ""}
+                  aria-pressed={index === selected}
+                  onClick={() => setSelected(index)}
+                >
+                  <span>{String(index + 1).padStart(2, "0")}</span>
+                  <strong>{video.title}</strong>
+                  <small>
+                    {video.processingStatus === "READY"
+                      ? "시청 가능"
+                      : "준비 중"}
+                  </small>
+                </button>
+              ))}
+            </div>
+            <div className="motion-lesson-navigation">
               <button
                 type="button"
-                className="button dark"
+                disabled={!canWatch || selected === 0}
+                onClick={() => setSelected((value) => value - 1)}
+              >
+                이전 영상
+              </button>
+              <button
+                type="button"
+                disabled={
+                  !canWatch ||
+                  selected >= item.videos.length - 1 ||
+                  item.videos[selected + 1]?.processingStatus !== "READY"
+                }
+                onClick={() => setSelected((value) => value + 1)}
+              >
+                다음 영상
+              </button>
+            </div>
+          </section>
+          {item.description && (
+            <section className="motion-section">
+              <h2>영상 소개</h2>
+              <p>{item.description}</p>
+            </section>
+          )}
+          {error && (
+            <p role="alert" className="motion-error">
+              {error}
+            </p>
+          )}
+          {notice && (
+            <p role="status" className="commerce-success">
+              {notice}
+            </p>
+          )}
+        </section>
+        <aside className="motion-side">
+          <section className="motion-side-card">
+            <p className="motion-hint">전문가 정보가 연동될 영역입니다.</p>
+          </section>
+          <section className="motion-side-card">
+            <div className="motion-purchase">
+              <strong>
+                {item.priceKrw === 0
+                  ? "무료"
+                  : item.priceKrw.toLocaleString("ko-KR") + "원"}
+              </strong>
+              <span>{canWatch ? "바로 이용 가능" : "유료 콘텐츠"}</span>
+            </div>
+            <p>
+              전문가 영상 시청과 해당 영상을 기준으로 한 AI 비교 분석
+              이용권입니다.
+            </p>
+            <button
+              className="motion-cta"
+              type="button"
+              disabled={
+                !canWatch || !current || current.processingStatus !== "READY"
+              }
+              onClick={() =>
+                navigate(
+                  "/compare?referenceId=" +
+                    encodeURIComponent(current.referenceId),
+                )
+              }
+            >
+              이 영상과 내 동작 비교하기 ↗
+            </button>
+            {!canWatch && item.publicationStatus === "PUBLISHED" && (
+              <button
+                className="motion-cta"
+                type="button"
                 disabled={busy}
                 onClick={buy}
               >
-                {busy ? "처리 중..." : "테스트 구매 (실제 결제 없음)"}
+                {busy
+                  ? "처리 중..."
+                  : member
+                    ? "테스트 구매 (결제 연동 전)"
+                    : "로그인 후 구매"}
               </button>
             )}
-            {owned && (
-              <p className="commerce-success">
-                구매한 패키지입니다. 강의를 선택해 학습하세요.
+            {!free && (
+              <p className="motion-hint">
+                실제 결제·이용 권한 검증 연결 전에는 유료 콘텐츠를 열지
+                않습니다.
               </p>
             )}
-            {notice && (
-              <p role="status" className="commerce-success">
-                {notice}
-              </p>
-            )}
-          </div>
-          <h2>강의 목록</h2>
-          <div className="commerce-list">
-            {p.videos.map((video, index) => (
-              <div className="commerce-list-item" key={video.referenceId}>
-                <strong>{index + 1}강</strong>
-                <div className="commerce-grow">
-                  <strong>{video.title}</strong>
-                  <small>{video.filmingDirection || "촬영 정보 없음"}</small>
-                </div>
-                {owned && (
-                  <Link to={"/videos/" + video.referenceId}>
-                    영상 시청 · 자세 비교
-                  </Link>
-                )}
-                {!owned && <span className="commerce-muted">구매 후 이용</span>}
+          </section>
+          <section className="motion-side-card">
+            <h2>운동 정보</h2>
+            <dl>
+              <div>
+                <dt>콘텐츠 유형</dt>
+                <dd>패키지</dd>
               </div>
-            ))}
-          </div>
-        </>
-      )}
+              <div>
+                <dt>포함 영상</dt>
+                <dd>{item.videos.length}개</dd>
+              </div>
+              {current?.filmingDirection && (
+                <div>
+                  <dt>촬영 방향</dt>
+                  <dd>
+                    {directionNames[current.filmingDirection] ||
+                      current.filmingDirection}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </section>
+        </aside>
+      </div>
     </main>
   );
 }
