@@ -21,7 +21,7 @@ const routes = [
     "/report?analysisId=00000000-0000-4000-8000-000000000011",
     "운동 분석 리포트",
   ],
-  ["/precision", "자세 분석 시연"],
+  ["/precision", "마이페이지"],
   ["/report", "동작 비교 리포트"],
   ["/experts", "전문가 찾기"],
   ["/login", "로그인"],
@@ -43,6 +43,12 @@ const routes = [
   ],
   ["/my-learning", "회원 정보를 확인하고 있습니다."],
   ["/history", "내 운동 기록"],
+  ["/mypage", "<h1>마이페이지</h1>"],
+  [
+    "/checkout/00000000-0000-4000-8000-000000000003",
+    "구매 정보를 확인하고 있습니다",
+  ],
+  ["/purchases", "<h1>구매 내역</h1>"],
   ["/admin", "관리자 화면"],
   ["/not-a-real-page", "페이지를 찾을 수 없어요"],
 ];
@@ -96,6 +102,13 @@ try {
           html.includes("공통 동작 비교 / 정밀 분석"))
       )
         throw new Error("시연 화면의 기준 영상·썸네일·촬영 UI 조건 불충족");
+      if (
+        path === "/mypage" &&
+        !["/studio", "/history", "/library", "/purchases"].every(
+          (destination) => html.includes('href="' + destination + '"'),
+        )
+      )
+        throw new Error("마이페이지 카드 링크 누락");
       console.log("PASS", path);
     } catch (error) {
       failed += 1;

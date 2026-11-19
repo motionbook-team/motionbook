@@ -107,6 +107,7 @@ export default function SiteHeader() {
                 <button onClick={() => path("/my-learning")}>내 학습실</button>
               )}
               <button onClick={() => page("history")}>내 기록</button>
+              <button onClick={() => path("/mypage")}>마이페이지</button>
             </>
           )}
         </nav>
