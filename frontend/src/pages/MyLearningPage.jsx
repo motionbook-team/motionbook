@@ -42,8 +42,7 @@ export default function MyLearningPage() {
                   : "개별 운동 영상"}
               </h3>
               <div className="commerce-muted">
-                {p.status === "DEMO_GRANTED" ? "테스트 구매" : "구매 완료"} ·
-                영상 {p.referenceIds.length}개
+                구매 완료 · 영상 {p.referenceIds.length}개
               </div>
               <div className="commerce-price">
                 {p.amountKrw.toLocaleString("ko-KR")}원
@@ -52,7 +51,7 @@ export default function MyLearningPage() {
                 to={
                   p.productType === "PACKAGE"
                     ? "/packages/" + p.productId
-                    : "/videos/" + p.productId
+                    : "/videos/" + (p.referenceIds[0] || p.productId)
                 }
               >
                 {p.productType === "PACKAGE"

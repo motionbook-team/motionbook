@@ -54,6 +54,35 @@ class PurchaseService {
             .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "구매 상태가 변경되었습니다. 다시 시도해 주세요.")), false);
     }
 
+    @Transactional
+    public PurchaseResult buyPackage(UUID memberId, UUID packageId) {
+        if (packageId == null)
+            throw new ApiException(HttpStatus.BAD_REQUEST,"A package ID is required.");
+        boolean active=purchases.lockProduct(packageId)
+            .orElseThrow(()->new ApiException(HttpStatus.NOT_FOUND,"Package product not found."));
+        var existing=purchases.active(memberId,packageId);
+        if (existing.isPresent()) return new PurchaseResult(existing.get(),false);
+        if (!active)
+            throw new ApiException(HttpStatus.CONFLICT,"Package is not available for purchase.");
+        var packageOffer=purchases.publishedPackage(packageId)
+            .orElseThrow(()->new ApiException(HttpStatus.CONFLICT,"Package is not currently on sale."));
+        var references=purchases.referenceIds(packageId);
+        if (references.isEmpty())
+            throw new ApiException(HttpStatus.CONFLICT,"Package has no videos.");
+        for (UUID reference:references) {
+            var video=videos.require(reference);
+            if (video.hidden() || !"READY".equals(video.processingStatus())
+                    || !"PUBLISHED".equals(video.publicationStatus())) {
+                throw new ApiException(HttpStatus.CONFLICT,"Package contains unavailable videos.");
+            }
+        }
+        UUID purchaseId=UUID.randomUUID();
+        if (purchases.insert(purchaseId,memberId,packageId,packageOffer.priceKrw()))
+            return new PurchaseResult(requireOwned(memberId,purchaseId),true);
+        return new PurchaseResult(purchases.active(memberId,packageId)
+            .orElseThrow(()->new ApiException(HttpStatus.CONFLICT,"Purchase state changed.")),false);
+    }
+
     public ProductLookupResponse lookupByReference(UUID referenceId) {
         var video = videos.require(referenceId);
         if (!isPurchasable(video)) {
@@ -70,7 +99,8 @@ class PurchaseService {
     }
 
     static boolean isPurchasable(VideoCatalog.ReferenceVideo video) {
-        return !video.hidden() && "READY".equals(video.processingStatus()) && video.priceKrw() > 0;
+        return !video.hidden() && "READY".equals(video.processingStatus())
+            && "PUBLISHED".equals(video.publicationStatus()) && video.priceKrw() > 0;
     }
 
     public List<PurchaseResponse> history(UUID memberId) {

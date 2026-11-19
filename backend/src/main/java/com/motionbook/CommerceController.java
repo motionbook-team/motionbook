@@ -104,19 +104,12 @@ public class CommerceController {
     public CommerceService.VideoAccess access(@PathVariable UUID id,HttpServletRequest request) {
         return commerce.access(id,request);
     }
-    @PostMapping("/purchases/demo")
-    @ResponseStatus(HttpStatus.CREATED)
-    public CommerceService.PurchaseView demoBuy(
-        @RequestBody CommerceService.DemoPurchaseRequest body,HttpServletRequest request) {
-        requireMutationHeader(request);
-        return commerce.demoBuy(body,request);
-    }
     @GetMapping("/experts/me/sales")
     public List<CommerceService.SaleView> sales(HttpServletRequest request) {
         return commerce.mySales(request);
     }
-    @GetMapping("/purchases/me")
-    public List<CommerceService.PurchaseView> purchases(HttpServletRequest request) {
-        return commerce.myPurchases(request);
+    @GetMapping("/purchases/me/learning")
+    public List<CommerceService.PurchaseView> learning(HttpServletRequest request) {
+        return commerce.myLearning(request);
     }
 }

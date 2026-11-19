@@ -341,7 +341,7 @@ export default function ReferenceDetailPage() {
                       navigate("/login");
                       return;
                     }
-                    await commerceApi.demoPurchase("VIDEO", id);
+                    await commerceApi.purchaseVideo(id);
                     setAccess(await commerceApi.accessVideo(id));
                     setPurchaseNotice(
                       "테스트 구매 완료: 시청 및 자세 비교 이용 가능",

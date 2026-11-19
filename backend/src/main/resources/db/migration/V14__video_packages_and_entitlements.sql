@@ -1,4 +1,5 @@
--- Additive commerce schema. Existing video IDs, analysis results, and uploads remain intact.
+-- Package publication and membership extend the canonical main V13 products/purchases schema.
+-- Package ID is also product ID; purchases and entitlements remain owned by main.
 ALTER TABLE reference_videos ADD COLUMN publication_status VARCHAR(16) NOT NULL DEFAULT 'PUBLISHED'
   CHECK (publication_status IN ('DRAFT','PUBLISHED','ARCHIVED'));
 ALTER TABLE reference_videos ADD COLUMN access_mode VARCHAR(16) NOT NULL DEFAULT 'FREE'
@@ -7,7 +8,7 @@ ALTER TABLE reference_videos ADD COLUMN updated_at TIMESTAMPTZ NOT NULL DEFAULT 
 UPDATE reference_videos SET access_mode = 'INDIVIDUAL' WHERE price_krw > 0;
 
 CREATE TABLE video_packages (
-  package_id UUID PRIMARY KEY,
+  package_id UUID PRIMARY KEY REFERENCES products(product_id),
   expert_id UUID NOT NULL REFERENCES members(member_id),
   title VARCHAR(120) NOT NULL CHECK (length(trim(title)) > 0),
   description VARCHAR(2000) NOT NULL DEFAULT '',
@@ -27,24 +28,3 @@ CREATE TABLE video_package_items (
   UNIQUE(package_id, sort_order)
 );
 CREATE INDEX idx_package_items_video ON video_package_items(reference_id);
-
-CREATE TABLE purchases (
-  purchase_id UUID PRIMARY KEY,
-  buyer_id UUID NOT NULL REFERENCES members(member_id),
-  product_type VARCHAR(12) NOT NULL CHECK (product_type IN ('VIDEO','PACKAGE')),
-  product_id UUID NOT NULL,
-  amount_krw INTEGER NOT NULL CHECK (amount_krw >= 0),
-  status VARCHAR(20) NOT NULL
-    CHECK (status IN ('DEMO_GRANTED','PAID','REFUNDED')),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  UNIQUE(buyer_id,product_type,product_id)
-);
-CREATE INDEX idx_purchases_buyer ON purchases(buyer_id,created_at DESC);
-CREATE TABLE purchase_video_grants (
-  purchase_id UUID NOT NULL REFERENCES purchases(purchase_id) ON DELETE RESTRICT,
-  reference_id UUID NOT NULL REFERENCES reference_videos(reference_id) ON DELETE RESTRICT,
-  granted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  revoked_at TIMESTAMPTZ,
-  PRIMARY KEY(purchase_id,reference_id)
-);
-CREATE INDEX idx_purchase_grants_reference ON purchase_video_grants(reference_id);

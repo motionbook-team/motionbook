@@ -3,7 +3,6 @@ package com.motionbook;
 import com.motionbook.auth.CurrentMember;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.*;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -20,7 +19,6 @@ public class CommerceService {
     public record VideoAccess(boolean accessible, boolean free, boolean individuallyPurchasable,
                               List<UUID> packageIds) {}
     public record CatalogAccess(UUID referenceId, String accessMode, boolean accessible) {}
-    public record DemoPurchaseRequest(String productType, UUID productId) {}
     public record PurchaseView(UUID purchaseId, String productType, UUID productId,
                                int amountKrw, String status, List<UUID> referenceIds) {}
     public record SaleView(UUID purchaseId, String productType, UUID productId,
@@ -28,13 +26,9 @@ public class CommerceService {
 
     private final JdbcTemplate db;
     private final CurrentMember current;
-    private final boolean demoEnabled;
-
-    public CommerceService(JdbcTemplate db, CurrentMember current,
-        @Value("${motionbook.purchases.demo-enabled:false}") boolean demoEnabled) {
+    public CommerceService(JdbcTemplate db, CurrentMember current) {
         this.db = db;
         this.current = current;
-        this.demoEnabled = demoEnabled;
     }
 
     private static ApiException error(HttpStatus status, String message) {
@@ -120,8 +114,11 @@ public class CommerceService {
     }
 
     public boolean hasPurchaseGrants(UUID id) {
-        Integer count = db.queryForObject(
-            "SELECT count(*) FROM purchase_video_grants WHERE reference_id=?", Integer.class, id);
+        Integer count = db.queryForObject("""
+            SELECT count(*) FROM purchases p
+            JOIN product_videos pv ON pv.product_id=p.product_id
+            WHERE pv.reference_id=? AND p.status='COMPLETED'
+            """, Integer.class, id);
         return count != null && count > 0;
     }
 
@@ -203,7 +200,7 @@ public class CommerceService {
             throw error(HttpStatus.BAD_REQUEST,"가격은 0원 이상이어야 합니다.");
         if (body.referenceIds() == null || body.referenceIds().isEmpty() || body.referenceIds().size() > 50
             || new HashSet<>(body.referenceIds()).size()!=body.referenceIds().size()
-            || body.referenceIds().contains(null))
+            || body.referenceIds().stream().anyMatch(Objects::isNull))
             throw error(HttpStatus.BAD_REQUEST,"중복 없이 1~50개 영상을 선택해야 합니다.");
         for (UUID id: body.referenceIds()) {
             Integer count=db.queryForObject("""
@@ -220,6 +217,7 @@ public class CommerceService {
         UUID owner=expert(request);
         validateRequest(body,owner,isAdmin(request));
         UUID id=UUID.randomUUID();
+        db.update("INSERT INTO products(product_id,sale_active) VALUES(?,false)",id);
         db.update("""
             INSERT INTO video_packages(package_id,expert_id,title,description,price_krw)
             VALUES(?,?,?,?,?)
@@ -231,7 +229,7 @@ public class CommerceService {
     @Transactional
     public PackageView update(UUID id,PackageRequest body,HttpServletRequest request) {
         requirePackageOwner(id,request);
-        if (hasAnyPurchase("PACKAGE",id))
+        if (hasActivePurchase(id))
             throw error(HttpStatus.CONFLICT,"판매된 패키지의 구성은 변경할 수 없습니다. 새 패키지를 만들어 주세요.");
         validateRequest(body,expert(request),isAdmin(request));
         List<UUID> previousVideoIds = db.query("""
@@ -246,16 +244,30 @@ public class CommerceService {
             """,body.title().trim(),body.description()==null?"":body.description().trim(),
             body.priceKrw(),sameVideoIds,id);
         if (!sameVideoIds) {
+            db.update("UPDATE products SET sale_active=false WHERE product_id=?",id);
+            db.update("DELETE FROM product_videos WHERE product_id=?",id);
             db.update("DELETE FROM video_package_items WHERE package_id=?",id);
             saveItems(id,body.referenceIds());
         }
+        syncPackageSale(id);
         return loadPackage(id);
     }
 
     private void saveItems(UUID id,List<UUID> videos) {
-        for (int i=0;i<videos.size();i++)
+        for (int i=0;i<videos.size();i++) {
             db.update("INSERT INTO video_package_items(package_id,reference_id,sort_order) VALUES(?,?,?)",
                 id,videos.get(i),i);
+            db.update("INSERT INTO product_videos(product_id,reference_id) VALUES(?,?)",id,videos.get(i));
+        }
+    }
+
+    private void syncPackageSale(UUID id) {
+        db.update("""
+            UPDATE products SET sale_active=EXISTS(
+                SELECT 1 FROM video_packages
+                WHERE package_id=? AND publication_status='PUBLISHED' AND price_krw>0
+            ) WHERE product_id=?
+            """,id,id);
     }
 
     @Transactional
@@ -264,6 +276,7 @@ public class CommerceService {
         if (priceKrw < 0) throw error(HttpStatus.BAD_REQUEST, "가격은 0원 이상이어야 합니다.");
         db.update("UPDATE video_packages SET price_krw=?,updated_at=now() WHERE package_id=?",
             priceKrw, id);
+        syncPackageSale(id);
         return loadPackage(id);
     }
 
@@ -309,6 +322,7 @@ public class CommerceService {
                 """,mode,video.referenceId());
         }
         db.update("UPDATE video_packages SET publication_status='PUBLISHED',updated_at=now() WHERE package_id=?",id);
+        syncPackageSale(id);
         return loadPackage(id);
     }
 
@@ -316,33 +330,35 @@ public class CommerceService {
     public PackageView archive(UUID id,HttpServletRequest request) {
         requirePackageOwner(id,request);
         db.update("UPDATE video_packages SET publication_status='ARCHIVED',updated_at=now() WHERE package_id=?",id);
+        syncPackageSale(id);
         return loadPackage(id);
     }
 
     @Transactional
     public void deletePackage(UUID id,HttpServletRequest request) {
         requirePackageOwner(id,request);
-        Integer purchaseCount=db.queryForObject(
-            "SELECT count(*) FROM purchases WHERE product_type='PACKAGE' AND product_id=?",
+        Integer count=db.queryForObject("SELECT count(*) FROM purchases WHERE product_id=?",
             Integer.class,id);
-        if (purchaseCount != null && purchaseCount > 0)
-            throw error(HttpStatus.CONFLICT,"구매 이력이 있는 패키지는 삭제할 수 없습니다.");
+        if (count != null && count > 0)
+            throw error(HttpStatus.CONFLICT,"Package has purchase history and cannot be deleted.");
+        db.update("DELETE FROM product_videos WHERE product_id=?",id);
         db.update("DELETE FROM video_packages WHERE package_id=?",id);
+        db.update("DELETE FROM products WHERE product_id=?",id);
     }
 
-    private boolean hasAnyPurchase(String type,UUID id) {
+    private boolean hasActivePurchase(UUID id) {
         Integer count=db.queryForObject("""
-            SELECT count(*) FROM purchases WHERE product_type=? AND product_id=?
-             AND status IN ('PAID','DEMO_GRANTED')
-            """,Integer.class,type,id);
-        return count!=null && count>0;
+            SELECT count(*) FROM purchases WHERE product_id=? AND status='COMPLETED'
+            """,Integer.class,id);
+        return count != null && count > 0;
     }
+
     private boolean hasPackagePurchase(UUID member, UUID id) {
         Integer count=db.queryForObject("""
-            SELECT count(*) FROM purchases WHERE buyer_id=? AND product_type='PACKAGE'
-              AND product_id=? AND status IN ('PAID','DEMO_GRANTED')
+            SELECT count(*) FROM purchases
+            WHERE member_id=? AND product_id=? AND status='COMPLETED'
             """,Integer.class,member,id);
-        return count!=null && count>0;
+        return count != null && count > 0;
     }
 
     public List<CatalogAccess> catalogAccess(HttpServletRequest request) {
@@ -403,11 +419,11 @@ public class CommerceService {
             throw error(HttpStatus.NOT_FOUND, "재생할 수 없는 영상입니다.");
         UUID viewer = optionalMember(request);
         if (isAdmin(request) || (viewer != null && viewer.equals(row.get("expert_id")))) return;
+        if (viewer != null && hasPackagePurchase(viewer,packageId)) return;
         if (!"PUBLISHED".equals(row.get("publication_status")))
-            throw error(HttpStatus.NOT_FOUND, "판매 중인 패키지가 아닙니다.");
+            throw error(HttpStatus.NOT_FOUND,"Package is not public.");
         if (((Number) row.get("price_krw")).intValue() == 0) return;
-        if (viewer == null || !hasGrant(videoId, viewer))
-            throw error(HttpStatus.FORBIDDEN, "패키지 구매 후 영상을 시청할 수 있습니다.");
+        throw error(HttpStatus.FORBIDDEN,"Package purchase is required.");
     }
 
     public void requireVideoAccess(UUID id,HttpServletRequest request) {
@@ -416,90 +432,61 @@ public class CommerceService {
     }
 
     private boolean hasGrant(UUID referenceId, UUID member) {
-        Integer count=db.queryForObject("""
-            SELECT count(*) FROM purchase_video_grants g
-            JOIN purchases p ON p.purchase_id=g.purchase_id
-            WHERE g.reference_id=? AND p.buyer_id=?
-              AND g.revoked_at IS NULL AND p.status IN ('PAID','DEMO_GRANTED')
-            """,Integer.class,referenceId,member);
-        return count!=null && count>0;
-    }
-
-    @Transactional
-    public PurchaseView demoBuy(DemoPurchaseRequest body,HttpServletRequest request) {
-        if(!demoEnabled) throw error(HttpStatus.FORBIDDEN,"테스트 구매는 개발 환경에서만 허용합니다.");
-        if(!"1".equals(request.getHeader("X-MotionBook-Auth")))
-            throw error(HttpStatus.FORBIDDEN,"유효하지 않은 요청입니다.");
-        UUID buyer=current.require(request).memberId();
-        if(body==null || body.productId()==null ||
-           !List.of("VIDEO","PACKAGE").contains(body.productType()))
-            throw error(HttpStatus.BAD_REQUEST,"구매 상품을 확인해 주세요.");
-        int amount;
-        List<UUID> videos;
-        if("VIDEO".equals(body.productType())) {
-            VideoAccess info=access(body.productId(),request);
-            if(!info.individuallyPurchasable())
-                throw error(HttpStatus.CONFLICT,"개별 구매 가능한 영상이 아닙니다.");
-            amount=db.queryForObject("SELECT price_krw FROM reference_videos WHERE reference_id=?",
-                Integer.class,body.productId());
-            videos=List.of(body.productId());
-        } else {
-            PackageView p=loadPackage(body.productId());
-            if(!"PUBLISHED".equals(p.publicationStatus()))
-                throw error(HttpStatus.CONFLICT,"현재 판매 중인 패키지가 아닙니다.");
-            amount=p.priceKrw();
-            videos=p.videos().stream().map(VideoItem::referenceId).toList();
-        }
-        UUID purchaseId=UUID.randomUUID();
-        db.update("""
-            INSERT INTO purchases(purchase_id,buyer_id,product_type,product_id,amount_krw,status)
-            VALUES(?,?,?,?,?,'DEMO_GRANTED')
-            ON CONFLICT(buyer_id,product_type,product_id) DO NOTHING
-            """,purchaseId,buyer,body.productType(),body.productId(),amount);
-        UUID actual=db.queryForObject("""
-            SELECT purchase_id FROM purchases WHERE buyer_id=? AND product_type=? AND product_id=?
-            """,UUID.class,buyer,body.productType(),body.productId());
-        for(UUID ref:videos) {
-            db.update("""
-                INSERT INTO purchase_video_grants(purchase_id,reference_id)
-                VALUES(?,?) ON CONFLICT(purchase_id,reference_id) DO NOTHING
-                """,actual,ref);
-        }
-        return loadPurchase(actual);
-    }
-
-    private PurchaseView loadPurchase(UUID id) {
-        Map<String,Object> p=db.queryForMap("SELECT * FROM purchases WHERE purchase_id=?",id);
-        List<UUID> vids=db.query("SELECT reference_id FROM purchase_video_grants WHERE purchase_id=?",
-            (rs,n)->rs.getObject(1,UUID.class),id);
-        return new PurchaseView((UUID)p.get("purchase_id"),(String)p.get("product_type"),
-            (UUID)p.get("product_id"),((Number)p.get("amount_krw")).intValue(),
-            (String)p.get("status"),vids);
+        return Boolean.TRUE.equals(db.queryForObject("""
+            SELECT EXISTS(
+                SELECT 1 FROM purchases p
+                JOIN product_videos pv ON pv.product_id=p.product_id
+                WHERE pv.reference_id=? AND p.member_id=? AND p.status='COMPLETED'
+            )
+            """,Boolean.class,referenceId,member));
     }
 
     public List<SaleView> mySales(HttpServletRequest request) {
-        UUID seller = expert(request);
-        String filter = isAdmin(request) ? "" :
-            "WHERE (p.product_type='PACKAGE' AND pk.expert_id=?) " +
-            "OR (p.product_type='VIDEO' AND v.expert_id=?) ";
-        String sql = """
-            SELECT p.purchase_id,p.product_type,p.product_id,p.amount_krw,p.status,
-                   p.created_at, COALESCE(pk.title,v.title) AS product_title
+        UUID seller=expert(request);
+        String accessFilter=isAdmin(request) ? "" : """
+            WHERE pk.expert_id=? OR EXISTS(
+              SELECT 1 FROM product_videos member_pv
+              JOIN reference_videos owned ON member_pv.reference_id=owned.reference_id
+              WHERE member_pv.product_id=p.product_id AND owned.expert_id=?
+            )
+            """;
+        String sql="""
+            SELECT p.purchase_id,p.product_id,p.amount_krw,p.status,p.purchased_at,
+                CASE WHEN pk.package_id IS NOT NULL THEN 'PACKAGE' ELSE 'VIDEO' END AS product_type,
+                COALESCE(pk.title,(
+                    SELECT video.title FROM product_videos pv
+                    JOIN reference_videos video ON video.reference_id=pv.reference_id
+                    WHERE pv.product_id=p.product_id LIMIT 1
+                )) AS product_title
             FROM purchases p
-            LEFT JOIN video_packages pk ON p.product_type='PACKAGE' AND p.product_id=pk.package_id
-            LEFT JOIN reference_videos v ON p.product_type='VIDEO' AND p.product_id=v.reference_id
-            """ + filter + "ORDER BY p.created_at DESC";
-        var mapper = (org.springframework.jdbc.core.RowMapper<SaleView>)(rs,n)->new SaleView(
-                rs.getObject("purchase_id",UUID.class),rs.getString("product_type"),
-                rs.getObject("product_id",UUID.class),rs.getString("product_title"),
-                rs.getInt("amount_krw"),rs.getString("status"),
-                rs.getObject("created_at",java.time.OffsetDateTime.class));
+            LEFT JOIN video_packages pk ON pk.package_id=p.product_id
+            """+accessFilter+" ORDER BY p.purchased_at DESC";
+        var mapper=(org.springframework.jdbc.core.RowMapper<SaleView>)(rs,n)->new SaleView(
+            rs.getObject("purchase_id",UUID.class),rs.getString("product_type"),
+            rs.getObject("product_id",UUID.class),rs.getString("product_title"),
+            rs.getInt("amount_krw"),rs.getString("status"),
+            rs.getObject("purchased_at",java.time.OffsetDateTime.class));
         return isAdmin(request) ? db.query(sql,mapper) : db.query(sql,mapper,seller,seller);
     }
 
-    public List<PurchaseView> myPurchases(HttpServletRequest request) {
+    public List<PurchaseView> myLearning(HttpServletRequest request) {
         UUID buyer=current.require(request).memberId();
-        return db.query("SELECT purchase_id FROM purchases WHERE buyer_id=? ORDER BY created_at DESC",
-            (rs,n)->rs.getObject(1,UUID.class),buyer).stream().map(this::loadPurchase).toList();
+        return db.query("""
+            SELECT p.purchase_id,p.product_id,p.amount_krw,p.status
+            FROM purchases p WHERE p.member_id=?
+            ORDER BY p.purchased_at DESC
+            """,(rs,n)->{
+                UUID productId=rs.getObject("product_id",UUID.class);
+                boolean isPackage=Boolean.TRUE.equals(db.queryForObject(
+                    "SELECT EXISTS(SELECT 1 FROM video_packages WHERE package_id=?)",
+                    Boolean.class,productId));
+                List<UUID> references=db.query(
+                    "SELECT reference_id FROM product_videos WHERE product_id=?",
+                    (row,idx)->row.getObject(1,UUID.class),productId);
+                return new PurchaseView(rs.getObject("purchase_id",UUID.class),
+                    isPackage ? "PACKAGE" : "VIDEO",productId,rs.getInt("amount_krw"),
+                    rs.getString("status"),references);
+            },buyer);
     }
+
 }

@@ -16,8 +16,8 @@ export default function SalesPanel() {
       .then((data) => {
         if (alive) setSales(data);
       })
-      .catch((e) => {
-        if (alive) setError(e.message);
+      .catch((failure) => {
+        if (alive) setError(failure.message);
       })
       .finally(() => {
         if (alive) setLoading(false);
@@ -27,23 +27,26 @@ export default function SalesPanel() {
     };
   }, []);
 
-  const settled = sales.filter((sale) => sale.status === "PAID");
-  const revenue = settled.reduce((sum, sale) => sum + sale.amountKrw, 0);
-  const demos = sales.filter((sale) => sale.status === "DEMO_GRANTED");
+  const completed = sales.filter((sale) => sale.status === "COMPLETED");
+  const totalRecordedAmount = completed.reduce(
+    (sum, sale) => sum + sale.amountKrw,
+    0,
+  );
+  const refunded = sales.filter((sale) => sale.status === "REFUNDED");
 
   return (
     <section className="commerce-panel">
       <h2>판매 내역</h2>
       <div className="commerce-grid">
         <article className="commerce-product">
-          <strong>실제 결제 완료</strong>
-          <span className="commerce-price">{won(revenue)}</span>
-          <small>{settled.length}건</small>
+          <strong>완료된 구매 기록</strong>
+          <span className="commerce-price">{won(totalRecordedAmount)}</span>
+          <small>{completed.length}건 · 실제 결제 연동 전</small>
         </article>
         <article className="commerce-product">
-          <strong>개발용 테스트 구매</strong>
-          <span className="commerce-price">{demos.length}건</span>
-          <small>실제 매출에 포함되지 않습니다.</small>
+          <strong>환불 처리 기록</strong>
+          <span className="commerce-price">{refunded.length}건</span>
+          <small>개발용 구매·환불 데이터입니다.</small>
         </article>
       </div>
       {loading && <p role="status">판매 내역을 불러오는 중입니다.</p>}
@@ -68,11 +71,7 @@ export default function SalesPanel() {
             <div>
               <strong>{won(sale.amountKrw)}</strong>
               <small>
-                {sale.status === "DEMO_GRANTED"
-                  ? "테스트 구매"
-                  : sale.status === "PAID"
-                    ? "결제 완료"
-                    : "환불"}
+                {sale.status === "COMPLETED" ? "구매 완료" : "환불"}
               </small>
             </div>
           </article>

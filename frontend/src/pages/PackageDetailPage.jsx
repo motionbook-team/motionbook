@@ -74,7 +74,7 @@ export default function PackageDetailPage() {
     setBusy(true);
     setError("");
     try {
-      await commerceApi.demoPurchase("PACKAGE", id);
+      await commerceApi.purchasePackage(id);
       setPurchases(await commerceApi.purchases());
       setNotice(
         "테스트 구매가 완료되었습니다. 포함 영상을 시청할 수 있습니다.",

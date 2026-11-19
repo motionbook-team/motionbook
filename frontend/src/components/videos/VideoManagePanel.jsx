@@ -442,6 +442,18 @@ export default function VideoManagePanel({
     setNotice(null);
     try {
       await commerceApi.setVideoPublication(video.referenceId, published);
+      if (Number(video.priceKrw) > 0) {
+        if (published) {
+          await commerceApi.setProductSale(video.referenceId, true);
+        } else {
+          const product = await commerceApi.productSaleStatus(
+            video.referenceId,
+          );
+          if (product.status === "ACTIVE") {
+            await commerceApi.setProductSale(video.referenceId, false);
+          }
+        }
+      }
       await refresh();
       setNotice({
         type: "success",

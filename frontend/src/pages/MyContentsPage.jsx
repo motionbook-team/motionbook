@@ -139,7 +139,7 @@ export default function MyContentsPage() {
         sale.productType === "PACKAGE" && sale.productId === item.packageId,
     );
     const hasPurchases = purchaseHistory?.some((sale) =>
-      ["PAID", "DEMO_GRANTED"].includes(sale.status),
+      ["COMPLETED"].includes(sale.status),
     );
     const canEdit = purchaseHistory != null && !hasPurchases;
     const canDelete = purchaseHistory != null && purchaseHistory.length === 0;

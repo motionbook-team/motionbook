@@ -48,6 +48,13 @@ export const commerceApi = {
     apiRequest("/experts/me/packages/" + encodeURIComponent(id) + "/archive", {
       method: "POST",
     }),
+  productSaleStatus: (id) =>
+    apiRequest("/experts/me/products/by-reference/" + encodeURIComponent(id)),
+  setProductSale: (id, saleActive) =>
+    apiRequest("/experts/me/products/by-reference/" + encodeURIComponent(id), {
+      method: "PUT",
+      body: { saleActive },
+    }),
   setVideoPublication: (id, published) =>
     apiRequest(
       "/experts/me/references/" + encodeURIComponent(id) + "/publication",
@@ -64,10 +71,18 @@ export const commerceApi = {
   accessVideo: (id) =>
     apiRequest("/references/" + encodeURIComponent(id) + "/access"),
   catalogAccess: () => apiRequest("/references/catalog-access"),
-  demoPurchase: (productType, productId) =>
-    apiRequest("/purchases/demo", {
+  purchaseVideo: async (referenceId) => {
+    const product = await apiRequest(
+      "/products/by-reference/" + encodeURIComponent(referenceId),
+    );
+    return apiRequest("/purchases", {
       method: "POST",
-      body: { productType, productId },
+      body: { productId: product.productId },
+    });
+  },
+  purchasePackage: (packageId) =>
+    apiRequest("/packages/" + encodeURIComponent(packageId) + "/purchase", {
+      method: "POST",
     }),
-  purchases: () => apiRequest("/purchases/me"),
+  purchases: () => apiRequest("/purchases/me/learning"),
 };
