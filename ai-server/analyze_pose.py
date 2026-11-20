@@ -40,7 +40,7 @@ def analyze(video: Path, output: Path, model_name: str | None = None, sample_fps
 
     if not 1 <= sample_fps <= 30:
         raise ValueError("INVALID_SAMPLE_FPS")
-    interval = max(1, round(fps / sample_fps))  # existing services still default to ~5 fps.
+    last_sample_bucket = -1
     samples = []
     seen = 0
     frame_index = 0
@@ -49,15 +49,20 @@ def analyze(video: Path, output: Path, model_name: str | None = None, sample_fps
             ok, frame = capture.read()
             if not ok:
                 break
-            if frame_index % interval:
+            sample_bucket = round(frame_index * sample_fps / fps)
+            if sample_bucket == last_sample_bucket:
                 frame_index += 1
                 continue
+            last_sample_bucket = sample_bucket
             result = model.predict(frame, conf=0.25, verbose=False, imgsz=640)[0]
-            if result.keypoints is not None and len(result.keypoints) == 1:
+            if result.keypoints is not None and len(result.keypoints) >= 1:
                 keypoints = result.keypoints
-                coords = keypoints.xyn[0].cpu().numpy().tolist()
+                boxes = result.boxes.xyxy
+                areas = (boxes[:, 2] - boxes[:, 0]) * (boxes[:, 3] - boxes[:, 1])
+                selected = int(areas.argmax().item())
+                coords = keypoints.xyn[selected].cpu().numpy().tolist()
                 confidence = keypoints.conf
-                scores = (confidence[0].cpu().numpy().tolist()
+                scores = (confidence[selected].cpu().numpy().tolist()
                           if confidence is not None else [1.0] * len(coords))
                 visible = sum(scores[i] >= MIN_CONF for i in CORE)
                 if visible >= 6:
@@ -85,7 +90,7 @@ def analyze(video: Path, output: Path, model_name: str | None = None, sample_fps
         "model": model_name,
         "aspectRatio": round(float(frame_width) / max(1.0, float(frame_height)), 6),
         "videoDurationSeconds": round(frames / fps, 3),
-        "sampleFps": round(fps / interval, 3),
+        "sampleFps": round(len(samples) / (frame_index / fps), 3),
         "sampledFrames": len(samples),
         "validFrames": seen,
         "coverage": round(coverage, 4),
