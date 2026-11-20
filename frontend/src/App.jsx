@@ -22,7 +22,6 @@ import ReportPage from "./pages/ReportPage.jsx";
 import ExpertsPage from "./pages/ExpertsPage.jsx";
 import ExpertDetailPage from "./pages/ExpertDetailPage.jsx";
 import ExpertManagePage from "./pages/ExpertManagePage.jsx";
-import PackagesPage from "./pages/PackagesPage.jsx";
 import PackageDetailPage from "./pages/PackageDetailPage.jsx";
 import MyLearningPage from "./pages/MyLearningPage.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
@@ -122,7 +121,6 @@ export default function App() {
                 </MemberGate>
               }
             />
-            <Route path="/packages" element={<PackagesPage />} />
             <Route path="/packages/:id" element={<PackageDetailPage />} />
             <Route
               path="/my-learning"

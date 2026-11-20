@@ -66,15 +66,15 @@ export default function DevPreviewDock() {
 
   if (!isLocalPreviewHost()) return null;
 
-  const pathRole = pathname.startsWith("/admin")
-    ? "admin"
-    : pathname.startsWith("/expert/")
-      ? "expert"
-      : "user";
-  const selected = role ?? member?.role?.toLowerCase() ?? pathRole;
-  const current = groups[selected] ?? groups.user;
+  const roleLevels = { USER: 0, EXPERT: 1, ADMIN: 2 };
+  const allowed = Object.entries(groups).slice(
+    0, (roleLevels[member?.role] ?? 0) + 1,
+  );
+  const selected = allowed.some(([key]) => key === role) ? role : "user";
+  const current = groups[selected];
 
   function selectGroup(next) {
+    if (!allowed.some(([key]) => key === next)) return;
     SetRole(next);
     navigate(groups[next].entry);
   }
@@ -109,7 +109,7 @@ export default function DevPreviewDock() {
             role="group"
             aria-label="시연 화면 선택"
           >
-            {Object.entries(groups).map(([key, group]) => (
+            {allowed.map(([key, group]) => (
               <button
                 key={key}
                 type="button"

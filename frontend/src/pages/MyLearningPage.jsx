@@ -63,7 +63,7 @@ export default function MyLearningPage() {
       </div>
       {!error && purchases.length === 0 && (
         <p>
-          구매한 영상이 없습니다. <Link to="/packages">패키지 둘러보기</Link>
+          구매한 영상이 없습니다. <Link to="/library">패키지 둘러보기</Link>
         </p>
       )}
     </main>
