@@ -1,0 +1,15 @@
+.root { min-width: 0; }
+.viewport {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #b3c1b5 transparent;
+  /* Reserve space for the tilted card's soft shadow before clipping. */
+  padding: 12px 12px 44px;
+  margin: -12px -12px 0;
+}
+.controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; margin-top: 16px; color: #89938a; font-size: 11px; }
+.controls button { border: 1px solid #d7e0d5; border-radius: 8px; padding: 4px 12px; color: #293c30; background: #fff; font-size: 17px; }
+.controls button:hover, .controls button:focus-visible { background: #edf1e9; outline-color: #587c37; }
+@media (max-width: 520px) { .controls span { font-size: 10px; } }

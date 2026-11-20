@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 import { referenceApi } from "../services/references.js";
 import { commerceApi } from "../services/commerce.js";
+import { mergePublicCatalog } from "../services/publicCatalog.js";
 import ReferenceCards from "../components/videos/ReferenceCards.jsx";
+import CatalogCarousel from "../components/videos/CatalogCarousel.jsx";
+import { chooseLibrarySections } from "./librarySections.js";
+import { matchesLibrarySearch } from "./librarySearch.js";
 import VideoState from "../components/videos/VideoState.jsx";
 
 import styles from "./LibraryPage.module.css";
@@ -17,8 +22,13 @@ const BODY_GROUP_PATTERNS = {
 
 export default function LibraryPage() {
   const [items, setItems] = useState([]);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const fullView = searchParams.get("view");
+  const isFullView = fullView === "packages" || fullView === "videos";
   const [query, setQuery] = useState("");
+  const [searchField, setSearchField] = useState("title");
   const [priceFilter, setPriceFilter] = useState("all");
+  const [contentFilter, setContentFilter] = useState("all");
   const [bodyFilter, setBodyFilter] = useState("all");
   const [minPrice, setMinPrice] = useState(0);
   const [maxPrice, setMaxPrice] = useState(1000000);
@@ -35,20 +45,7 @@ export default function LibraryPage() {
     ])
       .then(([rows, rights, packages]) => {
         if (abort.signal.aborted) return;
-        const byId = new Map(rights.map((right) => [right.referenceId, right]));
-        setItems([
-          ...rows.map((item) => ({
-            ...item,
-            accessMode:
-              byId.get(item.referenceId)?.accessMode ?? item.accessMode,
-            accessible: byId.get(item.referenceId)?.accessible ?? false,
-          })),
-          ...packages.map((item) => ({
-            ...item,
-            accessMode: item.priceKrw === 0 ? "FREE" : "INDIVIDUAL",
-            kind: "PACKAGE",
-          })),
-        ]);
+        setItems(mergePublicCatalog(rows, packages, rights));
         setError(null);
       })
       .catch((err) => {
@@ -62,11 +59,10 @@ export default function LibraryPage() {
   }, [refreshKey]);
 
   const filtered = useMemo(() => {
-    const keyword = query.trim().toLocaleLowerCase("ko-KR");
     return items.filter((item) => {
-      const matchesQuery = item.title
-        .toLocaleLowerCase("ko-KR")
-        .includes(keyword);
+      const matchesType = contentFilter === "all" ||
+        (contentFilter === "package" ? Boolean(item.packageId) : !item.packageId);
+      const matchesQuery = matchesLibrarySearch(item, query, searchField);
       const price = Number(item.priceKrw);
       const isFree = item.accessMode ? item.accessMode === "FREE" : price === 0;
       const packageOnly = item.accessMode === "PACKAGE_ONLY";
@@ -84,9 +80,23 @@ export default function LibraryPage() {
         priceFilter !== "paid" ||
         packageOnly ||
         (price >= minPrice && price <= maxPrice);
-      return matchesQuery && matchesPrice && matchesBody && matchesRange;
+      return matchesType && matchesQuery && matchesPrice && matchesBody && matchesRange;
     });
-  }, [items, query, priceFilter, bodyFilter, minPrice, maxPrice]);
+  }, [items, query, searchField, priceFilter, bodyFilter, contentFilter, minPrice, maxPrice]);
+
+  const { packageItems, videoItems, visiblePackages, visibleVideos } =
+    chooseLibrarySections(filtered, fullView);
+
+  function resetFilters() {
+    setContentFilter("all");
+    setSearchParams({});
+    setBodyFilter("all");
+    setPriceFilter("all");
+    setMinPrice(0);
+    setMaxPrice(1000000);
+    setQuery("");
+    setSearchField("title");
+  }
 
   function retry() {
     setLoading(true);
@@ -104,12 +114,20 @@ export default function LibraryPage() {
       </p>
 
       <div className={styles.toolbar}>
+        <label className={styles.searchField}>
+          <span className={styles.srOnly}>검색 기준</span>
+          <select aria-label="검색 기준" value={searchField}
+            onChange={(event) => setSearchField(event.target.value)}>
+            <option value="title">영상 제목</option>
+            <option value="expert">전문가 이름</option>
+          </select>
+        </label>
         <label className={styles.search}>
           <span className={styles.srOnly}>영상 검색</span>
           <input
             value={query}
             type="search"
-            placeholder="영상 제목 검색"
+            placeholder={searchField === "expert" ? "전문가 이름 검색" : "영상 제목 검색"}
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
@@ -118,6 +136,21 @@ export default function LibraryPage() {
       <div className={styles.catalogLayout}>
         <aside className={styles.filters} aria-label="운동 콘텐츠 필터">
           <h2>필터</h2>
+          <section className={styles.filterGroup}>
+            <h3>콘텐츠 유형</h3>
+            {[
+              ["all", "전체"],
+              ["package", "패키지"],
+              ["video", "단일 영상"],
+            ].map(([value, label]) => (
+              <label key={value} className={styles.filterOption}>
+                <input type="radio" name="library-content-type"
+                  checked={contentFilter === value}
+                  onChange={() => { setContentFilter(value); setSearchParams({}); }} />
+                {label}
+              </label>
+            ))}
+          </section>
           <section className={styles.filterGroup}>
             <h3>운동 부위</h3>
             {[
@@ -215,13 +248,7 @@ export default function LibraryPage() {
           <button
             type="button"
             className={styles.reset}
-            onClick={() => {
-              setBodyFilter("all");
-              setPriceFilter("all");
-              setMinPrice(0);
-              setMaxPrice(1000000);
-              setQuery("");
-            }}
+            onClick={resetFilters}
           >
             필터 초기화
           </button>
@@ -236,20 +263,56 @@ export default function LibraryPage() {
           ) : (
             <>
               <p className={styles.count}>
-                공개 영상 <strong>{filtered.length}</strong>개
+                공개 콘텐츠 <strong>{isFullView ? (fullView === "packages" ? packageItems.length : videoItems.length) : filtered.length}</strong>개
               </p>
-              {filtered.length ? (
-                <ReferenceCards items={filtered} libraryStyle />
+              {(isFullView ? (fullView === "packages" ? packageItems.length : videoItems.length) : filtered.length) > 0 ? (
+                <div className={styles.contentSections}>
+                  {packageItems.length > 0 && fullView !== "videos" && (
+                    <section className={styles.contentSection} aria-labelledby="package-section-title">
+                      <div className={styles.sectionHeading}>
+                        <div><span className={styles.sectionEyebrow}>PACKAGE</span>
+                          <h2 id="package-section-title">운동 패키지</h2>
+                          </div>
+                        <div className={styles.sectionActions}>
+                          <span className={styles.sectionCount}>{packageItems.length}개</span>
+                        </div>
+                      </div>
+                      <div className={styles.sectionSubrow}>
+                        <p>여러 강의를 하나로 묶은 콘텐츠</p>
+                        <Link to={isFullView ? "/library" : "/library?view=packages"} onClick={() => setContentFilter("all")} className={styles.viewAll}>
+                          {isFullView ? "라이브러리로 돌아가기" : "패키지 전체보기"} <span aria-hidden="true">→</span>
+                        </Link>
+                      </div>
+                      {isFullView ? <ReferenceCards items={visiblePackages} libraryStyle /> : <CatalogCarousel items={visiblePackages} label="운동 패키지" />}
+                    </section>
+                  )}
+                  {videoItems.length > 0 && fullView !== "packages" && (
+                    <section className={styles.contentSection} aria-labelledby="video-section-title">
+                      <div className={styles.sectionHeading}>
+                        <div><span className={styles.sectionEyebrow}>SINGLE VIDEO</span>
+                          <h2 id="video-section-title">단일 영상</h2>
+                          </div>
+                        <div className={styles.sectionActions}>
+                          <span className={styles.sectionCount}>{videoItems.length}개</span>
+                        </div>
+                      </div>
+                      <div className={styles.sectionSubrow}>
+                        <p>개별 영상으로 살펴보는 동작 콘텐츠</p>
+                        <Link to={isFullView ? "/library" : "/library?view=videos"} onClick={() => setContentFilter("all")} className={styles.viewAll}>
+                          {isFullView ? "라이브러리로 돌아가기" : "영상 전체보기"} <span aria-hidden="true">→</span>
+                        </Link>
+                      </div>
+                      {isFullView ? <ReferenceCards items={visibleVideos} libraryStyle /> : <CatalogCarousel items={visibleVideos} label="단일 영상" />}
+                    </section>
+                  )}
+                </div>
               ) : (
                 <VideoState
                   type={items.length === 0 ? "empty" : "no-results"}
                   onAction={
                     items.length === 0
                       ? retry
-                      : () => {
-                          setQuery("");
-                          setPriceFilter("all");
-                        }
+                      : resetFilters
                   }
                 />
               )}
