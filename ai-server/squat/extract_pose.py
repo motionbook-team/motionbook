@@ -186,6 +186,8 @@ def analyze(video, model_path, output, threshold, target_point=None, *, facing_o
                     "status": status,
                     "joints": joints,
                     "tracking_status": tracking_status,
+                    **({"tracking_continuity": tracker.continuity}
+                       if tracker.continuity is not None else {}),
                     "person_count": len(boxes),
                     "target_box": (
                         [target_box.x1, target_box.y1, target_box.x2, target_box.y2]

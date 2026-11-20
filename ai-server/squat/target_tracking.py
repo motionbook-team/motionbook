@@ -62,8 +62,11 @@ class TargetTracker:
         self.last_time = None
         self.appearance = None
         self.lost = False
+        self.continuity = None
 
     def select(self, frame, boxes, time):
+        self.continuity = None
+        anchor_time = self.last_time
         height, width = frame.shape[:2]
         candidates = [(index, box) for index, box in enumerate(boxes) if box.area > 0 and box.height > 0]
         if self.box is None:
@@ -94,6 +97,11 @@ class TargetTracker:
         similarity, index, box, appearance = matches[0]
         if len(matches) > 1 and similarity - matches[1][0] < MATCH_MARGIN:
             return None, "ambiguous_match"
+        self.continuity = {
+            "version": 1,
+            "anchor_time": anchor_time,
+            "matched": True,
+        }
         if self._overlaps(index, box, candidates):
             return None, "overlap"
         self._accept(box, appearance, time)
