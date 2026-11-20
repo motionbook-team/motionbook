@@ -118,7 +118,22 @@ def record_attempt(attempts, motion, standing_peak, last_observed, status, setti
     })
 
 
-def count_reps(samples, side, settings, attempt_settings=AttemptSettings()):
+def matches_observation_time(anchor_time, observation_time):
+    # Use the JSONL timestamp precision, not a widened tracking-gap tolerance.
+    return (
+        type(anchor_time) in (int, float)
+        and math.isfinite(anchor_time)
+        and round(anchor_time, 6) == observation_time
+    )
+
+
+def count_reps(samples, side, settings, attempt_settings=AttemptSettings(), *, pose_rows=None):
+    if pose_rows is not None and (
+        len(pose_rows) != len(samples)
+        or any(row["time_seconds"] != sample[0]
+               for row, sample in zip(pose_rows, samples))
+    ):
+        raise ValueError("Tracking metadata must align with repetition samples.")
     state = "seeking_stand"
     repetitions, incomplete = [], []
     attempts = []
@@ -127,19 +142,46 @@ def count_reps(samples, side, settings, attempt_settings=AttemptSettings()):
     last_valid = None
     zone = None
     started_bent = False
+    pending_overlap = False
 
-    for time, pose_status, knees in samples:
+    for index, (time, pose_status, knees) in enumerate(samples):
+        row = pose_rows[index] if pose_rows is not None else {}
+        evidence = row.get("tracking_continuity") or {}
+        # A hold is tied to the last real observation, never to an overlap frame.
+        overlap_expired = last_valid is None or time - last_valid > min(settings.max_gap_seconds, 0.25)
+        matched_anchor = (
+            evidence.get("version") == 1
+            and evidence.get("matched") is True
+            and last_valid is not None
+            and matches_observation_time(evidence.get("anchor_time"), last_valid)
+        )
         sample = knees[side] if side else None
         gap = last_valid is not None and time - last_valid > settings.max_gap_seconds
-        if pose_status == "multiple_people" or gap:
+        overlap = (
+            pose_status == "multiple_people"
+            and row.get("tracking_status") == "overlap"
+            and matched_anchor
+            and not overlap_expired
+        )
+        if overlap:
+            pending_overlap = True
+            zone = None
+            continue
+        safe_return = (
+            pending_overlap and matched_anchor and not overlap_expired
+            and row.get("tracking_status") == "tracked" and sample is not None
+        )
+        interrupted_return = pending_overlap and not safe_return
+        if pose_status == "multiple_people" or gap or interrupted_return:
             if motion is not None:
-                reason = "multiple_people" if pose_status == "multiple_people" else "tracking_gap"
+                reason = "multiple_people" if pose_status == "multiple_people" or interrupted_return else "tracking_gap"
                 incomplete.append({**motion, "reason": reason})
                 record_attempt(attempts, motion, standing_peak, last_valid,
                                "unassessable", attempt_settings, reason=reason)
             motion = None
             standing_peak = None
             state, zone = "seeking_stand", None
+        pending_overlap = False
         if sample is None:
             zone = None
             continue
@@ -198,9 +240,11 @@ def count_reps(samples, side, settings, attempt_settings=AttemptSettings()):
         zone = None
 
     if motion is not None:
-        incomplete.append({**motion, "reason": "video_ended_before_completion"})
-        record_attempt(attempts, motion, standing_peak, last_valid, "incomplete",
-                       attempt_settings, reason="video_ended_before_completion")
+        reason = "multiple_people" if pending_overlap else "video_ended_before_completion"
+        incomplete.append({**motion, "reason": reason})
+        record_attempt(attempts, motion, standing_peak, last_valid,
+                       "unassessable" if pending_overlap else "incomplete",
+                       attempt_settings, reason=reason)
     return {
         "total_repetitions": len(repetitions),
         "repetitions": repetitions,
@@ -278,13 +322,14 @@ def main():
         parser.error("Choose new output paths. Input and existing files are preserved.")
 
     try:
-        samples = aligned_samples(load_jsonl(args.angles_jsonl), load_jsonl(args.pose_jsonl))
+        pose_rows = load_jsonl(args.pose_jsonl)
+        samples = aligned_samples(load_jsonl(args.angles_jsonl), pose_rows)
         side, quality = select_side(samples)
         summary = {
             "selected_side": side,
             "side_quality": quality,
             "parameters": {**asdict(settings), "min_joint_confidence": JOINT_CONFIDENCE},
-            **count_reps(samples, side, settings, attempt_settings),
+            **count_reps(samples, side, settings, attempt_settings, pose_rows=pose_rows),
         }
         for path in targets:
             path.parent.mkdir(parents=True, exist_ok=True)

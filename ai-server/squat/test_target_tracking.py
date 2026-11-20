@@ -36,12 +36,17 @@ class TrackingTests(unittest.TestCase):
         self.tracker.select(self.frame, [TARGET, BACKGROUND], 0)
         overlapping = scene([(OVERLAPPING, (255, 0, 0)), (TARGET, (0, 180, 255))])
         self.assertEqual(self.tracker.select(overlapping, [TARGET, OVERLAPPING], .1), (None, "overlap"))
+        self.assertEqual(self.tracker.continuity,
+                         {"version": 1, "anchor_time": 0, "matched": True})
         self.assertEqual(self.tracker.select(self.frame, [BACKGROUND, TARGET], .2), (1, "tracked"))
+        self.assertEqual(self.tracker.continuity,
+                         {"version": 1, "anchor_time": 0, "matched": True})
 
     def test_refuses_to_switch_to_other_person_at_same_location(self):
         self.tracker.select(self.frame, [TARGET, BACKGROUND], 0)
         replacement = scene([(TARGET, (255, 0, 0))])
         self.assertEqual(self.tracker.select(replacement, [TARGET], .1), (None, "target_missing"))
+        self.assertIsNone(self.tracker.continuity)
         self.assertEqual(self.tracker.select(self.frame, [TARGET, BACKGROUND], .9), (None, "target_lost"))
 
     def test_no_automatic_reselection_after_long_absence(self):
