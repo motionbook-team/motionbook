@@ -39,7 +39,9 @@ class MemberAuthTest {
         }
         new ResourceDatabasePopulator(new ClassPathResource("db/migration/V5__create_members.sql")).execute(source);
         var service = new MemberAuthService(new MemberRepository(jdbc));
-        mvc = MockMvcBuilders.standaloneSetup(new MemberAuthController(service, new CurrentMember(service)))
+        var current = new CurrentMember(service);
+        mvc = MockMvcBuilders.standaloneSetup(
+            new MemberAuthController(service, current, new ExpertActivityAccess(current, jdbc)))
             .setControllerAdvice(new MemberAuthErrorHandler()).build();
     }
 

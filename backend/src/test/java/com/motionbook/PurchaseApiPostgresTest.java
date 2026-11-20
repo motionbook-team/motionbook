@@ -1,6 +1,7 @@
 package com.motionbook;
 
 import com.motionbook.auth.CurrentMember;
+import com.motionbook.auth.ExpertActivityAccess;
 import com.motionbook.auth.MemberAuthService;
 import com.motionbook.auth.MemberRepository;
 import java.util.UUID;
@@ -85,7 +86,7 @@ class PurchaseApiPostgresTest {
         service = context.getBean(PurchaseService.class);
         var auth = new CurrentMember(new MemberAuthService(new MemberRepository(db)));
         mvc = MockMvcBuilders.standaloneSetup(new PurchaseController(auth, service), new ProductController(service),
-            new ExpertProductController(auth, expertProducts))
+            new ExpertProductController(new ExpertActivityAccess(auth, db), expertProducts))
             .setControllerAdvice(new ApiErrorHandler()).build();
     }
 

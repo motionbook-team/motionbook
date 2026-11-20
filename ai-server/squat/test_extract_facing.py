@@ -52,6 +52,7 @@ class ExtractFacingTests(unittest.TestCase):
         model = Mock(task="pose", model=SimpleNamespace(yaml={"kpt_shape": [17, 3]}))
         model.predict.return_value = [result]
         tracker = Mock()
+        tracker.continuity = None
         tracker.select.return_value = (target, "tracked" if target is not None else "missing_target")
 
         def writer(path, *_args):

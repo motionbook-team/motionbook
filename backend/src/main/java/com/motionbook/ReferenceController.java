@@ -7,7 +7,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import jakarta.servlet.http.HttpServletRequest;
-import com.motionbook.auth.CurrentMember;
+import com.motionbook.auth.ExpertActivityAccess;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
@@ -40,7 +40,7 @@ public class ReferenceController {
     private final ReferenceExerciseController exercises;
     private final ReferenceClassificationService classifications;
     private final CommerceService commerce;
-    private final CurrentMember current;
+    private final ExpertActivityAccess expertActivity;
     private final ThumbnailStore thumbnailStore;
 
     @Autowired
@@ -49,7 +49,7 @@ public class ReferenceController {
         VideoFiles files,
         PoseAnalysisService pose,
         ReferenceExerciseController exercises,
-        ReferenceClassificationService classifications, CommerceService commerce, CurrentMember current,
+        ReferenceClassificationService classifications, CommerceService commerce, ExpertActivityAccess expertActivity,
         ThumbnailStore thumbnailStore
     ) {
         this.catalog = catalog;
@@ -58,7 +58,7 @@ public class ReferenceController {
         this.exercises = exercises;
         this.classifications = classifications;
         this.commerce = commerce;
-        this.current = current;
+        this.expertActivity = expertActivity;
         this.thumbnailStore = thumbnailStore;
     }
     ReferenceController(VideoCatalog catalog, VideoFiles files, PoseAnalysisService pose,
@@ -66,18 +66,20 @@ public class ReferenceController {
         this(catalog, files, pose, exercises, classifications, null, null, null);
     }
     private void checkMutationHeader(HttpServletRequest request) {
-        if (current != null &&
+        if (expertActivity != null &&
             (!"1".equals(request.getHeader("X-MotionBook-Auth"))
              || "cross-site".equals(request.getHeader("Sec-Fetch-Site")))) {
             throw new ApiException(HttpStatus.FORBIDDEN, "허용되지 않은 변경 요청입니다.");
         }
     }
 
-    private void checkExpert(UUID expertId, HttpServletRequest request) {
-        if (current == null) return;
-        var member = current.requireRole(request, "EXPERT");
-        if (!"ADMIN".equals(member.role()) && !member.memberId().equals(expertId))
+    private boolean checkExpert(UUID expertId, HttpServletRequest request) {
+        if (expertActivity == null) return false;
+        var member = expertActivity.require(request);
+        boolean admin = "ADMIN".equals(member.role());
+        if (!admin && !member.memberId().equals(expertId))
             throw new ApiException(HttpStatus.FORBIDDEN, "본인 영상만 관리할 수 있습니다.");
+        return admin;
     }
 
     /** Public catalog contains only videos that passed YOLO preparation. */
@@ -169,8 +171,7 @@ public class ReferenceController {
     /** Expert management shows processing and failed uploads as well as ready videos. */
     @GetMapping("/experts/me/references")
     public List<VideoCatalog.ReferenceVideo> mine(@RequestParam UUID expertId, HttpServletRequest request) {
-        checkExpert(expertId, request);
-        boolean admin = current != null && "ADMIN".equals(current.require(request).role());
+        boolean admin = checkExpert(expertId, request);
         return catalog.all().stream()
             .filter(video -> admin || video.expertId().equals(expertId))
             .toList();
@@ -194,8 +195,8 @@ public class ReferenceController {
         @RequestBody UpdateRequest body, HttpServletRequest request
     ) throws IOException {
         checkMutationHeader(request);
-        checkExpert(expertId, request);
-        VideoCatalog.ReferenceVideo old = requireOwned(id, expertId, request);
+        boolean admin = checkExpert(expertId, request);
+        VideoCatalog.ReferenceVideo old = requireOwned(id, expertId, admin);
         String title = body.title() == null ? old.title() : body.title().trim();
         int price = body.priceKrw() == null ? old.priceKrw() : body.priceKrw();
         validateFields(title, price);
@@ -250,9 +251,9 @@ public class ReferenceController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable UUID id, @RequestParam UUID expertId, HttpServletRequest request) throws IOException {
         checkMutationHeader(request);
-        checkExpert(expertId, request);
+        boolean admin = checkExpert(expertId, request);
+        requireOwned(id, expertId, admin);
         if (commerce != null) commerce.ensureVideoDeletable(id);
-        requireOwned(id, expertId, request);
         remove(id);
     }
 
@@ -260,8 +261,8 @@ public class ReferenceController {
     public ResponseEntity<Resource> preview(
         @PathVariable UUID id, @RequestParam UUID expertId, HttpServletRequest request
     ) {
-        checkExpert(expertId, request);
-        requireOwned(id, expertId, request);
+        boolean admin = checkExpert(expertId, request);
+        requireOwned(id, expertId, admin);
         return stream(id);
     }
 
@@ -299,9 +300,8 @@ public class ReferenceController {
         throw new ApiException(HttpStatus.BAD_REQUEST, "운동명을 입력해 주세요.");
     }
 
-    private VideoCatalog.ReferenceVideo requireOwned(UUID id, UUID expertId, HttpServletRequest request) {
+    private VideoCatalog.ReferenceVideo requireOwned(UUID id, UUID expertId, boolean admin) {
         VideoCatalog.ReferenceVideo video = catalog.require(id);
-        boolean admin = current != null && "ADMIN".equals(current.require(request).role());
         if (!admin && !video.expertId().equals(expertId)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "해당 전문가의 영상이 아닙니다.");
         }

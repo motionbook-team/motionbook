@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { analysisApi } from "../services/analyses.js";
+import { getFeedbackSections } from "../data/analysisReport.js";
 import {
   isCommonDetails,
   validateReportResult,
@@ -52,6 +53,79 @@ export function SquatDetailsSection({ result }) {
   );
 }
 
+export function ReportFeedbackSection({ result }) {
+  const common = result.analysisMode === "COMMON_COMPARISON";
+  const precisionSquat =
+    result.analysisMode === "PRECISION" && result.exerciseId === "SQUAT";
+  const feedback = result.squatDetails?.feedback;
+  const sections =
+    precisionSquat && getFeedbackSections({ feedback }, "SQUAT").length > 0
+      ? getFeedbackSections(
+          { feedback, feedbackMessages: result.feedback },
+          "SQUAT",
+        )
+      : [{ key: "feedback", messages: result.feedback ?? [] }];
+  const seen = new Set();
+
+  return (
+    <section className={styles.feedback}>
+      <h2>{common ? "비교 피드백" : "자세 피드백"}</h2>
+      {sections.map(({ key, title, messages }) => {
+        const uniqueMessages = precisionSquat
+          ? messages.filter((message) => {
+              const text = typeof message === "string" ? message.trim() : "";
+              if (!text || seen.has(text)) return false;
+              seen.add(text);
+              return true;
+            })
+          : messages;
+        if (!uniqueMessages.length) return null;
+
+        return (
+          <Fragment key={key}>
+            {title && <h3>{title}</h3>}
+            <ul>
+              {uniqueMessages.map((message, index) => (
+                <li key={index}>{message}</li>
+              ))}
+            </ul>
+          </Fragment>
+        );
+      })}
+    </section>
+  );
+}
+
+function getResultErrorMessage(error) {
+  if (error === "invalid-result") {
+    return "지원되지 않거나 올바르지 않은 분석 결과입니다.";
+  }
+  switch (error?.status) {
+    case 401:
+      return "분석 결과를 조회하려면 로그인이 필요합니다. 로그인 상태를 확인해 주세요.";
+    case 403:
+      return "해당 분석 결과에 접근할 권한이 없습니다.";
+    case 404:
+      return "분석 결과를 찾을 수 없습니다. 분석 번호를 확인하거나 다시 분석해 주세요.";
+    case 409:
+      return "아직 조회할 수 있는 완료된 분석 결과가 없습니다. 분석 상태를 확인한 뒤 다시 시도해 주세요.";
+    default:
+      return "결과를 조회하지 못했습니다.";
+  }
+}
+
+export function ReportResultError({ error }) {
+  return (
+    <section className={styles.empty} role="alert">
+      <h2>분석 결과를 표시할 수 없습니다</h2>
+      <p>{getResultErrorMessage(error)}</p>
+      <button type="button" onClick={() => window.location.reload()}>
+        다시 조회
+      </button>
+    </section>
+  );
+}
+
 export default function LiveAnalysisReport() {
   const [params] = useSearchParams();
   const analysisId = params.get("analysisId");
@@ -73,10 +147,13 @@ export default function LiveAnalysisReport() {
       .result(analysisId, { signal: controller.signal })
       .then((result) => {
         if (controller.signal.aborted) return;
-        if (!validateReportResult(result, analysisId)) {
-          throw new Error("지원되지 않거나 올바르지 않은 분석 결과입니다.");
-        }
-        setState({ analysisId, loading: false, result, error: "" });
+        const valid = validateReportResult(result, analysisId);
+        setState({
+          analysisId,
+          loading: false,
+          result: valid ? result : null,
+          error: valid ? "" : "invalid-result",
+        });
       })
       .catch((error) => {
         if (!controller.signal.aborted) {
@@ -84,7 +161,7 @@ export default function LiveAnalysisReport() {
             analysisId,
             loading: false,
             result: null,
-            error: error.message || "결과를 조회하지 못했습니다.",
+            error: { status: error?.status },
           });
         }
       });
@@ -105,16 +182,19 @@ export default function LiveAnalysisReport() {
       .details(result.analysisId, { signal: controller.signal })
       .then((details) => {
         if (controller.signal.aborted) return;
-        if (!isCommonDetails(details, result))
-          throw new Error("상세 비교 결과가 일치하지 않습니다.");
-        setDetailState({ analysisId: result.analysisId, details, error: "" });
+        const valid = isCommonDetails(details, result);
+        setDetailState({
+          analysisId: result.analysisId,
+          details: valid ? details : null,
+          error: valid ? "" : "상세 비교 결과가 일치하지 않습니다.",
+        });
       })
-      .catch((error) => {
+      .catch(() => {
         if (!controller.signal.aborted) {
           setDetailState({
             analysisId: result.analysisId,
             details: null,
-            error: error.message || "상세 비교 결과를 불러오지 못했습니다.",
+            error: "상세 비교 결과를 불러오지 못했습니다.",
           });
         }
       });
@@ -130,15 +210,7 @@ export default function LiveAnalysisReport() {
       <div className="eyeline">Analysis / Report</div>
       <h1>운동 분석 리포트</h1>
       {loading && <p role="status">실제 분석 결과를 불러오고 있습니다.</p>}
-      {currentError && (
-        <section className={styles.empty} role="alert">
-          <h2>분석 결과를 표시할 수 없습니다</h2>
-          <p>{currentError}</p>
-          <button type="button" onClick={() => window.location.reload()}>
-            다시 조회
-          </button>
-        </section>
-      )}
+      {currentError && <ReportResultError error={currentError} />}
       {result && (
         <>
           <div className={styles.heading}>
@@ -191,14 +263,7 @@ export default function LiveAnalysisReport() {
                 </p>
               )}
             </section>
-            <section className={styles.feedback}>
-              <h2>{common ? "비교 피드백" : "자세 피드백"}</h2>
-              <ul>
-                {result.feedback.map((message, i) => (
-                  <li key={i}>{message}</li>
-                ))}
-              </ul>
-            </section>
+            <ReportFeedbackSection result={result} />
           </div>
 
           {common && (
