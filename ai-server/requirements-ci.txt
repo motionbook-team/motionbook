@@ -4,3 +4,4 @@ python-multipart>=0.0.20,<1
 httpx2>=2.16,<3
 numpy>=2.0,<3
 opencv-python-headless>=4.10,<6
+xgboost>=3.4,<3.5

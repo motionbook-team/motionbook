@@ -3,11 +3,13 @@ package com.motionbook;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.sql.Connection;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.support.EncodedResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.datasource.init.ScriptUtils;
@@ -25,7 +27,7 @@ class ReferenceExerciseControllerTest {
         keeper = source.getConnection();
         ScriptUtils.executeSqlScript(
             keeper,
-            new ClassPathResource("db/migration/V9__reference_exercise_catalog.sql")
+            new EncodedResource(new ClassPathResource("db/migration/V9__reference_exercise_catalog.sql"), StandardCharsets.UTF_8)
         );
         controller = new ReferenceExerciseController(new JdbcTemplate(source));
     }

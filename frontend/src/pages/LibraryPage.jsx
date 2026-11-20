@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { referenceApi } from "../services/references.js";
+import { commerceApi } from "../services/commerce.js";
 import ReferenceCards from "../components/videos/ReferenceCards.jsx";
 import VideoState from "../components/videos/VideoState.jsx";
 
@@ -27,11 +28,27 @@ export default function LibraryPage() {
 
   useEffect(() => {
     const abort = new AbortController();
-    referenceApi
-      .list({}, { signal: abort.signal })
-      .then((rows) => {
+    Promise.all([
+      referenceApi.list({}, { signal: abort.signal }),
+      commerceApi.catalogAccess(),
+      commerceApi.packages(),
+    ])
+      .then(([rows, rights, packages]) => {
         if (abort.signal.aborted) return;
-        setItems(rows);
+        const byId = new Map(rights.map((right) => [right.referenceId, right]));
+        setItems([
+          ...rows.map((item) => ({
+            ...item,
+            accessMode:
+              byId.get(item.referenceId)?.accessMode ?? item.accessMode,
+            accessible: byId.get(item.referenceId)?.accessible ?? false,
+          })),
+          ...packages.map((item) => ({
+            ...item,
+            accessMode: item.priceKrw === 0 ? "FREE" : "INDIVIDUAL",
+            kind: "PACKAGE",
+          })),
+        ]);
         setError(null);
       })
       .catch((err) => {
@@ -51,16 +68,22 @@ export default function LibraryPage() {
         .toLocaleLowerCase("ko-KR")
         .includes(keyword);
       const price = Number(item.priceKrw);
+      const isFree = item.accessMode ? item.accessMode === "FREE" : price === 0;
+      const packageOnly = item.accessMode === "PACKAGE_ONLY";
       const matchesPrice =
         priceFilter === "all" ||
-        (priceFilter === "free" && price === 0) ||
-        (priceFilter === "paid" && price > 0);
+        (priceFilter === "free" && isFree) ||
+        (priceFilter === "paid" && !isFree);
       const exercise =
-        `${item.exerciseId || ""} ${item.title}`.toLocaleLowerCase("ko-KR");
+        `${item.exerciseId || ""} ${item.title} ${item.videos?.map((video) => video.title).join(" ") || ""}`.toLocaleLowerCase(
+          "ko-KR",
+        );
       const matchesBody =
         bodyFilter === "all" || BODY_GROUP_PATTERNS[bodyFilter]?.test(exercise);
       const matchesRange =
-        priceFilter !== "paid" || (price >= minPrice && price <= maxPrice);
+        priceFilter !== "paid" ||
+        packageOnly ||
+        (price >= minPrice && price <= maxPrice);
       return matchesQuery && matchesPrice && matchesBody && matchesRange;
     });
   }, [items, query, priceFilter, bodyFilter, minPrice, maxPrice]);

@@ -11,12 +11,15 @@ import org.springframework.stereotype.Repository;
 @Repository
 class PurchaseRepository {
     private static final String PURCHASES = """
-        SELECT p.*, (
+        SELECT p.*, COALESCE((
+            SELECT package.title FROM video_packages package
+            WHERE package.package_id = p.product_id
+        ), (
             SELECT r.title
             FROM product_videos pv JOIN reference_videos r USING (reference_id)
             WHERE pv.product_id = p.product_id
             ORDER BY pv.reference_id LIMIT 1
-        ) AS product_name
+        )) AS product_name
         FROM purchases p
         """;
     private static final RowMapper<PurchaseResponse> RESPONSE = (row, index) -> new PurchaseResponse(
@@ -52,6 +55,9 @@ class PurchaseRepository {
                   SELECT 1 FROM product_videos other
                   WHERE other.product_id = p.product_id AND other.reference_id <> pv.reference_id
               )
+              AND NOT EXISTS (
+                  SELECT 1 FROM video_packages bundle WHERE bundle.package_id=p.product_id
+              )
             LIMIT 2
             """, (row, index) -> new SingleProduct(
                 row.getObject("product_id", UUID.class), row.getBoolean("sale_active")),
@@ -71,6 +77,16 @@ class PurchaseRepository {
 
     void setSaleActive(UUID productId, boolean saleActive) {
         db.update("UPDATE products SET sale_active = ? WHERE product_id = ?", saleActive, productId);
+    }
+
+    record PackageOffer(int priceKrw) {}
+
+    Optional<PackageOffer> publishedPackage(UUID productId) {
+        return db.query("""
+            SELECT price_krw FROM video_packages
+            WHERE package_id=? AND publication_status='PUBLISHED' AND price_krw>0
+            """,(row,index)->new PackageOffer(row.getInt("price_krw")),productId)
+            .stream().findFirst();
     }
 
     List<UUID> referenceIds(UUID productId) {

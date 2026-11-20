@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { referenceApi } from "../services/references.js";
+import { commerceApi } from "../services/commerce.js";
+import ContentVideoPlayer from "../components/videos/ContentVideoPlayer.jsx";
+import { useAuth } from "../context/authContext.js";
 import { isUsableCommonReference } from "../services/analysisReport.js";
 import "./ReferenceDetailPage.css";
 
@@ -23,6 +26,9 @@ const blank = {
 export default function ReferenceDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { member } = useAuth();
+  const [access, setAccess] = useState(null);
+  const [purchaseNotice, setPurchaseNotice] = useState("");
   const [video, setVideo] = useState(null);
   const [feedback, setFeedback] = useState(blank);
   const [loading, setLoading] = useState(true);
@@ -42,9 +48,14 @@ export default function ReferenceDetailPage() {
 
   useEffect(() => {
     let alive = true;
-    Promise.all([referenceApi.get(id), referenceApi.feedback.get(id)])
-      .then(([item, result]) => {
+    Promise.all([
+      referenceApi.get(id),
+      referenceApi.feedback.get(id),
+      commerceApi.accessVideo(id),
+    ])
+      .then(([item, result, rights]) => {
         if (!alive) return;
+        setAccess(rights);
         setVideo(item);
         setFeedback(result);
         setRating(result.myReview?.rating || 5);
@@ -76,7 +87,7 @@ export default function ReferenceDetailPage() {
   }
 
   function startPractice() {
-    if (!isUsableCommonReference(video)) return;
+    if (!isUsableCommonReference(video, access?.accessible)) return;
     navigate("/compare?referenceId=" + encodeURIComponent(video.referenceId));
   }
 
@@ -94,8 +105,9 @@ export default function ReferenceDetailPage() {
       </main>
     );
 
-  const free = Number(video.priceKrw) === 0;
-  const comparable = isUsableCommonReference(video);
+  const free = access?.free === true;
+  const canView = access?.accessible === true;
+  const comparable = isUsableCommonReference(video, canView);
   const seconds = Math.round(video.durationSeconds || 0);
   const duration =
     Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
@@ -120,22 +132,11 @@ export default function ReferenceDetailPage() {
       </nav>
       <div className="motion-layout">
         <section className="motion-main">
-          <div className="motion-player">
-            {free ? (
-              <video
-                controls
-                playsInline
-                preload="metadata"
-                src={referenceApi.publicVideoUrl(id)}
-              />
-            ) : (
-              <div className="motion-locked">
-                <span aria-hidden="true">◈</span>
-                <strong>유료 영상</strong>
-                <p>구매 권한 연동 후 전체 영상을 시청할 수 있습니다.</p>
-              </div>
-            )}
-          </div>
+          <ContentVideoPlayer
+            src={canView ? referenceApi.publicVideoUrl(id) : null}
+            videoKey={id}
+            title={video.title}
+          />
           <h1>{video.title}</h1>
           <div className="motion-meta">
             <span>영상 길이 {duration}</span>
@@ -303,7 +304,11 @@ export default function ReferenceDetailPage() {
           <section className="motion-side-card">
             <div className="motion-purchase">
               <strong>
-                {free ? "무료" : video.priceKrw.toLocaleString("ko-KR") + "원"}
+                {free
+                  ? "무료"
+                  : access?.individuallyPurchasable
+                    ? video.priceKrw.toLocaleString("ko-KR") + "원"
+                    : "패키지 전용"}
               </strong>
               <span>{free ? "바로 이용 가능" : "유료 콘텐츠"}</span>
             </div>
@@ -311,30 +316,64 @@ export default function ReferenceDetailPage() {
               전문가 영상 시청과 해당 영상을 기준으로 한 AI 비교 분석
               이용권입니다.
             </p>
-            {free ? (
+            <button
+              className="motion-cta"
+              type="button"
+              disabled={!comparable}
+              onClick={startPractice}
+            >
+              {comparable
+                ? "이 영상과 내 동작 비교하기 ↗"
+                : free
+                  ? "기준 영상 분석 준비 중"
+                  : "구매 기능 준비 중"}
+            </button>
+            {!canView && access?.individuallyPurchasable && (
               <button
-                className="motion-cta"
                 type="button"
-                disabled={!comparable}
-                onClick={startPractice}
+                className="motion-cta"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  setActionError("");
+                  try {
+                    if (!member) {
+                      navigate("/login");
+                      return;
+                    }
+                    await commerceApi.purchaseVideo(id);
+                    setAccess(await commerceApi.accessVideo(id));
+                    setPurchaseNotice(
+                      "테스트 구매 완료: 시청 및 자세 비교 이용 가능",
+                    );
+                  } catch (e) {
+                    setActionError(e.message);
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
               >
-                {comparable
-                  ? "이 영상과 내 동작 비교하기 ↗"
-                  : "기준 영상 분석 준비 중"}
+                개별 영상 테스트 구매 (실제 결제 없음)
               </button>
-            ) : (
-              <>
-                <Link
-                  className="button dark block motion-cta"
-                  to={"/checkout/" + encodeURIComponent(video.referenceId)}
-                >
-                  구매하기 ↗
-                </Link>
-                <p className="motion-hint">
-                  가상 구매가 저장됩니다. 영상 재생과 분석 이용권 연결은 준비
-                  중입니다.
-                </p>
-              </>
+            )}
+            {!canView && access?.packageIds?.length > 0 && (
+              <Link
+                className="button dark"
+                to={"/packages/" + access.packageIds[0]}
+              >
+                포함된 패키지 보기
+              </Link>
+            )}
+            {purchaseNotice && (
+              <p role="status" className="commerce-success">
+                {purchaseNotice}
+              </p>
+            )}
+            {!free && (
+              <p className="motion-hint">
+                실제 결제·이용 권한 검증 연결 전에는 유료 콘텐츠를 열지
+                않습니다.
+              </p>
             )}
           </section>
           {details.length > 0 && (

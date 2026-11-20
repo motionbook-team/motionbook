@@ -56,7 +56,9 @@ class ReferenceClassificationServiceTest {
                 "key_points VARCHAR(1000)",
                 "filming_guide VARCHAR(1000)",
                 "difficulty VARCHAR(40)",
-                "filming_direction VARCHAR(40)"
+                "filming_direction VARCHAR(40)",
+                "access_mode VARCHAR(16) NOT NULL DEFAULT 'FREE'",
+                "publication_status VARCHAR(16) NOT NULL DEFAULT 'PUBLISHED'"
             }) {
                 statement.execute("ALTER TABLE reference_videos ADD COLUMN " + definition);
             }

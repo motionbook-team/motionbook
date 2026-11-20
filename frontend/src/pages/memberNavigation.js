@@ -18,6 +18,7 @@ export function memberReturnPath(candidate) {
 export function memberLinks(role) {
   const links = [
     { to: "/library", label: "운동 영상 둘러보기" },
+    { to: "/my-learning", label: "내 학습실" },
     { to: "/history", label: "내 분석 기록" },
   ];
   if (role === "EXPERT")
@@ -31,6 +32,7 @@ export function memberLinks(role) {
     return [
       { to: "/admin/account", label: "관리자 개인 페이지" },
       { to: "/admin/members", label: "회원 조회" },
+      { to: "/expert/manage", label: "영상·패키지 관리" },
       { to: "/admin", label: "영상 관리" },
       ...links,
     ];

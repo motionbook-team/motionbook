@@ -7,6 +7,7 @@ import {
 } from "../services/analysisStatuses.js";
 import { isUsableCommonReference } from "../services/analysisReport.js";
 import { referenceApi } from "../services/references.js";
+import { commerceApi } from "../services/commerce.js";
 import styles from "./ComparePage.module.css";
 
 const MAX_FILE_BYTES = 200 * 1024 * 1024;
@@ -19,6 +20,7 @@ export default function ComparePage() {
   const [referenceState, setReferenceState] = useState({
     loading: true,
     reference: null,
+    access: false,
     error: "",
   });
   const [file, setFile] = useState(null);
@@ -32,17 +34,25 @@ export default function ComparePage() {
     if (!referenceId) {
       return () => controller.abort();
     }
-    referenceApi
-      .get(referenceId, { signal: controller.signal })
-      .then((reference) => {
+    Promise.all([
+      referenceApi.get(referenceId, { signal: controller.signal }),
+      commerceApi.accessVideo(referenceId),
+    ])
+      .then(([reference, access]) => {
         if (!controller.signal.aborted)
-          setReferenceState({ loading: false, reference, error: "" });
+          setReferenceState({
+            loading: false,
+            reference,
+            access: access.accessible === true,
+            error: "",
+          });
       })
       .catch((e) => {
         if (!controller.signal.aborted) {
           setReferenceState({
             loading: false,
             reference: null,
+            access: false,
             error: e.message || "기준 영상을 불러오지 못했습니다.",
           });
         }
@@ -103,7 +113,7 @@ export default function ComparePage() {
   }, [run?.analysisId, run?.status, navigate]);
 
   const reference = referenceState.reference;
-  const usable = isUsableCommonReference(reference);
+  const usable = isUsableCommonReference(reference, referenceState.access);
   const processing =
     busy || Boolean(run?.analysisId && !isAnalysisTerminal(run.status));
 

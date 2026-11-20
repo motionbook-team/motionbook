@@ -46,10 +46,16 @@ export default function SiteHeader() {
     <header>
       <div className="shell header-inner">
         <button className="logo" onClick={() => page("home")}>
-          m<span>.</span> <b>Motion to Motion</b>
+          <img
+            src="/motionbook-logo-clear.png"
+            alt="MotionBook"
+            className="header-brand-image"
+            width="360"
+            height="65"
+          />
         </button>
         {member ? (
-          <span className="fineprint" role="status">
+          <span className="fineprint header-account-label" role="status">
             {memberRoleNames[member.role] || member.role} 계정
           </span>
         ) : (
@@ -78,6 +84,7 @@ export default function SiteHeader() {
               )}
               <button onClick={() => page("expert-manage")}>영상 관리</button>
               <button onClick={() => page("experts")}>전문가 찾기</button>
+              <button onClick={() => path("/packages")}>운동 패키지</button>
               <button onClick={() => page("library")}>라이브러리</button>
             </>
           ) : activeRole === "admin" ? (
@@ -92,13 +99,22 @@ export default function SiteHeader() {
                   </button>
                 </>
               )}
+              <button onClick={() => path("/expert/manage")}>
+                영상·패키지 관리
+              </button>
               <button onClick={() => page("admin")}>영상 관리</button>
             </>
           ) : (
             <>
               <button onClick={() => page("home")}>홈</button>
+              <button onClick={() => path("/packages")}>운동 패키지</button>
               <button onClick={() => page("library")}>라이브러리</button>
               <button onClick={() => page("experts")}>전문가 찾기</button>
+              <button onClick={() => page("studio")}>자세 분석 시연</button>
+              {member && (
+                <button onClick={() => path("/my-learning")}>내 학습실</button>
+              )}
+              <button onClick={() => page("history")}>내 기록</button>
               <button onClick={() => path("/mypage")}>마이페이지</button>
             </>
           )}

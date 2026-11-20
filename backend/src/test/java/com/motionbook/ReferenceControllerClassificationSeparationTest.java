@@ -38,11 +38,26 @@ class ReferenceControllerClassificationSeparationTest {
         );
 
         assertEquals("PROCESSING", saved.processingStatus());
+        assertEquals("PUBLISHED", saved.publicationStatus(), "Standalone uploads are public once READY");
         assertNull(saved.exerciseId());
         verify(catalog).save(saved);
         verify(classifications).register(saved.referenceId(), "바벨 백스쿼트");
         verify(pose).submit(saved.referenceId(), path);
         verifyNoMoreInteractions(pose, classifications);
+    }
+
+    @Test
+    void packageUploadRemainsDraftUntilPackagePublication() throws Exception {
+        MockMultipartFile upload = sampleUpload();
+        Path path = Path.of("package.mp4");
+        when(files.save(eq(upload), any(UUID.class), eq("references")))
+            .thenReturn(new VideoFiles.Saved(path, "package.mp4", 10.0));
+        VideoCatalog.ReferenceVideo saved = controller.create(
+            upload, UUID.randomUUID(), null, "스쿼트", "패키지 강의", 0,
+            null, null, null, null, "SIDE", true, null
+        );
+        assertEquals("DRAFT", saved.publicationStatus());
+        verify(pose).submit(saved.referenceId(), path);
     }
 
     @Test

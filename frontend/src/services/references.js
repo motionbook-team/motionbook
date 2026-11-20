@@ -59,6 +59,7 @@ export const referenceApi = {
     filmingGuide,
     difficulty,
     filmingDirection,
+    packageUpload = false,
     expertId = DEV_EXPERT_ID,
   }) => {
     const form = new FormData();
@@ -66,6 +67,7 @@ export const referenceApi = {
     form.append("title", title);
     form.append("priceKrw", String(priceKrw));
     form.append("expertId", expertId);
+    form.append("packageUpload", String(packageUpload));
 
     for (const [key, value] of Object.entries({
       exerciseId,

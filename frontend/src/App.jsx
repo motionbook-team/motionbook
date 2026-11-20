@@ -22,6 +22,9 @@ import ReportPage from "./pages/ReportPage.jsx";
 import ExpertsPage from "./pages/ExpertsPage.jsx";
 import ExpertDetailPage from "./pages/ExpertDetailPage.jsx";
 import ExpertManagePage from "./pages/ExpertManagePage.jsx";
+import PackagesPage from "./pages/PackagesPage.jsx";
+import PackageDetailPage from "./pages/PackageDetailPage.jsx";
+import MyLearningPage from "./pages/MyLearningPage.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
 import HistoryPage from "./pages/HistoryPage.jsx";
 import MyPage from "./pages/MyPage.jsx";
@@ -111,7 +114,24 @@ export default function App() {
             <Route path="/report" element={<ReportPage />} />
             <Route path="/experts" element={<ExpertsPage />} />
             <Route path="/experts/:expertId" element={<ExpertDetailPage />} />
-            <Route path="/expert/manage" element={<ExpertManagePage />} />
+            <Route
+              path="/expert/manage"
+              element={
+                <MemberGate role="EXPERT">
+                  <ExpertManagePage />
+                </MemberGate>
+              }
+            />
+            <Route path="/packages" element={<PackagesPage />} />
+            <Route path="/packages/:id" element={<PackageDetailPage />} />
+            <Route
+              path="/my-learning"
+              element={
+                <MemberGate>
+                  <MyLearningPage />
+                </MemberGate>
+              }
+            />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/history" element={<HistoryPage />} />
             <Route path="/mypage" element={<MyPage />} />

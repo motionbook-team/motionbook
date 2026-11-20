@@ -77,6 +77,14 @@ test("라이브러리 공통 분석은 무료·공개·준비 완료 영상만 �
   };
   assert.equal(isUsableCommonReference(ready), true);
   assert.equal(isUsableCommonReference({ ...ready, priceKrw: 1000 }), false);
+  assert.equal(
+    isUsableCommonReference({ ...ready, priceKrw: 1000 }, true),
+    true,
+  );
+  assert.equal(
+    isUsableCommonReference({ ...ready, priceKrw: 1000 }, false),
+    false,
+  );
   assert.equal(isUsableCommonReference({ ...ready, hidden: true }), false);
   assert.equal(
     isUsableCommonReference({ ...ready, processingStatus: "PROCESSING" }),

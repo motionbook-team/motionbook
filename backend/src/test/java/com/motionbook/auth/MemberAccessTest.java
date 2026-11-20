@@ -89,13 +89,14 @@ class MemberAccessTest {
     }
 
     @Test
-    void expertAccountRequiresItsOwnDatabaseRole() throws Exception {
+    void expertAccountAllowsExpertsAndAdministratorsButNotOrdinaryUsers() throws Exception {
         mvc.perform(get("/api/auth/account/expert").session(session(expertId)))
             .andExpect(status().isOk()).andExpect(jsonPath("$.memberId").value(expertId.toString()))
             .andExpect(jsonPath("$.passwordHash").doesNotExist());
         mvc.perform(get("/api/admin/members").session(session(expertId))).andExpect(status().isForbidden());
         mvc.perform(get("/api/auth/account/expert").session(session(adminId)))
-            .andExpect(status().isForbidden());
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.role").value("ADMIN"));
     }
 
     @Test

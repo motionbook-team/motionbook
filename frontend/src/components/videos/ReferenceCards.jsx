@@ -1,12 +1,10 @@
 import { Link } from "react-router";
-import { referenceApi } from "../../services/references.js";
-import { getThumbnail } from "../../services/thumbnails.js";
+import ContentPoster from "./ContentPoster.jsx";
 import styles from "./ReferenceCards.module.css";
 
 const formatPrice = (price) =>
-  Number(price) === 0
-    ? "\uBB34\uB8CC"
-    : Number(price).toLocaleString("ko-KR") + "\uC6D0";
+  Number(price) === 0 ? "무료" : Number(price).toLocaleString("ko-KR") + "원";
+
 const formatDuration = (seconds) => {
   const n = Math.max(0, Math.round(Number(seconds) || 0));
   return Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0");
@@ -16,34 +14,28 @@ export default function ReferenceCards({ items, libraryStyle = false }) {
   return (
     <div className={`${styles.grid} ${libraryStyle ? styles.libraryGrid : ""}`}>
       {items.map((item) => {
-        const url = "/videos/" + item.referenceId;
-        const free = Number(item.priceKrw) === 0;
-        const thumbnail = getThumbnail(item.referenceId);
+        const isPackage = Boolean(item.packageId);
+        const url = isPackage
+          ? "/packages/" + item.packageId
+          : "/videos/" + item.referenceId;
+        const free = isPackage
+          ? Number(item.priceKrw) === 0
+          : item.accessMode
+            ? item.accessMode === "FREE"
+            : Number(item.priceKrw) === 0;
+        const viewable = free || item.accessible === true;
         return (
-          <article key={item.referenceId} className={styles.card}>
-            <div className={styles.poster}>
-              {free ? (
-                <video
-                  src={referenceApi.publicVideoUrl(item.referenceId)}
-                  preload="metadata"
-                  muted
-                  playsInline
-                  tabIndex={-1}
-                  aria-hidden="true"
-                />
-              ) : (
-                <div className={styles.lockedPoster}>
-                  {"\uC804\uBB38\uAC00 \uC601\uC0C1"}
-                </div>
-              )}
-              {thumbnail && (
-                <img
-                  src={thumbnail}
-                  alt=""
-                  className={styles.customThumbnail}
-                />
-              )}
-              {!libraryStyle && (
+          <article
+            key={isPackage ? item.packageId : item.referenceId}
+            className={styles.card}
+          >
+            <ContentPoster
+              item={item}
+              canPreview={viewable}
+              className={styles.poster}
+              imageClassName={styles.customThumbnail}
+            >
+              {!libraryStyle && !isPackage && (
                 <span className={styles.duration}>
                   {formatDuration(item.durationSeconds)}
                 </span>
@@ -51,11 +43,13 @@ export default function ReferenceCards({ items, libraryStyle = false }) {
               <Link
                 className={styles.posterOpen}
                 to={url}
-                aria-label={item.title + " \uC0C1\uC138 \uBCF4\uAE30"}
+                aria-label={item.title + " ?? ??"}
               />
-            </div>
+            </ContentPoster>
             <div className={styles.body}>
-              {!libraryStyle && <span className={styles.category}>VIDEO</span>}
+              <span className={styles.category}>
+                {isPackage ? "PACKAGE" : "VIDEO"}
+              </span>
               <h2>
                 <Link to={url}>{item.title}</Link>
               </h2>
@@ -63,20 +57,26 @@ export default function ReferenceCards({ items, libraryStyle = false }) {
                 {!libraryStyle && (
                   <>
                     <span>
-                      {formatDuration(item.durationSeconds)} {"\uC601\uC0C1"}
+                      {isPackage
+                        ? `${item.videos.length}개 영상`
+                        : formatDuration(item.durationSeconds) + " 영상"}
                     </span>
-                    <span>\u00b7</span>
+                    <span>·</span>
                   </>
                 )}
-                <strong>{formatPrice(item.priceKrw)}</strong>
+                <strong>
+                  {!isPackage && item.accessMode === "PACKAGE_ONLY"
+                    ? "패키지 전용"
+                    : formatPrice(item.priceKrw)}
+                </strong>
               </div>
               <Link className={styles.action} to={url}>
-                {libraryStyle
-                  ? "\uC601\uC0C1 \uBCF4\uAE30"
-                  : "\uC0C1\uC138 \uBCF4\uAE30"}{" "}
-                <span aria-hidden="true">
-                  {libraryStyle ? "\u2192" : "\u2197"}
-                </span>
+                {isPackage
+                  ? "패키지 보기"
+                  : libraryStyle
+                    ? "영상 보기"
+                    : "상세 보기"}{" "}
+                <span aria-hidden="true">{libraryStyle ? "→" : "↗"}</span>
               </Link>
             </div>
           </article>

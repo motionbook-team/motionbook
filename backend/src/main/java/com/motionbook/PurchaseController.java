@@ -35,6 +35,14 @@ public class PurchaseController {
             .body(result.purchase());
     }
 
+    @PostMapping("/packages/{packageId}/purchase")
+    public ResponseEntity<PurchaseResponse> buyPackage(@PathVariable UUID packageId,
+                                                        HttpServletRequest request) {
+        var result=purchases.buyPackage(members.require(request).memberId(),packageId);
+        return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
+            .body(result.purchase());
+    }
+
     @GetMapping("/purchases/me")
     public ResponseEntity<List<PurchaseResponse>> history(HttpServletRequest request) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
