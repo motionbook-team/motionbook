@@ -27,10 +27,14 @@ export const referenceApi = {
 
   mine: async (expertId = DEV_EXPERT_ID) => {
     const query = "?expertId=" + encodeURIComponent(expertId);
-    const [videos, classifications] = await Promise.all([
+    const [videos, classificationResult] = await Promise.all([
       apiRequest("/experts/me/references" + query),
-      apiRequest("/experts/me/reference-classification-status" + query),
+      apiRequest("/experts/me/reference-classification-status" + query)
+        .then((rows) => ({ rows }))
+        .catch(() => ({ rows: [] })),
     ]);
+    // Classification metadata is optional: its failure must not hide owned videos.
+    const classifications = classificationResult.rows;
     const byId = new Map(
       classifications.map((item) => [item.referenceId, item]),
     );

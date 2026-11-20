@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import ContentPoster from "./ContentPoster.jsx";
+import ScrollingTitle from "./ScrollingTitle.jsx";
 import { cardTilt } from "./cardTilt.js";
 import styles from "./ReferenceCards.module.css";
 
@@ -73,8 +74,12 @@ export default function ReferenceCards({ items, libraryStyle = false, carousel =
                 {isPackage ? "PACKAGE" : "VIDEO"}
               </span>
               <h2>
-                <Link to={url}>{item.title}</Link>
+                <ScrollingTitle to={url} title={item.title} enabled={libraryStyle} />
               </h2>
+              <p className={styles.expertName}>
+                <span className={styles.expertLabel}>전문가</span>
+                <span>{item.expertName?.trim() || item.expertDisplayName?.trim() || "이름 미등록"}</span>
+              </p>
               <div className={styles.meta}>
                 {!libraryStyle && (
                   <>

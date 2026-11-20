@@ -84,8 +84,33 @@ export default function LibraryPage() {
     });
   }, [items, query, searchField, priceFilter, bodyFilter, contentFilter, minPrice, maxPrice]);
 
-  const { packageItems, videoItems, visiblePackages, visibleVideos } =
-    chooseLibrarySections(filtered, fullView);
+  const requestedPage = Number(searchParams.get("page") || 1);
+  const { packageItems, videoItems, visiblePackages, visibleVideos, page, pageCount } =
+    chooseLibrarySections(filtered, fullView, requestedPage);
+
+  function navigatePage(nextPage) {
+    const next = new URLSearchParams(searchParams);
+    if (nextPage <= 1) next.delete("page");
+    else next.set("page", String(nextPage));
+    setSearchParams(next);
+  }
+
+  function pagination() {
+    if (!isFullView || pageCount < 2) return null;
+    return (
+      <nav className={styles.pagination} aria-label="콘텐츠 페이지 이동">
+        <button type="button" disabled={page === 1} onClick={() => navigatePage(page - 1)}
+          aria-label="이전 페이지">이전</button>
+        {Array.from({ length: pageCount }, (_, index) => index + 1).map((number) => (
+          <button key={number} type="button" aria-current={number === page ? "page" : undefined}
+            className={number === page ? styles.activePage : undefined}
+            onClick={() => navigatePage(number)}>{number}</button>
+        ))}
+        <button type="button" disabled={page === pageCount} onClick={() => navigatePage(page + 1)}
+          aria-label="다음 페이지">다음</button>
+      </nav>
+    );
+  }
 
   function resetFilters() {
     setContentFilter("all");
@@ -284,6 +309,7 @@ export default function LibraryPage() {
                         </Link>
                       </div>
                       {isFullView ? <ReferenceCards items={visiblePackages} libraryStyle /> : <CatalogCarousel items={visiblePackages} label="운동 패키지" />}
+                      {isFullView && pagination()}
                     </section>
                   )}
                   {videoItems.length > 0 && fullView !== "packages" && (
@@ -303,6 +329,7 @@ export default function LibraryPage() {
                         </Link>
                       </div>
                       {isFullView ? <ReferenceCards items={visibleVideos} libraryStyle /> : <CatalogCarousel items={visibleVideos} label="단일 영상" />}
+                      {isFullView && pagination()}
                     </section>
                   )}
                 </div>

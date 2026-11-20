@@ -47,7 +47,6 @@ const routes = [
     "/checkout/00000000-0000-4000-8000-000000000003",
     "구매 정보를 확인하고 있습니다",
   ],
-  ["/purchases", "<h1>구매 내역</h1>"],
   ["/admin", "관리자 화면"],
   ["/not-a-real-page", "페이지를 찾을 수 없어요"],
 ];
@@ -103,7 +102,7 @@ try {
         throw new Error("시연 화면의 기준 영상·썸네일·촬영 UI 조건 불충족");
       if (
         path === "/mypage" &&
-        !["/studio", "/history", "/library", "/purchases"].every(
+        !["/studio", "/history", "/library", "/history?tab=learning"].every(
           (destination) => html.includes('href="' + destination + '"'),
         )
       )

@@ -57,7 +57,7 @@ export default function CatalogCarousel({ items, label }) {
       return;
     }
     const rect = viewport.getBoundingClientRect();
-    velocityRef.current = edgeScrollVelocity(event.clientX - rect.left, rect.width);
+    velocityRef.current = edgeScrollVelocity(event.clientX - rect.left, rect.width) * 0.45;
     if (!velocityRef.current) {
       stop();
     } else if (!frameRef.current) {
@@ -81,7 +81,7 @@ export default function CatalogCarousel({ items, label }) {
       {items.length > 3 && (
         <div className={styles.controls}>
           <button type="button" onClick={() => step(-1)} aria-label={label + " 이전 카드"}>←</button>
-          <span>가장자리에 마우스를 올리면 이동합니다</span>
+
           <button type="button" onClick={() => step(1)} aria-label={label + " 다음 카드"}>→</button>
         </div>
       )}

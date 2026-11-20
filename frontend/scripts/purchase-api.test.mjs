@@ -16,9 +16,6 @@ test("구매 API 계약과 환불 검증 및 실제 응답 렌더링을 확인�
   try {
     const { purchaseApi, refundRequest, refundReasons } =
       await vite.ssrLoadModule("/src/services/purchases.js");
-    const { LivePurchaseRecords } = await vite.ssrLoadModule(
-      "/src/pages/PurchaseHistoryPage.jsx",
-    );
     const { MockCheckoutCard } = await vite.ssrLoadModule(
       "/src/pages/MockCheckoutPage.jsx",
     );
@@ -135,20 +132,6 @@ test("구매 API 계약과 환불 검증 및 실제 응답 렌더링을 확인�
     assert.match(confirmed, /4,500원/);
     assert.doesNotMatch(confirmed, /5,000원/);
 
-    assert.match(
-      render(LivePurchaseRecords, { records: [bought] }),
-      /환불하기/,
-    );
-    const history = render(LivePurchaseRecords, { records: [refunded] });
-    assert.match(history, /환불 완료/);
-    assert.match(history, /환불 일시/);
-    assert.match(history, /기타/);
-    assert.match(history, /재생 문제/);
-    assert.doesNotMatch(history, /환불하기/);
-    assert.match(
-      render(LivePurchaseRecords, { records: [] }),
-      /구매 내역이 없습니다/,
-    );
   } finally {
     await vite.close();
   }

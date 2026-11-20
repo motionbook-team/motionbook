@@ -5,7 +5,7 @@ const destinations = [
   { to: "/studio", label: "자세 분석하기" },
   { to: "/history", label: "내 운동 기록" },
   { to: "/library", label: "내 라이브러리" },
-  { to: "/purchases", label: "구매 내역" },
+  { to: "/history?tab=learning", label: "구매 내역" },
 ];
 
 export default function MyPage() {

@@ -172,6 +172,7 @@ export default function VideoManagePanel({
 
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
+  const [contentType, setContentType] = useState("all");
   const [editing, setEditing] = useState(null);
   const [editTitle, setEditTitle] = useState("");
   const [editPrice, setEditPrice] = useState("0");
@@ -187,6 +188,7 @@ export default function VideoManagePanel({
       .then((rows) => {
         if (active) {
           setVideos(rows);
+          setListError("");
           setLoading(false);
         }
       })
@@ -529,6 +531,9 @@ export default function VideoManagePanel({
     return matchesText && matchesStatus;
   });
 
+  const visiblePackages = contentType === "video" ? [] : filteredPackages;
+  const visibleVideos = contentType === "package" ? [] : filtered;
+
   function renderVideoEntry(sourceVideo, index) {
     const video =
       videos.find((row) => row.referenceId === sourceVideo.referenceId) ||
@@ -862,6 +867,23 @@ export default function VideoManagePanel({
           </div>
 
           <div className={styles.libraryToolbar}>
+            {activeView === "library" && <div className={styles.contentTypeSwitch} role="group" aria-label="콘텐츠 유형">
+              {[
+                { id: "all", label: "전체" },
+                { id: "package", label: "패키지" },
+                { id: "video", label: "단일 영상" },
+              ].map((tab) => (
+                <button
+                  type="button"
+                  key={tab.id}
+                  aria-pressed={contentType === tab.id}
+                  className={contentType === tab.id ? styles.contentTypeActive : ""}
+                  onClick={() => setContentType(tab.id)}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>}
             <div className={styles.searchBox}>
               <Icon name="search" size={17} />
               <input
@@ -914,28 +936,29 @@ export default function VideoManagePanel({
               <span className={styles.spinner} />
               <p>등록한 영상을 불러오고 있습니다.</p>
             </div>
-          ) : filtered.length === 0 && filteredPackages.length === 0 ? (
+          ) : visibleVideos.length === 0 && visiblePackages.length === 0 ? (
             <div className={styles.emptyList}>
               <div className={styles.emptyIcon}>
                 <Icon name="folder" size={28} />
               </div>
               <h3>
-                {query || filter !== "all"
-                  ? "조건에 맞는 영상이 없습니다."
-                  : "아직 등록한 영상이 없습니다."}
+                {query || filter !== "all" || contentType !== "all"
+                  ? "조건에 맞는 콘텐츠가 없습니다."
+                  : "아직 등록한 콘텐츠가 없습니다."}
               </h3>
               <p>
-                {query || filter !== "all"
-                  ? "검색어 또는 상태 필터를 변경해 보세요."
-                  : "첫 번째 영상을 등록하면 이곳에서 관리할 수 있습니다."}
+                {query || filter !== "all" || contentType !== "all"
+                  ? "검색어 또는 필터를 변경해 보세요."
+                  : "첫 번째 콘텐츠를 등록하면 이곳에서 관리할 수 있습니다."}
               </p>
-              {(query || filter !== "all") && (
+              {(query || filter !== "all" || contentType !== "all") && (
                 <button
                   type="button"
                   className={styles.resetFilter}
                   onClick={() => {
                     setQuery("");
                     setFilter("all");
+                    setContentType("all");
                   }}
                 >
                   필터 초기화
@@ -944,14 +967,14 @@ export default function VideoManagePanel({
             </div>
           ) : (
             <div className={styles.videoList}>
-              {filteredPackages.map((item, index) =>
+              {visiblePackages.map((item, index) =>
                 renderPackage?.(item, index, {
                   renderVideo: (video, videoIndex) =>
                     renderVideoEntry(video, videoIndex),
                 }),
               )}
-              {filtered.map((video, index) =>
-                renderVideoEntry(video, index + filteredPackages.length),
+              {visibleVideos.map((video, index) =>
+                renderVideoEntry(video, index + visiblePackages.length),
               )}
             </div>
           )}

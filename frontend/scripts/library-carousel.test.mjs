@@ -11,8 +11,17 @@ test("default library caps each category at ten, retaining newest API order", ()
   assert.equal(result.visibleVideos.length, 10);
   assert.equal(result.visiblePackages[0], packages[0]);
   assert.equal(result.visibleVideos.at(-1), videos[9]);
-  assert.equal(chooseLibrarySections([...packages, ...videos], "packages").visiblePackages.length, 12);
-  assert.equal(chooseLibrarySections([...packages, ...videos], "videos").visibleVideos.length, 14);
+  assert.equal(chooseLibrarySections([...packages, ...videos], "packages").visiblePackages.length, 10);
+  assert.equal(chooseLibrarySections([...packages, ...videos], "videos").visibleVideos.length, 10);
+  const secondPackages = chooseLibrarySections([...packages, ...videos], "packages", 2);
+  assert.equal(secondPackages.visiblePackages.length, 2);
+  assert.equal(secondPackages.visiblePackages[0], packages[10]);
+  assert.equal(secondPackages.pageCount, 2);
+  const secondVideos = chooseLibrarySections([...packages, ...videos], "videos", 2);
+  assert.equal(secondVideos.visibleVideos.length, 4);
+  assert.equal(secondVideos.visibleVideos[0], videos[10]);
+  assert.equal(chooseLibrarySections([...packages, ...videos], "videos", 999).page, 2);
+  assert.equal(chooseLibrarySections([...packages, ...videos], "videos", -3).page, 1);
 });
 
 test("edge hover scroll is stationary at the center and accelerates toward edges", () => {

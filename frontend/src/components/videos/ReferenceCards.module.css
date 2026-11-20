@@ -92,6 +92,20 @@
   overflow-wrap: anywhere;
 }
 
+.expertName {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 8px 0 0;
+  color: #717e73;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.expertLabel {
+  color: #5d7461;
+  font-weight: 700;
+}
 .meta {
   display: flex;
   gap: 8px;
@@ -237,18 +251,38 @@
 }
 
 /* Library-only title treatment; other card usages remain unchanged. */
+.libraryGrid .body {
+  padding: 16px 18px 17px;
+}
 .libraryGrid .body h2 {
-  margin-top: 10px;
-  min-height: 2.9em;
-  font-size: 19px;
-  line-height: 1.45;
+  min-width: 0;
+  min-height: 0;
+  margin: 5px 0 0;
+  font-size: 18px;
+  line-height: 1.4;
   font-weight: 750;
   letter-spacing: -0.035em;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  display: block;
   overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
 }
+.libraryGrid .body h2 a {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
+}
+.libraryGrid .titleText {
+  display: inline-block;
+  width: max-content;
+  max-width: none;
+  white-space: nowrap;
+  will-change: transform;
+}
+.libraryGrid .expertName { margin-top: 7px; }
+.libraryGrid .meta { margin-top: 8px; }
+.libraryGrid .action { margin-top: 12px; min-height: 43px; padding: 10px 13px; }
 .libraryGrid .body h2 a {
   color: #253c30;
   text-decoration: none;
