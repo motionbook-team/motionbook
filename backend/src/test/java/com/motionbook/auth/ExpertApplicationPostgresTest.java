@@ -1,6 +1,13 @@
 package com.motionbook.auth;
 
+import com.motionbook.PoseAnalysisService;
+import com.motionbook.VideoFiles;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
+import javax.imageio.ImageIO;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -8,10 +15,13 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -20,6 +30,9 @@ import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.json.JsonMapper;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -32,6 +45,9 @@ class ExpertApplicationPostgresTest {
     private static final String APPLICATIONS = "/api/expert-applications";
     private static final String ADMIN = "/api/admin/expert-applications";
     private static final String HEADER = "X-MotionBook-Auth";
+    private static final String REFERENCES = "/api/experts/me/references";
+    private static final String PACKAGES = "/api/experts/me/packages";
+    private static final String PRODUCTS = "/api/experts/me/products/by-reference/";
 
     @DynamicPropertySource
     static void restrictDatabase(DynamicPropertyRegistry properties) {
@@ -43,6 +59,9 @@ class ExpertApplicationPostgresTest {
 
     @Autowired JdbcTemplate db;
     @Autowired WebApplicationContext context;
+    @MockitoBean VideoFiles videoFiles;
+    @MockitoBean PoseAnalysisService pose;
+    @TempDir Path temp;
 
     private final UUID user = UUID.randomUUID(), other = UUID.randomUUID(), admin = UUID.randomUUID();
     private MockMvc mvc;
@@ -205,7 +224,8 @@ class ExpertApplicationPostgresTest {
         UUID id = submit(user);
         mvc.perform(post(ADMIN + "/" + id + "/approve").session(session(admin)).header(HEADER, "1"))
             .andExpect(status().isOk());
-        mvc.perform(get("/api/auth/account/expert").session(session(user))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/auth/account/expert").session(session(user))).andExpect(status().isOk())
+            .andExpect(jsonPath("$.role").value("USER"));
         assertEquals(0, qualificationCount(legacy));
         assertEquals(legacy, db.queryForObject("SELECT expert_id FROM reference_videos WHERE reference_id = ?", UUID.class, video));
         assertEquals(legacy, db.queryForObject("SELECT expert_id FROM video_packages WHERE package_id = ?", UUID.class, pkg));
@@ -213,12 +233,210 @@ class ExpertApplicationPostgresTest {
         assertEquals("COMPLETED", db.queryForObject("SELECT status FROM purchases WHERE purchase_id = ?", String.class, purchase));
     }
 
+    @Test
+    void approvalAllowsActivityInTheSameSessionWithoutChangingRole() throws Exception {
+        var applicant = session(user);
+        mvc.perform(get("/api/auth/account/expert")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/auth/account/expert").session(applicant)).andExpect(status().isForbidden());
+        UUID id = submit(user);
+        mvc.perform(get(PACKAGES).session(applicant)).andExpect(status().isForbidden());
+
+        approve(id);
+        mvc.perform(get("/api/auth/account/expert").session(applicant)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.memberId").value(user.toString()))
+            .andExpect(jsonPath("$.role").value("USER"));
+        mvc.perform(get(PACKAGES).session(applicant)).andExpect(status().isOk());
+        mvc.perform(get(ADMIN).session(applicant)).andExpect(status().isForbidden());
+
+        db.update("UPDATE expert_qualifications SET status = 'REVOKED' WHERE member_id = ?", user);
+        mvc.perform(get(PACKAGES).session(applicant)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/auth/me").session(applicant)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.role").value("USER"));
+    }
+
+    @Test
+    void approvedUserManagesOwnVideoPackageThumbnailsAndSingleSale() throws Exception {
+        approve(submit(user));
+        var owner = session(user);
+        Path clip = Files.write(temp.resolve("test.mp4"), new byte[] {1, 2, 3});
+        when(videoFiles.save(any(), any(), eq("references")))
+            .thenReturn(new VideoFiles.Saved(clip, "test.mp4", 10));
+        var upload = new MockMultipartFile("video", "test.mp4", "video/mp4", new byte[] {1, 2, 3});
+        var created = mvc.perform(multipart(REFERENCES).file(upload).session(owner).header(HEADER, "1")
+            .param("expertId", user.toString()).param("newExerciseName", "Plank")
+            .param("title", "My reference").param("priceKrw", "5000").param("filmingDirection", "SIDE"))
+            .andExpect(status().isCreated()).andExpect(jsonPath("$.expertId").value(user.toString()))
+            .andReturn().getResponse().getContentAsString();
+        UUID video = jsonId(created, "referenceId");
+        when(videoFiles.find(video, "references")).thenReturn(clip);
+        assertEquals(user, db.queryForObject(
+            "SELECT expert_id FROM reference_videos WHERE reference_id = ?", UUID.class, video));
+
+        mvc.perform(get(REFERENCES).session(owner).param("expertId", user.toString()))
+            .andExpect(status().isOk()).andExpect(jsonPath("$[0].referenceId").value(video.toString()));
+        mvc.perform(get(REFERENCES + "/" + video + "/video").session(owner).param("expertId", user.toString()))
+            .andExpect(status().isOk());
+        mvc.perform(patch(REFERENCES + "/" + video).session(owner).header(HEADER, "1")
+            .param("expertId", user.toString()).contentType("application/json").content("{\"title\":\"Updated\"}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.title").value("Updated"));
+        mvc.perform(get("/api/experts/me/video-status").session(owner))
+            .andExpect(status().isOk()).andExpect(jsonPath("$[0].reference_id").value(video.toString()));
+        mvc.perform(multipart(REFERENCES + "/" + video + "/thumbnail").file(thumbnail())
+            .session(owner).header(HEADER, "1")).andExpect(status().isNoContent());
+
+        db.update("UPDATE reference_videos SET processing_status = 'READY' WHERE reference_id = ?", video);
+        mvc.perform(put(REFERENCES + "/" + video + "/publication").session(owner).header(HEADER, "1")
+            .contentType("application/json").content("{\"published\":false}")).andExpect(status().isOk());
+        mvc.perform(post(REFERENCES + "/" + video + "/publish").session(owner).header(HEADER, "1"))
+            .andExpect(status().isOk());
+        mvc.perform(put(REFERENCES + "/" + video + "/sale").session(owner).header(HEADER, "1")
+            .contentType("application/json").content("{\"priceKrw\":5500}")).andExpect(status().isOk());
+        mvc.perform(get(PRODUCTS + video).session(owner)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("UNREGISTERED"));
+
+        UUID pkg = createPackage(owner, video);
+        mvc.perform(get(PACKAGES).session(owner)).andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].packageId").value(pkg.toString()));
+        mvc.perform(put(PACKAGES + "/" + pkg).session(owner).header(HEADER, "1")
+            .contentType("application/json").content(packageBody("Updated package", video)))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.title").value("Updated package"));
+        mvc.perform(patch(PACKAGES + "/" + pkg + "/price").session(owner).header(HEADER, "1")
+            .contentType("application/json").content("{\"priceKrw\":6500}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.priceKrw").value(6500));
+        mvc.perform(multipart(PACKAGES + "/" + pkg + "/thumbnail").file(thumbnail())
+            .session(owner).header(HEADER, "1")).andExpect(status().isNoContent());
+        mvc.perform(post(PACKAGES + "/" + pkg + "/publish").session(owner).header(HEADER, "1"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.publicationStatus").value("PUBLISHED"));
+        mvc.perform(post(PACKAGES + "/" + pkg + "/archive").session(owner).header(HEADER, "1"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.publicationStatus").value("ARCHIVED"));
+        mvc.perform(delete(PACKAGES + "/" + pkg).session(owner).header(HEADER, "1")).andExpect(status().isNoContent());
+
+        var sale = mvc.perform(put(PRODUCTS + video).session(owner).header(HEADER, "1")
+            .contentType("application/json").content("{\"saleActive\":true}"))
+            .andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("ACTIVE"))
+            .andReturn().getResponse().getContentAsString();
+        UUID product = jsonId(sale, "productId");
+        var bought = mvc.perform(post("/api/purchases").session(session(other)).header(HEADER, "1")
+            .contentType("application/json").content("{\"productId\":\"" + product + "\"}"))
+            .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        UUID purchase = jsonId(bought, "purchaseId");
+        mvc.perform(get("/api/experts/me/sales").session(owner))
+            .andExpect(status().isOk()).andExpect(jsonPath("$[0].purchaseId").value(purchase.toString()));
+        mvc.perform(delete(REFERENCES + "/" + video).session(owner).header(HEADER, "1")
+            .param("expertId", user.toString())).andExpect(status().isConflict());
+        mvc.perform(put(PRODUCTS + video).session(owner).header(HEADER, "1")
+            .contentType("application/json").content("{\"saleActive\":false}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.productId").value(product.toString()));
+        assertEquals("COMPLETED", db.queryForObject(
+            "SELECT status FROM purchases WHERE purchase_id = ?", String.class, purchase));
+
+        UUID unused = reference(user);
+        mvc.perform(delete(REFERENCES + "/" + unused).session(owner).header(HEADER, "1")
+            .param("expertId", user.toString())).andExpect(status().isNoContent());
+        assertEquals(0, db.queryForObject(
+            "SELECT count(*) FROM reference_videos WHERE reference_id = ?", Integer.class, unused));
+    }
+
+    @Test
+    void qualificationKeepsOwnershipAndExistingAdministratorExceptions() throws Exception {
+        approve(submit(user));
+        approve(submit(other));
+        UUID foreign = reference(other);
+        UUID pkg = createPackage(session(other), foreign);
+        var applicant = session(user);
+
+        mvc.perform(get(REFERENCES).session(applicant).param("expertId", other.toString()))
+            .andExpect(status().isForbidden());
+        mvc.perform(patch(REFERENCES + "/" + foreign).session(applicant).header(HEADER, "1")
+            .param("expertId", user.toString()).contentType("application/json").content("{}"))
+            .andExpect(status().isForbidden());
+        mvc.perform(delete(REFERENCES + "/" + foreign).session(applicant).header(HEADER, "1")
+            .param("expertId", user.toString())).andExpect(status().isForbidden());
+        mvc.perform(multipart(REFERENCES + "/" + foreign + "/thumbnail").file(thumbnail())
+            .session(applicant).header(HEADER, "1")).andExpect(status().isForbidden());
+        mvc.perform(post(PACKAGES).session(applicant).header(HEADER, "1")
+            .contentType("application/json").content(packageBody("Foreign video", foreign)))
+            .andExpect(status().isForbidden());
+        mvc.perform(put(PACKAGES + "/" + pkg).session(applicant).header(HEADER, "1")
+            .contentType("application/json").content(packageBody("Foreign package", foreign)))
+            .andExpect(status().isForbidden());
+        mvc.perform(multipart(PACKAGES + "/" + pkg + "/thumbnail").file(thumbnail())
+            .session(applicant).header(HEADER, "1")).andExpect(status().isForbidden());
+        mvc.perform(put(PRODUCTS + foreign).session(applicant).header(HEADER, "1")
+            .contentType("application/json").content("{\"saleActive\":true}"))
+            .andExpect(status().isForbidden());
+
+        var administrator = session(admin);
+        mvc.perform(multipart(REFERENCES + "/" + foreign + "/thumbnail").file(thumbnail())
+            .session(administrator).header(HEADER, "1")).andExpect(status().isNoContent());
+        mvc.perform(patch(PACKAGES + "/" + pkg + "/price").session(administrator).header(HEADER, "1")
+            .contentType("application/json").content("{\"priceKrw\":9000}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.expertId").value(other.toString()));
+        mvc.perform(get(PRODUCTS + foreign).session(administrator)).andExpect(status().isForbidden());
+        mvc.perform(get(PRODUCTS + reference(admin)).session(administrator)).andExpect(status().isOk());
+    }
+
+    @Test
+    void rolloutPreservesExistingExpertBehaviorWhileLegacyPolicyIsPending() throws Exception {
+        UUID legacy = UUID.randomUUID();
+        member(legacy, "EXPERT");
+        var account = session(legacy);
+        mvc.perform(get(APPLICATIONS + "/me").session(account)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.qualificationStatus").value("UNKNOWN"));
+        mvc.perform(get(PACKAGES).session(account)).andExpect(status().isOk());
+        db.update("""
+            INSERT INTO expert_qualifications(member_id, status, source)
+            VALUES (?, 'REVOKED', 'LEGACY_ROLE')
+            """, legacy);
+        mvc.perform(get(APPLICATIONS + "/me").session(account)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.qualificationStatus").value("REVOKED"));
+        mvc.perform(get(PACKAGES).session(account)).andExpect(status().isOk());
+        mvc.perform(get(ADMIN).session(account)).andExpect(status().isForbidden());
+    }
+
+    private void approve(UUID applicationId) throws Exception {
+        mvc.perform(post(ADMIN + "/" + applicationId + "/approve").session(session(admin)).header(HEADER, "1"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("APPROVED"));
+    }
+
+    private UUID createPackage(MockHttpSession owner, UUID video) throws Exception {
+        var response = mvc.perform(post(PACKAGES).session(owner).header(HEADER, "1")
+            .contentType("application/json").content(packageBody("My package", video)))
+            .andExpect(status().isCreated()).andReturn();
+        return jsonId(response.getResponse().getContentAsString(), "packageId");
+    }
+
+    private static String packageBody(String title, UUID video) {
+        return """
+            {"title":"%s","priceKrw":7000,"referenceIds":["%s"]}
+            """.formatted(title, video);
+    }
+
+    private UUID reference(UUID owner) {
+        UUID video = UUID.randomUUID();
+        db.update("""
+            INSERT INTO reference_videos(reference_id, expert_id, exercise_id, title,
+                original_file_name, duration_seconds, processing_status)
+            VALUES (?, ?, 'PLANK', 'Ownership fixture', 'test.mp4', 10, 'READY')
+            """, video, owner);
+        return video;
+    }
+
+    private static MockMultipartFile thumbnail() throws Exception {
+        var contents = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(24, 24, BufferedImage.TYPE_INT_RGB), "png", contents);
+        return new MockMultipartFile("thumbnail", "cover.png", "image/png", contents.toByteArray());
+    }
+
+    private static UUID jsonId(String response, String field) {
+        return UUID.fromString(JsonMapper.builder().build().readTree(response).path(field).asText());
+    }
+
     private UUID submit(UUID memberId) throws Exception {
         var response = mvc.perform(post(APPLICATIONS).header(HEADER, "1").session(session(memberId))
             .contentType("application/json").content("{\"memberId\":\"" + admin + "\"}"))
             .andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("PENDING")).andReturn();
-        return UUID.fromString(JsonMapper.builder().build().readTree(response.getResponse().getContentAsString())
-            .path("applicationId").asText());
+        return jsonId(response.getResponse().getContentAsString(), "applicationId");
     }
 
     private void member(UUID id, String role) {
