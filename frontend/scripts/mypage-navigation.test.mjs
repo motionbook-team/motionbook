@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router";
+import { createServer } from "vite";
+
+test("학습실·기록 메뉴를 마이페이지에 모으고 나머지 헤더를 유지한다", async () => {
+  const vite = await createServer({
+    configFile: false,
+    oxc: { jsx: { runtime: "automatic" } },
+    server: { middlewareMode: true, watch: null, ws: false },
+    optimizeDeps: { noDiscovery: true, include: [] },
+    appType: "custom",
+  });
+  try {
+    const { default: MyPage } = await vite.ssrLoadModule(
+      "/src/pages/MyPage.jsx",
+    );
+    const { default: Header } = await vite.ssrLoadModule(
+      "/src/components/layout/SiteHeader.jsx",
+    );
+    const { AuthContext } = await vite.ssrLoadModule(
+      "/src/context/authContext.js",
+    );
+    const { AppContext } = await vite.ssrLoadModule(
+      "/src/context/appContext.js",
+    );
+    const render = (Component, member = null, role = "user") =>
+      renderToStaticMarkup(
+        createElement(
+          MemoryRouter,
+          null,
+          createElement(
+            AppContext.Provider,
+            { value: { role, SetRole() {}, go() {} } },
+            createElement(
+              AuthContext.Provider,
+              { value: { member, loading: false } },
+              createElement(Component),
+            ),
+          ),
+        ),
+      );
+    const page = render(MyPage);
+    for (const [path, label] of [
+      ["/studio", "자세 분석하기"],
+      ["/my-learning", "내 학습실"],
+      ["/history", "내 운동 기록"],
+      ["/library", "내 라이브러리"],
+      ["/history?tab=learning", "구매 내역"],
+    ]) {
+      assert.ok(page.includes(`href="${path}"`));
+      assert.ok(page.includes(label));
+    }
+    assert.equal((page.match(/<li/g) ?? []).length, 5);
+    for (const member of [null, { memberId: "test", role: "USER" }]) {
+      const header = render(Header, member);
+      assert.doesNotMatch(header, />내 학습실<|>내 기록</);
+      for (const label of [
+        "홈",
+        "라이브러리",
+        "전문가 찾기",
+        "자세 분석 시연",
+        "마이페이지",
+      ])
+        assert.ok(header.includes(label));
+      assert.doesNotMatch(header, />운동 패키지</);
+      assert.ok(header.includes(member ? "내 계정" : "로그인하기"));
+    }
+    assert.match(
+      render(Header, { memberId: "expert", role: "EXPERT" }, "expert"),
+      /전문가 개인 페이지/,
+    );
+    assert.match(
+      render(Header, { memberId: "admin", role: "ADMIN" }, "admin"),
+      /회원 조회/,
+    );
+  } finally {
+    await vite.close();
+  }
+});
