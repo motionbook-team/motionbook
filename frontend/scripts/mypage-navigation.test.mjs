@@ -44,16 +44,16 @@ test("학습실·기록 메뉴를 마이페이지에 모으고 나머지 헤더�
       );
     const page = render(MyPage);
     for (const [path, label] of [
-      ["/studio", "자세 분석하기"],
       ["/my-learning", "내 학습실"],
       ["/history", "내 운동 기록"],
-      ["/library", "내 라이브러리"],
       ["/history?tab=learning", "구매 내역"],
     ]) {
       assert.ok(page.includes(`href="${path}"`));
       assert.ok(page.includes(label));
     }
-    assert.equal((page.match(/<li/g) ?? []).length, 5);
+    assert.equal((page.match(/<li/g) ?? []).length, 3);
+    assert.doesNotMatch(page, /내 라이브러리|자세 분석하기/);
+    assert.doesNotMatch(page, /href="\/(?:library|studio)"/);
     for (const member of [null, { memberId: "test", role: "USER" }]) {
       const header = render(Header, member);
       assert.doesNotMatch(header, />내 학습실<|>내 기록</);
