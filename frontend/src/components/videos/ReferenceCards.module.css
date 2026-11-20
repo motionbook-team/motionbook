@@ -239,11 +239,15 @@
 /* Library-only title treatment; other card usages remain unchanged. */
 .libraryGrid .body h2 {
   margin-top: 10px;
-  min-height: 0;
+  min-height: 2.9em;
   font-size: 19px;
   line-height: 1.45;
   font-weight: 750;
   letter-spacing: -0.035em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 .libraryGrid .body h2 a {
   color: #253c30;
@@ -281,5 +285,38 @@
 }
 
 /* MotionBook shared radius: explicit component classes. */
-:where(.card, .modal) { border-radius: var(--radius-surface); }
+:where(.card, .modal) {
+  border-radius: var(--radius-surface);
+}
 /* end shared radius */
+
+/* Three cards visible on desktop; scroll track remains horizontal at all sizes. */
+.carouselGrid {
+  display: grid;
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 46px) / 3);
+  gap: 23px;
+}
+.libraryGrid .card {
+  position: relative;
+  transform-origin: 50% 50%;
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 180ms ease-out, box-shadow 180ms ease-out, border-color 180ms ease-out;
+  box-shadow: 0 7px 11px -12px rgba(20, 43, 28, .15);
+  will-change: auto;
+}
+.libraryGrid .card:hover,
+.libraryGrid .card:focus-within {
+  border-color: #c1cfc0;
+  box-shadow: var(--shadow-x, 0px) var(--shadow-y, 16px) var(--shadow-blur, 19px) -15px rgba(20, 43, 28, .29);
+}
+@media (max-width: 800px) {
+  .carouselGrid { grid-auto-columns: calc((100% - 18px) / 2); gap: 18px; }
+}
+@media (max-width: 520px) {
+  .carouselGrid { grid-auto-columns: min(82%, 340px); gap: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .libraryGrid .card { transition: none; transform: none !important; }
+}

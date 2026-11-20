@@ -249,5 +249,53 @@
 }
 
 /* MotionBook shared radius: explicit component classes. */
-:where(.status) { border-radius: var(--radius-surface); }
+:where(.filters, .status, .reset, .search input, .searchField select) { border-radius: var(--radius-surface); }
 /* end shared radius */
+
+/* Separate visual sections for package and individual videos. */
+.contentSections { display: flex; flex-direction: column; gap: 32px; }
+.contentSection { min-width: 0; }
+.contentSection + .contentSection { border-top: 1px solid #dce2d9; padding-top: 28px; }
+.sectionHeading { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 18px; }
+.sectionEyebrow { display: block; color: #ae7966; font-size: 10px; font-weight: 800; letter-spacing: .12em; margin-bottom: 7px; }
+.sectionHeading h2 { margin: 0; font-size: clamp(20px, 2vw, 25px); line-height: 1.25; font-weight: 800; color: #26372d; }
+.sectionHeading p { color: #747f76; font-size: 12px; margin: 7px 0 0; }
+.sectionCount { color: #293c30; background: #edf1e9; border-radius: 999px; font-size: 12px; font-weight: 700; padding: 6px 11px; white-space: nowrap; }
+
+.sectionActions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px; }
+.viewAll { display: inline-flex; align-items: center; gap: 8px; color: #293c30; font-size: 12px; font-weight: 800; text-decoration: none; white-space: nowrap; border-bottom: 1px solid #8caa92; padding: 5px 0; }
+.viewAll:hover, .viewAll:focus-visible { color: #557c53; border-bottom-color: currentColor; }
+@media (max-width: 520px) { .sectionHeading { align-items: flex-start; } .sectionActions { gap: 6px; } .sectionCount { display: none; } }
+
+/* Search field dropdown and aligned search input. */
+.toolbar { gap: 0; }
+.searchField { flex: 0 0 122px; align-self: stretch; }
+.searchField select {
+  width: 100%;
+  height: 43px;
+  background: #f7f8f4;
+  border: 1px solid #dce2d9;
+  border-right: 0;
+  padding: 0 10px;
+  color: #293c30;
+  font-size: 12px;
+  cursor: pointer;
+}
+.searchField select:focus-visible, .search input:focus-visible { outline: 2px solid #7c9b7f; outline-offset: 1px; }
+.search { flex: 0 1 300px; }
+.sectionHeading { margin-bottom: 4px; align-items: end; }
+.sectionActions { align-self: end; }
+.sectionSubrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+.sectionSubrow p { margin: 0; color: #747f76; font-size: 12px; }
+.sectionSubrow .viewAll { margin-left: auto; }
+@media (max-width: 650px) {
+  .toolbar { flex-direction: row; align-items: center; }
+  .searchField { flex-basis: 120px; }
+  .search { flex: 1 1 auto; width: auto; padding-bottom: 0; }
+}

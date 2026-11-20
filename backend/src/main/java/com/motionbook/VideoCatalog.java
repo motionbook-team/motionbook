@@ -64,7 +64,7 @@ public class VideoCatalog {
 
     /** 영상 조회는 서버 메모리가 아닌 PostgreSQL 데이터를 읽습니다. */
     public List<ReferenceVideo> all() {
-        return db.query("SELECT * FROM reference_videos ORDER BY title", mapper);
+        return db.query("SELECT * FROM reference_videos ORDER BY created_at DESC, reference_id DESC", mapper);
     }
 
     public ReferenceVideo require(UUID id) {

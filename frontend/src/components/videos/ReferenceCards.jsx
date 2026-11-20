@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import ContentPoster from "./ContentPoster.jsx";
+import { cardTilt } from "./cardTilt.js";
 import styles from "./ReferenceCards.module.css";
 
 const formatPrice = (price) =>
@@ -10,9 +11,9 @@ const formatDuration = (seconds) => {
   return Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0");
 };
 
-export default function ReferenceCards({ items, libraryStyle = false }) {
+export default function ReferenceCards({ items, libraryStyle = false, carousel = false }) {
   return (
-    <div className={`${styles.grid} ${libraryStyle ? styles.libraryGrid : ""}`}>
+    <div className={`${styles.grid} ${libraryStyle ? styles.libraryGrid : ""} ${carousel ? styles.carouselGrid : ""}`}>
       {items.map((item) => {
         const isPackage = Boolean(item.packageId);
         const url = isPackage
@@ -28,6 +29,27 @@ export default function ReferenceCards({ items, libraryStyle = false }) {
           <article
             key={isPackage ? item.packageId : item.referenceId}
             className={styles.card}
+            onPointerMove={(event) => {
+              if (!libraryStyle || event.pointerType !== "mouse" ||
+                  window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+              const bounds = event.currentTarget.getBoundingClientRect();
+              const tilt = cardTilt(event.clientX - bounds.left, event.clientY - bounds.top,
+                bounds.width, bounds.height);
+              event.currentTarget.style.setProperty("--tilt-x", tilt.x + "deg");
+              event.currentTarget.style.setProperty("--tilt-y", tilt.y + "deg");
+              const horizontal = Math.max(-1, Math.min(1, (event.clientX - bounds.left) / bounds.width * 2 - 1));
+              const vertical = Math.max(-1, Math.min(1, (event.clientY - bounds.top) / bounds.height * 2 - 1));
+              event.currentTarget.style.setProperty("--shadow-x", (-horizontal * 9).toFixed(1) + "px");
+              event.currentTarget.style.setProperty("--shadow-y", (16 - vertical * 5).toFixed(1) + "px");
+              event.currentTarget.style.setProperty("--shadow-blur", (19 + Math.max(Math.abs(horizontal), Math.abs(vertical)) * 7).toFixed(1) + "px");
+            }}
+            onPointerLeave={(event) => {
+              event.currentTarget.style.removeProperty("--tilt-x");
+              event.currentTarget.style.removeProperty("--tilt-y");
+              event.currentTarget.style.removeProperty("--shadow-x");
+              event.currentTarget.style.removeProperty("--shadow-y");
+              event.currentTarget.style.removeProperty("--shadow-blur");
+            }}
           >
             <ContentPoster
               item={item}

@@ -16,6 +16,8 @@ const heroImages = [
 ];
 import { useApp } from "../context/appContext.js";
 import { referenceApi } from "../services/references.js";
+import { commerceApi } from "../services/commerce.js";
+import { mergePublicCatalog } from "../services/publicCatalog.js";
 import ReferenceCards from "../components/videos/ReferenceCards.jsx";
 import VideoState from "../components/videos/VideoState.jsx";
 
@@ -36,10 +38,16 @@ export default function HomePage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    referenceApi
-      .list({}, { signal: controller.signal })
-      .then((rows) => {
-        if (!controller.signal.aborted) setReferences(rows);
+    Promise.all([
+      referenceApi.list({}, { signal: controller.signal }),
+      commerceApi.catalogAccess(),
+      commerceApi.packages(),
+    ])
+      .then(([videos, rights, packages]) => {
+        if (!controller.signal.aborted) {
+          setReferences(mergePublicCatalog(videos, packages, rights));
+          setReferencesError(null);
+        }
       })
       .catch((error) => {
         if (!controller.signal.aborted) setReferencesError(error);

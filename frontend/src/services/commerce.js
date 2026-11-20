@@ -17,7 +17,7 @@ export function packageVisibilityAction(status, videosReady) {
 export const commerceApi = {
   packages: (expertId) =>
     apiRequest(
-      "/packages" +
+      "/catalog/packages" +
         (expertId ? "?expertId=" + encodeURIComponent(expertId) : ""),
     ),
   package: (id) => apiRequest("/packages/" + encodeURIComponent(id)),

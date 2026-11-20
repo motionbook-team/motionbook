@@ -18,7 +18,7 @@ public class CommerceController {
     }
     public CommerceController(CommerceService commerce) { this.commerce=commerce; }
 
-    @GetMapping("/packages")
+    @GetMapping("/catalog/packages")
     public List<CommerceService.PackageView> list(@RequestParam(required=false) UUID expertId) {
         return commerce.publicPackages(expertId);
     }
