@@ -1,6 +1,7 @@
 package com.motionbook;
 
 import com.motionbook.auth.CurrentMember;
+import com.motionbook.auth.ExpertActivityAccess;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.*;
 import org.springframework.http.HttpStatus;
@@ -26,9 +27,12 @@ public class CommerceService {
 
     private final JdbcTemplate db;
     private final CurrentMember current;
-    public CommerceService(JdbcTemplate db, CurrentMember current) {
+    private final ExpertActivityAccess expertActivity;
+
+    public CommerceService(JdbcTemplate db, CurrentMember current, ExpertActivityAccess expertActivity) {
         this.db = db;
         this.current = current;
+        this.expertActivity = expertActivity;
     }
 
     private static ApiException error(HttpStatus status, String message) {
@@ -36,7 +40,7 @@ public class CommerceService {
     }
 
     public UUID expert(HttpServletRequest request) {
-        return current.requireRole(request, "EXPERT").memberId();
+        return expertActivity.require(request).memberId();
     }
 
     private boolean isAdmin(HttpServletRequest request) {

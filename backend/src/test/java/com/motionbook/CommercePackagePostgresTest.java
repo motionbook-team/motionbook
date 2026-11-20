@@ -1,6 +1,7 @@
 package com.motionbook;
 
 import com.motionbook.auth.CurrentMember;
+import com.motionbook.auth.ExpertActivityAccess;
 import com.motionbook.auth.MemberAuthService;
 import com.motionbook.auth.MemberRepository;
 import java.util.List;
@@ -57,7 +58,7 @@ class CommercePackagePostgresTest {
                 """, id, expert);
         }
         var members = new CurrentMember(new MemberAuthService(new MemberRepository(db)));
-        commerce = new CommerceService(db, members);
+        commerce = new CommerceService(db, members, new ExpertActivityAccess(members, db));
         purchases = new PurchaseService(new PurchaseRepository(db),
             new VideoCatalog(db, "unused-package-test-dir"));
     }

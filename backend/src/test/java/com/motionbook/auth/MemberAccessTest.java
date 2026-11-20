@@ -34,6 +34,8 @@ class MemberAccessTest {
         db.execute("CREATE SCHEMA \"" + schema + "\"");
         source.getConnection().setSchema(schema);
         new ResourceDatabasePopulator(new ClassPathResource("db/migration/V5__create_members.sql")).execute(source);
+        // Minimal qualification fixture for this portable test. PostgreSQL tests apply the full V16.
+        db.execute("CREATE TABLE expert_qualifications (member_id UUID PRIMARY KEY, status VARCHAR(16) NOT NULL)");
         var repository = new MemberRepository(db);
         userId = repository.create("user@example.com", "private-test-hash").memberId();
         expertId = repository.create("expert@example.com", "private-test-hash").memberId();
@@ -44,7 +46,7 @@ class MemberAccessTest {
         var service = new MemberAuthService(repository);
         var current = new CurrentMember(service);
         mvc = MockMvcBuilders.standaloneSetup(
-            new MemberAuthController(service, current),
+            new MemberAuthController(service, current, new ExpertActivityAccess(current, db)),
             new AdminMemberController(current, new AdminMemberRepository(db)))
             .setControllerAdvice(new MemberAuthErrorHandler()).build();
     }
