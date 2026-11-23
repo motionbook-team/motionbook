@@ -2,6 +2,7 @@ package com.motionbook;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
@@ -12,14 +13,21 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/api/studio")
 public class StudioModelController {
     private final StudioModelWorkflowService workflow;
+    private final AnalysisWorkflowService analyses;
 
-    public StudioModelController(StudioModelWorkflowService workflow) {
+    public StudioModelController(StudioModelWorkflowService workflow, AnalysisWorkflowService analyses) {
         this.workflow = workflow;
+        this.analyses = analyses;
     }
 
     @GetMapping("/models")
     public List<StudioModelWorkflowService.ModelStatus> models() {
         return workflow.models();
+    }
+
+    @GetMapping("/model-analyses/{analysisId}/status")
+    public AnalysisWorkflowService.AnalysisStatus status(@PathVariable UUID analysisId) {
+        return analyses.studioStatus(analysisId);
     }
 
     @PostMapping(value = "/model-analyses", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

@@ -1,5 +1,6 @@
 package com.motionbook;
 
+import com.motionbook.auth.CurrentMember;
 import java.io.IOException;
 import java.util.UUID;
 import jakarta.servlet.http.HttpServletRequest;
@@ -14,13 +15,14 @@ import org.springframework.web.multipart.MultipartFile;
 public class AnalysisController {
     private final AnalysisWorkflowService workflow;
     private final CommerceService commerce;
+    private final CurrentMember current;
 
     @Autowired
-    public AnalysisController(AnalysisWorkflowService workflow, CommerceService commerce) {
+    public AnalysisController(AnalysisWorkflowService workflow, CommerceService commerce, CurrentMember current) {
         this.workflow = workflow;
         this.commerce = commerce;
+        this.current = current;
     }
-    AnalysisController(AnalysisWorkflowService workflow) { this(workflow, null); }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.ACCEPTED)
@@ -28,12 +30,9 @@ public class AnalysisController {
         @RequestParam UUID referenceId,
         @RequestParam MultipartFile video, HttpServletRequest request
     ) throws IOException {
+        UUID memberId = current.require(request).memberId();
         if (commerce != null) commerce.requireVideoAccess(referenceId, request);
-        return workflow.submit(referenceId, video);
-    }
-
-    AnalysisWorkflowService.Submission submit(UUID referenceId, MultipartFile video) throws IOException {
-        return submit(referenceId, video, null);
+        return workflow.submit(referenceId, video, memberId);
     }
     @GetMapping("/{analysisId}/details")
     public java.util.Map<String, Object> details(@PathVariable UUID analysisId) throws IOException {
@@ -41,7 +40,9 @@ public class AnalysisController {
     }
 
     @GetMapping("/{analysisId}/status")
-    public AnalysisWorkflowService.AnalysisStatus status(@PathVariable UUID analysisId) {
-        return workflow.status(analysisId);
+    public AnalysisWorkflowService.AnalysisStatus status(
+        @PathVariable UUID analysisId, HttpServletRequest request
+    ) {
+        return workflow.status(analysisId, current.require(request).memberId());
     }
 }
