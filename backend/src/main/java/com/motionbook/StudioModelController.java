@@ -1,5 +1,6 @@
 package com.motionbook;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
@@ -33,8 +34,10 @@ public class StudioModelController {
     @PostMapping(value = "/model-analyses", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.ACCEPTED)
     public AnalysisWorkflowService.Submission submit(
-        @RequestParam String exerciseId, @RequestParam MultipartFile video
+        @RequestParam String exerciseId, @RequestParam MultipartFile video, HttpServletRequest request
     ) throws IOException {
-        return workflow.submit(exerciseId, video);
+        var submission = workflow.submit(exerciseId, video);
+        StudioResultSession.grant(request, submission.analysisId());
+        return submission;
     }
 }

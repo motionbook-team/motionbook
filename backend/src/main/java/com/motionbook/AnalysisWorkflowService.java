@@ -158,11 +158,6 @@ public class AnalysisWorkflowService {
         return new Submission(analysisId, "QUEUED");
     }
 
-    public AnalysisStatus status(UUID analysisId) {
-        // Existing details endpoint is maintained by another owner and is unchanged.
-        return queryStatus(analysisId, null, false);
-    }
-
     public AnalysisStatus status(UUID analysisId, UUID userId) {
         Objects.requireNonNull(userId, "Authenticated member UUID is required");
         return queryStatus(analysisId, userId, false);
@@ -176,7 +171,7 @@ public class AnalysisWorkflowService {
     private AnalysisStatus queryStatus(UUID analysisId, UUID userId, boolean studioOnly) {
         String scope = studioOnly
             ? " AND analysis_mode = 'MODEL_INFERENCE' AND user_id IS NULL"
-            : userId == null ? "" : " AND user_id = ?";
+            : " AND user_id = ?";
         Object[] args = userId == null ? new Object[] {analysisId}
             : new Object[] {analysisId, userId};
         List<AnalysisStatus> rows = db.query("""
@@ -193,19 +188,6 @@ public class AnalysisWorkflowService {
             ), args);
         if (rows.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "분석 요청을 찾을 수 없습니다.");
         return rows.get(0);
-    }
-
-    public Map<String, Object> commonDetails(UUID analysisId) throws IOException {
-        AnalysisStatus analysis = status(analysisId);
-        if (!"COMPLETED".equals(analysis.status())) {
-            throw new ApiException(HttpStatus.CONFLICT, "Analysis is not completed.");
-        }
-        Path result = uploadRoot.resolve("analysis-runs").resolve(analysisId.toString())
-            .resolve("common-result.json");
-        if (!Files.isRegularFile(result)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "Common comparison details are unavailable.");
-        }
-        return mapper.readValue(result.toFile(), new tools.jackson.core.type.TypeReference<>() {});
     }
 
     private static Instant instantOrNull(java.sql.Timestamp value) {
