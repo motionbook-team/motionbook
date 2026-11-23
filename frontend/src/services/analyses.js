@@ -23,7 +23,12 @@ export const analysisApi = {
     apiRequest("/analyses/" + encodeURIComponent(analysisId) + "/result", {
       signal,
     }),
-  mine: ({ signal } = {}) => apiRequest("/analyses", { signal }),
+  mine: ({ page = 0, size = 20, signal } = {}) =>
+    apiRequest(
+      "/analyses?" +
+        new URLSearchParams({ page: String(page), size: String(size) }),
+      { signal },
+    ),
 };
 
 export const studioModelApi = {

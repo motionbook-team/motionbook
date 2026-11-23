@@ -1,0 +1,74 @@
+package com.motionbook;
+
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import org.h2.jdbcx.JdbcDataSource;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
+import static org.junit.jupiter.api.Assertions.*;
+
+class AnalysisHistoryRepositoryTest {
+    JdbcTemplate db;
+    @BeforeEach void setup() {
+        var source = new JdbcDataSource();
+        source.setURL("jdbc:h2:mem:" + UUID.randomUUID() + ";MODE=PostgreSQL;DB_CLOSE_DELAY=-1");
+        db = new JdbcTemplate(source);
+        db.execute("CREATE TABLE user_video_uploads(upload_id UUID PRIMARY KEY, exercise_id VARCHAR(32), original_file_name TEXT, duration_seconds DOUBLE PRECISION)");
+        db.execute("CREATE TABLE analysis_jobs(analysis_id UUID PRIMARY KEY, upload_id UUID, user_id UUID, analysis_mode VARCHAR(24), status VARCHAR(24), created_at TIMESTAMP WITH TIME ZONE, finished_at TIMESTAMP WITH TIME ZONE)");
+        db.execute("CREATE TABLE motionbook_analysis_results(analysis_id UUID PRIMARY KEY, exercise_id VARCHAR(32), score DOUBLE PRECISION, feedback_json TEXT)");
+    }
+    static void insert(JdbcTemplate db, UUID id, UUID owner, String mode, String status, String exercise, Instant created, Double score) {
+        UUID upload = UUID.randomUUID();
+        db.update("INSERT INTO user_video_uploads(upload_id,exercise_id,original_file_name,duration_seconds) VALUES(?,?,?,?)", upload, exercise, "history-contract-fixture.mp4", 10);
+        db.update("INSERT INTO analysis_jobs(analysis_id,upload_id,user_id,analysis_mode,status,created_at,finished_at) VALUES(?,?,?,?,?,?,?)", id, upload, owner, mode, status, Timestamp.from(created), "COMPLETED".equals(status) ? Timestamp.from(created.plusSeconds(20)) : null);
+        if (score != null) db.update("INSERT INTO motionbook_analysis_results(analysis_id,exercise_id,score,feedback_json) VALUES(?,?,?,?)", id,exercise,score,"[\"fixture feedback\"]");
+    }
+    static void verifyOwnershipAndStatuses(JdbcTemplate db) {
+        UUID owner=UUID.randomUUID(), other=UUID.randomUUID();
+        Instant created=Instant.parse("2026-11-20T12:00:00Z");
+        String[] statuses={"QUEUED","EXTRACTING","COMPARING","COMPLETED","FAILED","NOT_COMPARABLE"};
+        for (int i=0;i<statuses.length;i++) insert(db,UUID.randomUUID(),owner,i%2==0?"COMMON_COMPARISON":"PRECISION",statuses[i],i==0?null:"SQUAT",created.plusSeconds(i),i==3?83.7797955:null);
+        insert(db,UUID.randomUUID(),other,"PRECISION","COMPLETED","PUSHUP",created,99.0);
+        insert(db,UUID.randomUUID(),null,"COMMON_COMPARISON","COMPLETED","PLANK",created,88.0);
+        insert(db,UUID.randomUUID(),owner,"MODEL_INFERENCE","COMPLETED","SQUAT",created,null);
+        var repository=new AnalysisHistoryRepository(db);
+        var result=repository.mine(owner,0,20);
+        assertEquals(6,result.items().size());
+        assertEquals(Set.of(statuses),result.items().stream().map(AnalysisHistoryResponse.Item::status).collect(Collectors.toSet()));
+        assertEquals(Set.of("COMMON_COMPARISON","PRECISION"),result.items().stream().map(AnalysisHistoryResponse.Item::analysisMode).collect(Collectors.toSet()));
+        var completed=result.items().stream().filter(item->item.status().equals("COMPLETED")).findFirst().orElseThrow();
+        assertEquals(83.7797955,completed.score());
+        assertNotNull(completed.finishedAt());
+        assertTrue(result.items().stream().filter(item->!item.status().equals("COMPLETED")).allMatch(item->item.score()==null && item.finishedAt()==null));
+        assertTrue(result.items().stream().anyMatch(item->item.exerciseId()==null));
+        assertEquals(1,repository.mine(other,0,20).items().size());
+        assertTrue(repository.mine(UUID.randomUUID(),0,20).items().isEmpty());
+        // No purchase table is needed: listing is independent of current entitlements/refunds.
+    }
+    static void verifyPagination(JdbcTemplate db) {
+        UUID owner=UUID.randomUUID();
+        Instant time=Instant.parse("2026-11-20T12:00:00Z");
+        UUID low=UUID.fromString("00000000-0000-4000-8000-000000000001"), high=UUID.fromString("00000000-0000-4000-8000-000000000002"), newest=UUID.randomUUID();
+        insert(db,low,owner,"PRECISION","FAILED","PUSHUP",time,null);
+        insert(db,high,owner,"COMMON_COMPARISON","QUEUED","PLANK",time,null);
+        insert(db,newest,owner,"PRECISION","COMPLETED","SQUAT",time.plusSeconds(1),null);
+        var repository=new AnalysisHistoryRepository(db);
+        var first=repository.mine(owner,0,2);
+        assertEquals(java.util.List.of(newest,high),first.items().stream().map(AnalysisHistoryResponse.Item::analysisId).toList());
+        assertTrue(first.hasMore());
+        assertEquals(java.util.List.of(low),repository.mine(owner,1,2).items().stream().map(AnalysisHistoryResponse.Item::analysisId).toList());
+        assertFalse(repository.mine(owner,1,2).hasMore());
+        assertTrue(repository.mine(owner,2,2).items().isEmpty());
+    }
+    @Test void onlyOwnFormalRecordsIncludeAllStatesAndNullableFields() { verifyOwnershipAndStatuses(db); }
+    @Test void newestFirstAndStablePagesIncludeJobsWithoutResults() { verifyPagination(db); }
+    @Test void invalidPageAndMissingServerMemberAreRejected() {
+        var repository=new AnalysisHistoryRepository(db);
+        for (int[] input:new int[][]{{-1,20},{0,0},{0,51}}) assertEquals(400,assertThrows(ApiException.class,()->repository.mine(UUID.randomUUID(),input[0],input[1])).status.value());
+        assertThrows(IllegalArgumentException.class,()->repository.mine(null,0,20));
+    }
+}

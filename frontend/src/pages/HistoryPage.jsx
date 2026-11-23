@@ -6,6 +6,7 @@ import { useApp } from "../context/appContext.js";
 import { useAuth } from "../context/authContext.js";
 import { formatAnalysisDate } from "../data/analysisReport.js";
 import styles from "./HistoryPage.module.css";
+import AnalysisHistorySection from "../components/analysis/AnalysisHistorySection.jsx";
 
 const mockRecords = [
   {
@@ -255,6 +256,7 @@ export default function HistoryPage() {
   const { go } = useApp();
   const { member, loading, error } = useAuth();
   const [params, setParams] = useSearchParams();
+  const demo = ["records", "empty"].includes(params.get("demo"));
   const records = params.get("demo") === "empty" ? [] : mockRecords;
   const tab = params.get("tab") === "learning" ? "learning" : "analysis";
 
@@ -293,14 +295,14 @@ export default function HistoryPage() {
               onClick={() => changeTab("learning")}>구매한 콘텐츠</button>
           </div>
           <section role="tabpanel" aria-label={tab === "analysis" ? "운동 분석 기록" : "구매한 콘텐츠"}>
-            {tab === "analysis" ? (
+            {tab === "analysis" ? (demo ? (
               <>
                 <p className="warning">
                   시연용 기록 및 예시 운동 분석 데이터가 표시됩니다.
                 </p>
                 <HistoryRecords records={records} onBrowse={() => go("library")} />
               </>
-            ) : <PurchasedContents />}
+            ) : <AnalysisHistorySection key={member.memberId} memberId={member.memberId} />) : <PurchasedContents />}
           </section>
         </>
       )}
