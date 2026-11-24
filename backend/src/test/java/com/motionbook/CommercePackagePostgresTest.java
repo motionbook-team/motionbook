@@ -67,6 +67,7 @@ class CommercePackagePostgresTest {
         var request = new MockHttpServletRequest();
         var session = new MockHttpSession();
         session.setAttribute(CurrentMember.SESSION_MEMBER_ID, member);
+        session.setAttribute(CurrentMember.SESSION_CREDENTIAL_VERSION, 0L);
         request.setSession(session);
         request.addHeader("X-MotionBook-Auth", "1");
         return request;

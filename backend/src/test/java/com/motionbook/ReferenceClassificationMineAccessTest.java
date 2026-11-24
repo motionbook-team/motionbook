@@ -146,6 +146,7 @@ class ReferenceClassificationMineAccessTest {
     private MockHttpSession session(UUID memberId) {
         var session = new MockHttpSession();
         session.setAttribute(CurrentMember.SESSION_MEMBER_ID, memberId);
+        session.setAttribute(CurrentMember.SESSION_CREDENTIAL_VERSION, 0L);
         return session;
     }
 

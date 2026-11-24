@@ -61,7 +61,7 @@ class AnalysisResultControllerTest {
 
         db = new JdbcTemplate(new DriverManagerDataSource(
             "jdbc:h2:mem:analysis_report_" + UUID.randomUUID() + ";DB_CLOSE_DELAY=-1", "sa", ""));
-        db.execute("CREATE TABLE members (member_id UUID, email VARCHAR, password_hash VARCHAR, role VARCHAR)");
+        db.execute("CREATE TABLE members (member_id UUID, email VARCHAR, password_hash VARCHAR, role VARCHAR, nickname VARCHAR, profile_image_key VARCHAR, credential_version BIGINT DEFAULT 0)");
         db.execute("""
             CREATE TABLE user_video_uploads (upload_id UUID, exercise_id VARCHAR,
                 original_file_name VARCHAR, duration_seconds DOUBLE PRECISION)
@@ -270,6 +270,7 @@ class AnalysisResultControllerTest {
     private static MockHttpSession session(UUID member) {
         var session = new MockHttpSession();
         session.setAttribute(CurrentMember.SESSION_MEMBER_ID, member);
+        session.setAttribute(CurrentMember.SESSION_CREDENTIAL_VERSION, 0L);
         return session;
     }
 }

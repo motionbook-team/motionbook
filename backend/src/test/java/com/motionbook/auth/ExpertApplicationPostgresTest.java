@@ -69,7 +69,7 @@ class ExpertApplicationPostgresTest {
     @BeforeEach
     void createMembers() {
         assertEquals("motionbook_expert_application_test", db.queryForObject("SELECT current_database()", String.class));
-        assertEquals("1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16", db.queryForObject("""
+        assertEquals("1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17", db.queryForObject("""
             SELECT string_agg(version, ',' ORDER BY installed_rank)
             FROM flyway_schema_history WHERE success AND version IS NOT NULL
             """, String.class));
@@ -455,6 +455,7 @@ class ExpertApplicationPostgresTest {
     private static MockHttpSession session(UUID id) {
         var session = new MockHttpSession();
         session.setAttribute(CurrentMember.SESSION_MEMBER_ID, id);
+        session.setAttribute(CurrentMember.SESSION_CREDENTIAL_VERSION, 0L);
         return session;
     }
 }
