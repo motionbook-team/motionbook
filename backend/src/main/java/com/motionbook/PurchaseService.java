@@ -1,5 +1,7 @@
 package com.motionbook;
 
+import com.motionbook.auth.ExpertActivityAccess;
+
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -18,10 +20,12 @@ class PurchaseService {
 
     private final PurchaseRepository purchases;
     private final VideoCatalog videos;
+    private final ExpertActivityAccess expertActivity;
 
-    PurchaseService(PurchaseRepository purchases, VideoCatalog videos) {
+    PurchaseService(PurchaseRepository purchases, VideoCatalog videos, ExpertActivityAccess expertActivity) {
         this.purchases = purchases;
         this.videos = videos;
+        this.expertActivity = expertActivity;
     }
 
     @Transactional
@@ -52,6 +56,7 @@ class PurchaseService {
             throw new ApiException(HttpStatus.CONFLICT, "현재 구매할 수 없는 기준 영상입니다.");
         }
 
+        requireActiveSeller(video.expertId());
         UUID purchaseId = UUID.randomUUID();
         if (purchases.insert(purchaseId, memberId, productId, video.priceKrw())) {
             return new PurchaseResult(requireOwned(memberId, purchaseId), true);
@@ -82,6 +87,7 @@ class PurchaseService {
                 throw new ApiException(HttpStatus.CONFLICT,"Package contains unavailable videos.");
             }
         }
+        requireActiveSeller(packageOffer.expertId());
         UUID purchaseId=UUID.randomUUID();
         if (purchases.insert(purchaseId,memberId,packageId,packageOffer.priceKrw()))
             return new PurchaseResult(requireOwned(memberId,purchaseId),true);
@@ -89,9 +95,21 @@ class PurchaseService {
             .orElseThrow(()->new ApiException(HttpStatus.CONFLICT,"Purchase state changed.")),false);
     }
 
+    private void requireActiveSeller(UUID sellerId) {
+        // Hold a shared lock until purchase commit. PostgreSQL qualification UPDATE/DELETE
+        // must wait; if revocation already holds the row, wait and check its committed state.
+        // Product lock is acquired first on every purchase path. Do not add this check to
+        // existing entitlements, history, refunds, or the completed-purchase retry path.
+        if (!purchases.lockSellerQualification(sellerId)
+                || !expertActivity.hasActiveQualification(sellerId)) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                "판매자의 ACTIVE 전문가 자격이 없어 새로 구매할 수 없습니다.");
+        }
+    }
+
     public ProductLookupResponse lookupByReference(UUID referenceId) {
         var video = videos.require(referenceId);
-        if (!isPurchasable(video)) {
+        if (!isPurchasable(video) || !expertActivity.hasActiveQualification(video.expertId())) {
             throw new ApiException(HttpStatus.NOT_FOUND, "구매 가능한 상품을 찾을 수 없습니다.");
         }
         var candidates = purchases.activeSingleVideoProducts(referenceId);

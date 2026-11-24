@@ -1,0 +1,383 @@
+package com.motionbook;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.motionbook.auth.CurrentMember;
+import com.motionbook.auth.ExpertActivityAccess;
+import com.motionbook.auth.MemberAuthService;
+import com.motionbook.auth.MemberRepository;
+import java.sql.Connection;
+import java.util.*;
+import java.util.concurrent.*;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.transaction.annotation.EnableTransactionManagement;
+import org.springframework.transaction.support.TransactionTemplate;
+
+@EnabledIfEnvironmentVariable(named = "MOTIONBOOK_SELLER_PG_TEST", matches = "true")
+@Timeout(35)
+class PurchaseSellerActivePostgresTest {
+    @Configuration @EnableTransactionManagement
+    static class Transactions {}
+
+    private DriverManagerDataSource source;
+    private JdbcTemplate db;
+    private AnnotationConfigApplicationContext context;
+    private PurchaseService purchases;
+    private CommerceService commerce;
+    private TransactionTemplate tx;
+    private ExecutorService pool;
+    private UUID seller, buyer, other, reference, single, bundle;
+
+    @BeforeEach
+    void prepare() {
+        String url = System.getenv("MOTIONBOOK_SELLER_PG_TEST_URL");
+        assertNotNull(url);
+        assertTrue(url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/motionbook_seller_active_test"));
+        assertFalse(url.contains(":55433/"));
+        source = new DriverManagerDataSource(url, System.getenv("MOTIONBOOK_DB_USER"),
+            System.getenv("MOTIONBOOK_DB_PASSWORD"));
+        db = new JdbcTemplate(source);
+        assertEquals("motionbook_seller_active_test", db.queryForObject("SELECT current_database()", String.class));
+        assertEquals("read committed", db.queryForObject("SHOW default_transaction_isolation", String.class));
+        assertEquals(16, db.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success", Integer.class));
+        seller = UUID.randomUUID(); buyer = UUID.randomUUID(); other = UUID.randomUUID();
+        reference = UUID.randomUUID(); single = UUID.randomUUID(); bundle = UUID.randomUUID();
+        for (UUID id : List.of(seller, buyer, other)) {
+            db.update("INSERT INTO members(member_id,email,password_hash,role) VALUES (?,?,?,'USER')",
+                id, id + "@seller-test.invalid", "fixture-only");
+        }
+        db.update("INSERT INTO expert_qualifications(member_id,status,source) VALUES (?,'ACTIVE','LEGACY_ROLE')", seller);
+        db.update("""
+            INSERT INTO reference_videos(reference_id,expert_id,exercise_id,title,price_krw,
+                processing_status,original_file_name,duration_seconds,publication_status,access_mode)
+            VALUES (?,?,'SQUAT','Seller active fixture',5000,'READY','fixture.mp4',10,'PUBLISHED','INDIVIDUAL')
+            """, reference, seller);
+        for (UUID id : List.of(single, bundle)) {
+            db.update("INSERT INTO products(product_id,sale_active) VALUES (?,true)", id);
+            db.update("INSERT INTO product_videos(product_id,reference_id) VALUES (?,?)", id, reference);
+        }
+        db.update("""
+            INSERT INTO video_packages(package_id,expert_id,title,price_krw,publication_status)
+            VALUES (?,?,'Seller active package',15000,'PUBLISHED')
+            """, bundle, seller);
+        db.update("INSERT INTO video_package_items(package_id,reference_id,sort_order) VALUES (?,?,0)", bundle, reference);
+        var current = new CurrentMember(new MemberAuthService(new MemberRepository(db)));
+        var expert = new ExpertActivityAccess(current, db);
+        commerce = new CommerceService(db, current, expert, new PurchaseRepository(db));
+        context = new AnnotationConfigApplicationContext();
+        context.register(Transactions.class);
+        var manager = new DataSourceTransactionManager(source);
+        manager.setDefaultTimeout(20);
+        context.registerBean(DataSourceTransactionManager.class, () -> manager);
+        context.registerBean(PurchaseService.class, () -> new PurchaseService(
+            new PurchaseRepository(db), new VideoCatalog(db, "unused-seller-test-dir"), expert));
+        context.refresh();
+        purchases = context.getBean(PurchaseService.class);
+        tx = new TransactionTemplate(manager);
+        pool = Executors.newFixedThreadPool(8);
+    }
+
+    private PurchaseService.PurchaseResult buy(boolean pack) {
+        return pack ? purchases.buyPackage(buyer, bundle) : purchases.buy(buyer, single);
+    }
+
+    private void revoke() {
+        // PR20 has no revocation endpoint. This is an isolated-DB fixture UPDATE,
+        // exercising the row lock that any in-place status UPDATE must acquire.
+        db.update("UPDATE expert_qualifications SET status='REVOKED' WHERE member_id=?", seller);
+    }
+
+    private int count(UUID product) {
+        return db.queryForObject("SELECT count(*) FROM purchases WHERE product_id=?", Integer.class, product);
+    }
+
+    private MockHttpServletRequest request(UUID member) {
+        var r = new MockHttpServletRequest();
+        var session = new MockHttpSession();
+        session.setAttribute(CurrentMember.SESSION_MEMBER_ID, member);
+        r.setSession(session);
+        return r;
+    }
+
+    private void denied(boolean pack) {
+        ApiException failure = assertThrows(ApiException.class, () -> buy(pack));
+        assertEquals(HttpStatus.CONFLICT, failure.status);
+        assertEquals(0, count(pack ? bundle : single));
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"USER", "EXPERT", "ADMIN"})
+    void activeSellerCanSellBothKindsRegardlessOfRole(String role) {
+        db.update("UPDATE members SET role=? WHERE member_id=?", role, seller);
+        var one = buy(false);
+        var pack = buy(true);
+        assertTrue(one.created()); assertTrue(pack.created());
+        assertEquals(5000, one.purchase().amountKrw());
+        assertEquals(15000, pack.purchase().amountKrw());
+        assertEquals(1, count(single)); assertEquals(1, count(bundle));
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"REVOKED", "NONE"})
+    void inactiveSellerDeniedForBothKindsAndNoRoleBypass(String status) {
+        if (status.equals("NONE")) db.update("DELETE FROM expert_qualifications WHERE member_id=?", seller);
+        else revoke();
+        for (String role : List.of("USER", "EXPERT", "ADMIN")) {
+            db.update("UPDATE members SET role=? WHERE member_id IN (?,?)", role, seller, buyer);
+            denied(false); denied(true);
+        }
+    }
+
+    @Test
+    void stoppedProductsRemainUnavailable() {
+        db.update("UPDATE products SET sale_active=false WHERE product_id IN (?,?)", single, bundle);
+        denied(false); denied(true);
+    }
+
+    @Test
+    void existingCompletedRetriesSurviveRevocationAndSaleStop() {
+        var one = buy(false); var pack = buy(true);
+        revoke();
+        db.update("UPDATE products SET sale_active=false WHERE product_id IN (?,?)", single, bundle);
+        var againOne = buy(false); var againPack = buy(true);
+        assertFalse(againOne.created()); assertFalse(againPack.created());
+        assertEquals(one.purchase().purchaseId(), againOne.purchase().purchaseId());
+        assertEquals(pack.purchase().purchaseId(), againPack.purchase().purchaseId());
+        assertEquals(1, count(single)); assertEquals(1, count(bundle));
+    }
+
+    @ParameterizedTest @ValueSource(booleans = {false, true})
+    void revocationKeepsRightsAndRefundButBlocksRepurchase(boolean pack) {
+        var purchase = buy(pack).purchase();
+        revoke();
+        assertTrue(purchases.entitled(buyer, reference));
+        assertTrue(commerce.access(reference, request(buyer)).accessible());
+        assertEquals(1, purchases.history(buyer).size());
+        assertEquals(1, commerce.mySales(request(seller)).size());
+        assertEquals("REFUNDED", purchases.refund(buyer, purchase.purchaseId(), "ACCIDENTAL_PURCHASE", null).status());
+        assertFalse(purchases.entitled(buyer, reference));
+        assertFalse(commerce.access(reference, request(buyer)).accessible());
+        ApiException failure = assertThrows(ApiException.class, () -> buy(pack));
+        assertEquals(HttpStatus.CONFLICT, failure.status);
+        assertEquals(1, count(pack ? bundle : single));
+        assertEquals("REFUNDED", purchases.history(buyer).get(0).status());
+    }
+
+    @Test
+    void otherCompletedGrantSurvivesOneRefundAfterRevocation() {
+        var one = buy(false).purchase(); var pack = buy(true).purchase();
+        revoke();
+        purchases.refund(buyer, one.purchaseId(), "ACCIDENTAL_PURCHASE", null);
+        assertTrue(purchases.entitled(buyer, reference));
+        assertTrue(commerce.access(reference, request(buyer)).accessible());
+        purchases.refund(buyer, pack.purchaseId(), "ACCIDENTAL_PURCHASE", null);
+        assertFalse(purchases.entitled(buyer, reference));
+        assertEquals(2, purchases.history(buyer).size());
+    }
+
+    @Test
+    void packageChecksPackageSellerNotIncludedVideoOwner() {
+        // Existing CommerceService permits ACTIVE ADMIN packages containing others' videos.
+        db.update("UPDATE members SET role='ADMIN' WHERE member_id=?", other);
+        db.update("UPDATE video_packages SET expert_id=? WHERE package_id=?", other, bundle);
+        denied(true); // Video owner ACTIVE does not substitute for package seller qualification.
+        db.update("INSERT INTO expert_qualifications(member_id,status,source) VALUES (?,'ACTIVE','LEGACY_ROLE')", other);
+        revoke();
+        assertTrue(buy(true).created());
+    }
+
+    private void waitUntilBlockedBy(int blocker) throws Exception {
+        long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(6);
+        while (System.nanoTime() < end) {
+            if (Boolean.TRUE.equals(db.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM pg_stat_activity
+                    WHERE datname=current_database() AND ?=ANY(pg_blocking_pids(pid)))
+                """, Boolean.class, blocker))) return;
+            Thread.sleep(20);
+        }
+        fail("Expected a real PostgreSQL lock wait, not a timing-based guess");
+    }
+
+    @ParameterizedTest @ValueSource(booleans = {false, true})
+    void revocationCommitWinsAndWaitingPurchaseIsRejected(boolean pack) throws Exception {
+        try (Connection c = source.getConnection()) {
+            c.setAutoCommit(false);
+            int blocker;
+            try (var s = c.createStatement(); var r = s.executeQuery("SELECT pg_backend_pid()")) {
+                r.next(); blocker = r.getInt(1);
+            }
+            try (var s = c.prepareStatement("UPDATE expert_qualifications SET status='REVOKED' WHERE member_id=?")) {
+                s.setObject(1, seller); s.executeUpdate();
+            }
+            Future<?> buying = pool.submit(() -> buy(pack));
+            try {
+                waitUntilBlockedBy(blocker);
+                assertFalse(buying.isDone());
+                c.commit();
+                var error = assertThrows(ExecutionException.class, () -> buying.get(10, TimeUnit.SECONDS));
+                assertInstanceOf(ApiException.class, error.getCause());
+                assertEquals(HttpStatus.CONFLICT, ((ApiException) error.getCause()).status);
+                assertEquals(0, count(pack ? bundle : single));
+            } finally { c.rollback(); }
+        }
+    }
+
+    @ParameterizedTest @ValueSource(booleans = {false, true})
+    void purchaseCommitWinsAndRevocationWaitsWithoutRemovingRights(boolean pack) throws Exception {
+        CountDownLatch prepared = new CountDownLatch(1), commit = new CountDownLatch(1);
+        int[] blocker = {0};
+        Future<PurchaseService.PurchaseResult> buying = pool.submit(() -> tx.execute(s -> {
+            blocker[0] = db.queryForObject("SELECT pg_backend_pid()", Integer.class);
+            var result = buy(pack);
+            prepared.countDown();
+            await(commit);
+            return result;
+        }));
+        try {
+            assertTrue(prepared.await(8, TimeUnit.SECONDS));
+            Future<?> revoking = pool.submit(this::revoke);
+            waitUntilBlockedBy(blocker[0]);
+            assertFalse(revoking.isDone());
+            commit.countDown();
+            var result = buying.get(10, TimeUnit.SECONDS);
+            revoking.get(10, TimeUnit.SECONDS);
+            assertTrue(result.created());
+            assertEquals(1, count(pack ? bundle : single));
+            assertTrue(purchases.entitled(buyer, reference));
+            assertEquals("REVOKED", db.queryForObject("SELECT status FROM expert_qualifications WHERE member_id=?", String.class, seller));
+        } finally { commit.countDown(); }
+    }
+
+    private void await(CountDownLatch latch) {
+        try { assertTrue(latch.await(10, TimeUnit.SECONDS)); }
+        catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new AssertionError(e); }
+    }
+
+    @ParameterizedTest @ValueSource(booleans = {false, true})
+    void simultaneousPurchaseAndRevocationHaveOnlyAllowedOutcomes(boolean pack) throws Exception {
+        CountDownLatch start = new CountDownLatch(1);
+        Future<Boolean> buying = pool.submit(() -> {
+            await(start);
+            try { return buy(pack).created(); }
+            catch (ApiException e) { assertEquals(HttpStatus.CONFLICT, e.status); return false; }
+        });
+        Future<?> revoking = pool.submit(() -> { await(start); revoke(); });
+        start.countDown();
+        boolean purchased = buying.get(12, TimeUnit.SECONDS);
+        revoking.get(12, TimeUnit.SECONDS);
+        assertEquals(purchased ? 1 : 0, count(pack ? bundle : single));
+        assertEquals(purchased, purchases.entitled(buyer, reference));
+    }
+
+    @ParameterizedTest @ValueSource(booleans = {false, true})
+    void concurrentDuplicatePurchasesStillCreateOneTransaction(boolean pack) throws Exception {
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<PurchaseService.PurchaseResult>> pending = new ArrayList<>();
+        for (int i = 0; i < 8; i++) pending.add(pool.submit(() -> { await(start); return buy(pack); }));
+        start.countDown();
+        Set<UUID> ids = new HashSet<>(); int created = 0;
+        for (var future : pending) {
+            var result = future.get(15, TimeUnit.SECONDS);
+            ids.add(result.purchase().purchaseId()); if (result.created()) created++;
+        }
+        assertEquals(1, ids.size()); assertEquals(1, created);
+        assertEquals(1, count(pack ? bundle : single));
+    }
+
+    @Test
+    void sharedQualificationLockAllowsDifferentProductsToProceedTogether() throws Exception {
+        CountDownLatch both = new CountDownLatch(2), commit = new CountDownLatch(1);
+        List<Future<?>> pending = new ArrayList<>();
+        for (boolean pack : List.of(false, true)) pending.add(pool.submit(() -> tx.execute(s -> {
+            buy(pack); both.countDown(); await(commit); return null;
+        })));
+        try { assertTrue(both.await(8, TimeUnit.SECONDS)); }
+        finally { commit.countDown(); }
+        for (var future : pending) future.get(10, TimeUnit.SECONDS);
+        assertEquals(1, count(single)); assertEquals(1, count(bundle));
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"ACTIVE", "REVOKED", "NONE"})
+    void purchaseAvailabilityMatchesQualificationWithoutRoleBypass(String status) throws Exception {
+        if (status.equals("NONE")) db.update("DELETE FROM expert_qualifications WHERE member_id=?", seller);
+        else db.update("UPDATE expert_qualifications SET status=? WHERE member_id=?", status, seller);
+        for (String role : List.of("USER", "EXPERT", "ADMIN")) {
+            db.update("UPDATE members SET role=? WHERE member_id=?", role, seller);
+            boolean expected = status.equals("ACTIVE");
+            assertEquals(expected, commerce.access(reference, request(buyer)).individuallyPurchasable());
+            var pack = commerce.publicPackage(bundle, request(buyer));
+            assertEquals(expected, pack.purchasable());
+            assertTrue(new tools.jackson.databind.json.JsonMapper().writeValueAsString(pack)
+                .contains("\"purchasable\":" + expected));
+            if (expected) assertTrue(purchases.lookupByReference(reference).saleActive());
+            else assertEquals(HttpStatus.NOT_FOUND,
+                assertThrows(ApiException.class, () -> purchases.lookupByReference(reference)).status);
+        }
+        assertEquals(0, count(single)); assertEquals(0, count(bundle));
+    }
+
+    @Test
+    void purchaseAvailabilityHonorsSaleStopAndReferenceReadiness() {
+        db.update("UPDATE products SET sale_active=false WHERE product_id IN (?,?)", single, bundle);
+        assertFalse(commerce.access(reference, request(buyer)).individuallyPurchasable());
+        assertFalse(commerce.publicPackage(bundle, request(buyer)).purchasable());
+        assertEquals(HttpStatus.NOT_FOUND,
+            assertThrows(ApiException.class, () -> purchases.lookupByReference(reference)).status);
+        db.update("UPDATE products SET sale_active=true WHERE product_id IN (?,?)", single, bundle);
+        db.update("UPDATE reference_videos SET hidden=true WHERE reference_id=?", reference);
+        assertFalse(commerce.publicPackage(bundle, request(buyer)).purchasable());
+        assertThrows(ApiException.class, () -> purchases.lookupByReference(reference));
+        db.update("UPDATE reference_videos SET hidden=false,processing_status='PROCESSING' WHERE reference_id=?", reference);
+        assertFalse(commerce.publicPackage(bundle, request(buyer)).purchasable());
+        db.update("UPDATE reference_videos SET processing_status='READY',publication_status='DRAFT' WHERE reference_id=?", reference);
+        assertFalse(commerce.publicPackage(bundle, request(buyer)).purchasable());
+    }
+
+    @Test
+    void purchaseAvailabilityUsesOnlyPackageSellerQualification() {
+        db.update("UPDATE reference_videos SET expert_id=? WHERE reference_id=?", other, reference);
+        assertTrue(commerce.publicPackage(bundle, request(buyer)).purchasable());
+        assertFalse(commerce.access(reference, request(buyer)).individuallyPurchasable());
+        assertTrue(buy(true).created());
+    }
+
+    @Test
+    void purchaseAvailabilityDoesNotRemoveExistingPlaybackAnalysisOrRefundRights() {
+        var bought = buy(true).purchase();
+        revoke();
+        db.update("UPDATE products SET sale_active=false WHERE product_id IN (?,?)", single, bundle);
+        assertFalse(commerce.publicPackage(bundle, request(buyer)).purchasable());
+        assertFalse(commerce.access(reference, request(buyer)).individuallyPurchasable());
+        assertTrue(commerce.access(reference, request(buyer)).accessible());
+        assertDoesNotThrow(() -> commerce.requireVideoAccess(reference, request(buyer)));
+        assertDoesNotThrow(() -> commerce.requirePackageVideoAccess(bundle, reference, request(buyer)));
+        assertEquals(1, purchases.history(buyer).size());
+        assertEquals(1, commerce.mySales(request(seller)).size());
+        assertEquals("REFUNDED", purchases.refund(buyer, bought.purchaseId(), "ACCIDENTAL_PURCHASE", null).status());
+        assertFalse(purchases.entitled(buyer, reference));
+    }
+
+    @AfterEach
+    void clean() throws Exception {
+        if (pool != null) { pool.shutdownNow(); assertTrue(pool.awaitTermination(15, TimeUnit.SECONDS)); }
+        if (context != null) context.close();
+        if (db == null || seller == null) return;
+        db.update("DELETE FROM purchases WHERE product_id IN (?,?)", single, bundle);
+        db.update("DELETE FROM product_videos WHERE product_id IN (?,?)", single, bundle);
+        db.update("DELETE FROM video_package_items WHERE package_id=?", bundle);
+        db.update("DELETE FROM video_packages WHERE package_id=?", bundle);
+        db.update("DELETE FROM products WHERE product_id IN (?,?)", single, bundle);
+        db.update("DELETE FROM reference_videos WHERE reference_id=?", reference);
+        db.update("DELETE FROM expert_qualifications WHERE member_id IN (?,?)", seller, other);
+        db.update("DELETE FROM members WHERE member_id IN (?,?,?)", seller, buyer, other);
+    }
+}
