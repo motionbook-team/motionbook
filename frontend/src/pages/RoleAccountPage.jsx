@@ -59,7 +59,7 @@ export default function RoleAccountPage({ role }) {
         ) : account ? (
           <>
             <MemberDetails member={account} />
-            <MemberLinks role={account.role} />
+            <MemberLinks role={account.role} expertAccess={expert} />
           </>
         ) : (
           <p role="status">계정 정보를 불러오고 있습니다.</p>

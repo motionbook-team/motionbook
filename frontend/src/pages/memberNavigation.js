@@ -1,6 +1,7 @@
 const privatePaths = new Set([
   "/account",
   "/expert/account",
+  "/expert/manage",
   "/admin/account",
   "/admin/members",
 ]);
@@ -15,12 +16,12 @@ export function memberReturnPath(candidate) {
     : "/account";
 }
 
-export function memberLinks(role) {
+export function memberLinks(role, expertAccess = role === "EXPERT") {
   const links = [
     { to: "/library", label: "운동 영상 둘러보기" },
     { to: "/history", label: "내 분석 기록" },
   ];
-  if (role === "EXPERT")
+  if (expertAccess && role !== "ADMIN")
     return [
       { to: "/expert/account", label: "전문가 개인 페이지" },
       { to: "/expert/manage", label: "등록 영상 관리" },
