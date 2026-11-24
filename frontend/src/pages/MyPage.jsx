@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import styles from "./MyPage.module.css";
 
 const destinations = [
+  { to: "/account", label: "내 정보 관리" },
   { to: "/studio", label: "자세 분석하기" },
   { to: "/my-learning", label: "내 학습실" },
   { to: "/history", label: "내 운동 기록" },
