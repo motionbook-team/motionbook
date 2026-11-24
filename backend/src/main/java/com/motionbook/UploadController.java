@@ -1,5 +1,7 @@
 package com.motionbook;
 
+import com.motionbook.auth.CurrentMember;
+import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.UUID;
@@ -23,10 +25,12 @@ import org.springframework.web.multipart.MultipartFile;
 public class UploadController {
     private final VideoFiles files;
     private final JdbcTemplate db;
+    private final CurrentMember current;
 
-    public UploadController(VideoFiles files, JdbcTemplate db) {
+    public UploadController(VideoFiles files, JdbcTemplate db, CurrentMember current) {
         this.files = files;
         this.db = db;
+        this.current = current;
     }
 
     public record UploadReceipt(
@@ -61,23 +65,38 @@ public class UploadController {
         );
     }
 
-    /**
-     * 본인이 업로드한 영상을 다시 확인하기 위한 개발용 재생 주소입니다.
-     * 인증 적용 전까지는 외부에 공개하지 않습니다.
-     */
+    /** Only the authenticated owner of a formal analysis may read its original upload. */
     @GetMapping("/{exerciseId}/{uploadId}/video")
     public ResponseEntity<Resource> preview(
         @PathVariable String exerciseId,
-        @PathVariable UUID uploadId
+        @PathVariable UUID uploadId,
+        HttpServletRequest request
     ) {
+        UUID memberId = current.require(request).memberId();
         String exercise = ExerciseController.requireExercise(exerciseId);
-        Path file = files.find(uploadId, "submissions/" + exercise);
+        var modes = db.queryForList("""
+            SELECT DISTINCT j.analysis_mode
+            FROM user_video_uploads u JOIN analysis_jobs j ON j.upload_id = u.upload_id
+            WHERE u.upload_id = ? AND u.exercise_id = ? AND j.user_id = ?
+              AND j.analysis_mode IN ('COMMON_COMPARISON', 'PRECISION')
+              AND NOT EXISTS (
+                  SELECT 1 FROM analysis_jobs other
+                  WHERE other.upload_id = u.upload_id
+                    AND (other.user_id IS NULL OR other.user_id <> ?)
+              )
+            """, String.class, uploadId, exercise, memberId, memberId);
+        if (modes.size() != 1) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Video not found.");
+        }
+        String group = "PRECISION".equals(modes.get(0)) ? "submissions/precision" : "submissions/common";
+        Path file = files.find(uploadId, group);
         String name = file.getFileName().toString();
         String type = name.endsWith(".webm") ? "video/webm"
             : name.endsWith(".mov") ? "video/quicktime" : "video/mp4";
         return ResponseEntity.ok()
             .contentType(MediaType.parseMediaType(type))
             .header(HttpHeaders.CONTENT_DISPOSITION, "inline")
+            .cacheControl(CacheControl.noStore())
             .body(new FileSystemResource(file));
     }
 }
