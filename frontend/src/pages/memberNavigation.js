@@ -1,5 +1,6 @@
 const privatePaths = new Set([
   "/account",
+  "/account/sales",
   "/expert/account",
   "/expert/manage",
   "/admin/account",
@@ -20,6 +21,7 @@ export function memberLinks(role, expertAccess = role === "EXPERT") {
   const links = [
     { to: "/library", label: "운동 영상 둘러보기" },
     { to: "/history", label: "내 분석 기록" },
+    { to: "/account/sales", label: "판매 내역" },
   ];
   if (expertAccess && role !== "ADMIN")
     return [

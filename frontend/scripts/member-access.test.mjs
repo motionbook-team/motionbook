@@ -12,6 +12,7 @@ import {
 test("login return path accepts only A private routes", () => {
   for (const path of [
     "/account",
+    "/account/sales",
     "/expert/account",
     "/expert/manage",
     "/admin/account",
@@ -54,6 +55,14 @@ test("approved users keep member links and gain expert links without admin acces
     assert.ok(paths.includes(path));
   }
   assert.ok(!paths.some((path) => path.startsWith("/admin")));
+});
+
+test("members can reach read-only sales without expert activity permission", () => {
+  for (const role of ["USER", "EXPERT", "ADMIN"]) {
+    assert.ok(
+      memberLinks(role, false).some(({ to }) => to === "/account/sales"),
+    );
+  }
 });
 
 const vite = await createServer({
