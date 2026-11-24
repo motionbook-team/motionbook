@@ -12,11 +12,14 @@ import org.junit.jupiter.api.io.TempDir;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class UploadVideoOwnershipTest {
@@ -46,6 +49,7 @@ class UploadVideoOwnershipTest {
         when(auth.current(owner)).thenReturn(new MemberAuthService.MemberView(owner, "owner@example.com", "USER"));
         when(auth.current(other)).thenReturn(new MemberAuthService.MemberView(other, "other@example.com", "ADMIN"));
         mvc = MockMvcBuilders.standaloneSetup(new UploadController(new VideoFiles(root.toString()), db, new CurrentMember(auth)))
+            .addFilters(new LegacyUploadRetirementFilter())
             .setControllerAdvice(new ApiErrorHandler(), new MemberAuthErrorHandler()).build();
     }
 
@@ -63,6 +67,22 @@ class UploadVideoOwnershipTest {
         return session;
     }
 
+    @Test void retiredUploadReturnsGoneWithoutWritingData() throws Exception {
+        int before = db.queryForObject("SELECT COUNT(*) FROM user_video_uploads", Integer.class);
+        long filesBefore;
+        try (var paths = Files.walk(root)) {
+            filesBefore = paths.filter(Files::isRegularFile).count();
+        }
+        mvc.perform(multipart("/api/uploads")
+                .file(new MockMultipartFile("video", "attempt.mp4", "video/mp4", new byte[]{1, 2, 3}))
+                .param("exerciseId", "PUSHUP"))
+            .andExpect(status().isGone())
+            .andExpect(jsonPath("$.message").exists());
+        assertEquals(before, db.queryForObject("SELECT COUNT(*) FROM user_video_uploads", Integer.class));
+        try (var paths = Files.walk(root)) {
+            assertEquals(filesBefore, paths.filter(Files::isRegularFile).count());
+        }
+    }
     @Test void anonymousCannotReadEvenWithOwnerParameter() throws Exception {
         mvc.perform(get("/api/uploads/PUSHUP/{id}/video", common).param("userId", owner.toString()))
             .andExpect(status().isUnauthorized());
