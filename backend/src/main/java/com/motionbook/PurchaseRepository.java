@@ -95,6 +95,25 @@ class PurchaseRepository {
             .stream().findFirst();
     }
 
+    // Display-only snapshot. Final purchase keeps its product/qualification locks.
+    boolean packageOfferAvailable(UUID packageId) {
+        return Boolean.TRUE.equals(db.queryForObject("""
+            SELECT EXISTS (
+                SELECT 1 FROM products product JOIN video_packages package
+                    ON package.package_id=product.product_id
+                WHERE product.product_id=? AND product.sale_active
+                    AND package.publication_status='PUBLISHED' AND package.price_krw>0
+                    AND EXISTS (SELECT 1 FROM product_videos WHERE product_id=product.product_id)
+                    AND NOT EXISTS (
+                        SELECT 1 FROM product_videos item JOIN reference_videos video USING(reference_id)
+                        WHERE item.product_id=product.product_id
+                            AND (video.hidden OR video.processing_status<>'READY'
+                                OR video.publication_status<>'PUBLISHED')
+                    )
+            )
+            """, Boolean.class, packageId));
+    }
+
     List<UUID> referenceIds(UUID productId) {
         return db.query("SELECT reference_id FROM product_videos WHERE product_id = ?",
             (row, index) -> row.getObject("reference_id", UUID.class), productId);

@@ -1,3 +1,4 @@
+import { refreshPurchaseConflict } from "../services/purchaseAvailability.js";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { referenceApi } from "../services/references.js";
@@ -130,10 +131,23 @@ export default function ReferenceDetailPage() {
         <Link to="/library" className="motion-breadcrumb-link">
           라이브러리
         </Link>
-        <svg className="motion-breadcrumb-divider" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg
+          className="motion-breadcrumb-divider"
+          viewBox="0 0 24 24"
+          width="14"
+          height="14"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
           <path d="m9 6 6 6-6 6" />
         </svg>
-        <span className="motion-breadcrumb-current" aria-current="page">영상 상세</span>
+        <span className="motion-breadcrumb-current" aria-current="page">
+          영상 상세
+        </span>
       </nav>
       <div className="motion-layout">
         <section className="motion-main">
@@ -333,6 +347,9 @@ export default function ReferenceDetailPage() {
                   ? "기준 영상 분석 준비 중"
                   : "구매 기능 준비 중"}
             </button>
+            {!canView && !free && access?.individuallyPurchasable === false && (
+              <p>현재 개별 구매할 수 없는 영상입니다.</p>
+            )}
             {!canView && access?.individuallyPurchasable && (
               <button
                 type="button"
@@ -352,7 +369,14 @@ export default function ReferenceDetailPage() {
                       "테스트 구매 완료: 시청 및 자세 비교 이용 가능",
                     );
                   } catch (e) {
-                    setActionError(e.message);
+                    if (e.status === 409) {
+                      setAccess(null);
+                      const refreshed = await refreshPurchaseConflict(e, () =>
+                        commerceApi.accessVideo(id),
+                      );
+                      setAccess(refreshed.data);
+                      setActionError(refreshed.message);
+                    } else setActionError(e.message);
                   } finally {
                     setBusy(false);
                   }

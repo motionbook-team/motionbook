@@ -74,7 +74,7 @@ class PurchaseSellerActivePostgresTest {
         db.update("INSERT INTO video_package_items(package_id,reference_id,sort_order) VALUES (?,?,0)", bundle, reference);
         var current = new CurrentMember(new MemberAuthService(new MemberRepository(db)));
         var expert = new ExpertActivityAccess(current, db);
-        commerce = new CommerceService(db, current, expert);
+        commerce = new CommerceService(db, current, expert, new PurchaseRepository(db));
         context = new AnnotationConfigApplicationContext();
         context.register(Transactions.class);
         var manager = new DataSourceTransactionManager(source);
@@ -304,6 +304,66 @@ class PurchaseSellerActivePostgresTest {
         finally { commit.countDown(); }
         for (var future : pending) future.get(10, TimeUnit.SECONDS);
         assertEquals(1, count(single)); assertEquals(1, count(bundle));
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"ACTIVE", "REVOKED", "NONE"})
+    void purchaseAvailabilityMatchesQualificationWithoutRoleBypass(String status) throws Exception {
+        if (status.equals("NONE")) db.update("DELETE FROM expert_qualifications WHERE member_id=?", seller);
+        else db.update("UPDATE expert_qualifications SET status=? WHERE member_id=?", status, seller);
+        for (String role : List.of("USER", "EXPERT", "ADMIN")) {
+            db.update("UPDATE members SET role=? WHERE member_id=?", role, seller);
+            boolean expected = status.equals("ACTIVE");
+            assertEquals(expected, commerce.access(reference, request(buyer)).individuallyPurchasable());
+            var pack = commerce.publicPackage(bundle, request(buyer));
+            assertEquals(expected, pack.purchasable());
+            assertTrue(new tools.jackson.databind.json.JsonMapper().writeValueAsString(pack)
+                .contains("\"purchasable\":" + expected));
+            if (expected) assertTrue(purchases.lookupByReference(reference).saleActive());
+            else assertEquals(HttpStatus.NOT_FOUND,
+                assertThrows(ApiException.class, () -> purchases.lookupByReference(reference)).status);
+        }
+        assertEquals(0, count(single)); assertEquals(0, count(bundle));
+    }
+
+    @Test
+    void purchaseAvailabilityHonorsSaleStopAndReferenceReadiness() {
+        db.update("UPDATE products SET sale_active=false WHERE product_id IN (?,?)", single, bundle);
+        assertFalse(commerce.access(reference, request(buyer)).individuallyPurchasable());
+        assertFalse(commerce.publicPackage(bundle, request(buyer)).purchasable());
+        assertEquals(HttpStatus.NOT_FOUND,
+            assertThrows(ApiException.class, () -> purchases.lookupByReference(reference)).status);
+        db.update("UPDATE products SET sale_active=true WHERE product_id IN (?,?)", single, bundle);
+        db.update("UPDATE reference_videos SET hidden=true WHERE reference_id=?", reference);
+        assertFalse(commerce.publicPackage(bundle, request(buyer)).purchasable());
+        assertThrows(ApiException.class, () -> purchases.lookupByReference(reference));
+        db.update("UPDATE reference_videos SET hidden=false,processing_status='PROCESSING' WHERE reference_id=?", reference);
+        assertFalse(commerce.publicPackage(bundle, request(buyer)).purchasable());
+        db.update("UPDATE reference_videos SET processing_status='READY',publication_status='DRAFT' WHERE reference_id=?", reference);
+        assertFalse(commerce.publicPackage(bundle, request(buyer)).purchasable());
+    }
+
+    @Test
+    void purchaseAvailabilityUsesOnlyPackageSellerQualification() {
+        db.update("UPDATE reference_videos SET expert_id=? WHERE reference_id=?", other, reference);
+        assertTrue(commerce.publicPackage(bundle, request(buyer)).purchasable());
+        assertFalse(commerce.access(reference, request(buyer)).individuallyPurchasable());
+        assertTrue(buy(true).created());
+    }
+
+    @Test
+    void purchaseAvailabilityDoesNotRemoveExistingPlaybackAnalysisOrRefundRights() {
+        var bought = buy(true).purchase();
+        revoke();
+        db.update("UPDATE products SET sale_active=false WHERE product_id IN (?,?)", single, bundle);
+        assertFalse(commerce.publicPackage(bundle, request(buyer)).purchasable());
+        assertFalse(commerce.access(reference, request(buyer)).individuallyPurchasable());
+        assertTrue(commerce.access(reference, request(buyer)).accessible());
+        assertDoesNotThrow(() -> commerce.requireVideoAccess(reference, request(buyer)));
+        assertDoesNotThrow(() -> commerce.requirePackageVideoAccess(bundle, reference, request(buyer)));
+        assertEquals(1, purchases.history(buyer).size());
+        assertEquals(1, commerce.mySales(request(seller)).size());
+        assertEquals("REFUNDED", purchases.refund(buyer, bought.purchaseId(), "ACCIDENTAL_PURCHASE", null).status());
+        assertFalse(purchases.entitled(buyer, reference));
     }
 
     @AfterEach

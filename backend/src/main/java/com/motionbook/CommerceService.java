@@ -16,7 +16,7 @@ public class CommerceService {
     public record VideoItem(UUID referenceId, String title, String processingStatus,
                             String filmingDirection, int sortOrder) {}
     public record PackageView(UUID packageId, UUID expertId, String title, String description,
-                              int priceKrw, String publicationStatus, List<VideoItem> videos) {}
+                              int priceKrw, String publicationStatus, List<VideoItem> videos, boolean purchasable) {}
     public record VideoAccess(boolean accessible, boolean free, boolean individuallyPurchasable,
                               List<UUID> packageIds) {}
     public record CatalogAccess(UUID referenceId, String accessMode, boolean accessible) {}
@@ -28,11 +28,13 @@ public class CommerceService {
     private final JdbcTemplate db;
     private final CurrentMember current;
     private final ExpertActivityAccess expertActivity;
+    private final PurchaseRepository products;
 
-    public CommerceService(JdbcTemplate db, CurrentMember current, ExpertActivityAccess expertActivity) {
+    public CommerceService(JdbcTemplate db, CurrentMember current, ExpertActivityAccess expertActivity, PurchaseRepository products) {
         this.db = db;
         this.current = current;
         this.expertActivity = expertActivity;
+        this.products = products;
     }
 
     private static ApiException error(HttpStatus status, String message) {
@@ -181,7 +183,7 @@ public class CommerceService {
             """, (rs,n)->new PackageView(
                 rs.getObject("package_id",UUID.class), rs.getObject("expert_id",UUID.class),
                 rs.getString("title"), rs.getString("description"),rs.getInt("price_krw"),
-                rs.getString("publication_status"), List.of()), id);
+                rs.getString("publication_status"), List.of(), false), id);
         if (results.isEmpty()) throw error(HttpStatus.NOT_FOUND,"패키지를 찾을 수 없습니다.");
         PackageView p = results.get(0);
         List<VideoItem> videos = db.query("""
@@ -192,7 +194,9 @@ public class CommerceService {
                 rs.getString("title"),rs.getString("processing_status"),
                 rs.getString("filming_direction"),rs.getInt("sort_order")),id);
         return new PackageView(p.packageId(),p.expertId(),p.title(),p.description(),
-            p.priceKrw(),p.publicationStatus(),videos);
+            p.priceKrw(),p.publicationStatus(),videos,
+            !videos.isEmpty() && products.packageOfferAvailable(id)
+                && expertActivity.hasActiveQualification(p.expertId()));
     }
 
     private void validateRequest(PackageRequest body, UUID expertId, boolean admin) {
@@ -391,7 +395,7 @@ public class CommerceService {
     public VideoAccess access(UUID id,HttpServletRequest request) {
         if(!isPublished(id)) throw error(HttpStatus.NOT_FOUND,"공개된 영상이 아닙니다.");
         Map<String,Object> row=db.queryForMap(
-            "SELECT access_mode,price_krw FROM reference_videos WHERE reference_id=?",id);
+            "SELECT access_mode,price_krw,expert_id FROM reference_videos WHERE reference_id=?",id);
         boolean free="FREE".equals(row.get("access_mode")) || belongsToFreePackage(id);
         UUID member=optionalMember(request);
         boolean allowed=free || isAdmin(request) || (member!=null && hasGrant(id,member));
@@ -403,7 +407,9 @@ public class CommerceService {
             """,(rs,n)->rs.getObject(1,UUID.class),id);
         return new VideoAccess(allowed,free,
             ("INDIVIDUAL".equals(row.get("access_mode")) || "BOTH".equals(row.get("access_mode")))
-            && ((Number)row.get("price_krw")).intValue()>0, packages);
+            && ((Number)row.get("price_krw")).intValue()>0
+            && products.activeSingleVideoProducts(id).size()==1
+            && expertActivity.hasActiveQualification((UUID)row.get("expert_id")), packages);
     }
 
     public void requirePackageVideoAccess(UUID packageId, UUID videoId, HttpServletRequest request) {

@@ -103,7 +103,7 @@ class PurchaseService {
 
     public ProductLookupResponse lookupByReference(UUID referenceId) {
         var video = videos.require(referenceId);
-        if (!isPurchasable(video)) {
+        if (!isPurchasable(video) || !expertActivity.hasActiveQualification(video.expertId())) {
             throw new ApiException(HttpStatus.NOT_FOUND, "구매 가능한 상품을 찾을 수 없습니다.");
         }
         var candidates = purchases.activeSingleVideoProducts(referenceId);
