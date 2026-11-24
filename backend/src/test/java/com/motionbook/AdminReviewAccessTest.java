@@ -1,38 +1,44 @@
 package com.motionbook;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import com.motionbook.auth.CurrentMember;
+import com.motionbook.auth.MemberAuthService;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpSession;
 
 class AdminReviewAccessTest {
     @Test
-    void anonymousAndOrdinaryMembersCannotReview() {
-        var source = new DriverManagerDataSource(
-            "jdbc:h2:mem:admin_access_" + UUID.randomUUID() + ";MODE=PostgreSQL;DB_CLOSE_DELAY=-1", "sa", "");
-        var db = new JdbcTemplate(source);
-        db.execute("CREATE TABLE members(member_id UUID PRIMARY KEY, role VARCHAR(16) NOT NULL)");
-        UUID user = UUID.randomUUID();
-        UUID admin = UUID.randomUUID();
-        db.update("INSERT INTO members(member_id, role) VALUES (?, ?)", user, "USER");
-        db.update("INSERT INTO members(member_id, role) VALUES (?, ?)", admin, "ADMIN");
-
-        var access = new AdminReviewAccess(db);
+    void administratorNeedsCurrentCredentialsAndWriteHeader() {
+        UUID id = UUID.randomUUID();
+        var auth = mock(MemberAuthService.class);
+        when(auth.current(id)).thenReturn(new MemberAuthService.MemberView(id, "fixture@example.invalid", "ADMIN",
+            null, null, 2L));
+        var access = new AdminReviewAccess(new CurrentMember(auth));
         var request = new MockHttpServletRequest();
-        assertThrows(ApiException.class, () -> access.requireAdmin(request, false));
+        assertEquals(HttpStatus.UNAUTHORIZED,
+            assertThrows(ApiException.class, () -> access.requireAdmin(request, false)).status);
 
-        var session = new MockHttpSession();
-        session.setAttribute("motionbook.auth.memberId", user);
-        request.setSession(session);
-        assertThrows(ApiException.class, () -> access.requireAdmin(request, false));
+        var stale = new MockHttpSession();
+        stale.setAttribute(CurrentMember.SESSION_MEMBER_ID, id);
+        stale.setAttribute(CurrentMember.SESSION_CREDENTIAL_VERSION, 1L);
+        request.setSession(stale);
+        assertEquals(HttpStatus.UNAUTHORIZED,
+            assertThrows(ApiException.class, () -> access.requireAdmin(request, false)).status);
+        assertTrue(stale.isInvalid());
 
-        session.setAttribute("motionbook.auth.memberId", admin);
-        assertEquals(admin, access.requireAdmin(request, false));
-        assertThrows(ApiException.class, () -> access.requireAdmin(request, true));
+        var fresh = new MockHttpSession();
+        fresh.setAttribute(CurrentMember.SESSION_MEMBER_ID, id);
+        fresh.setAttribute(CurrentMember.SESSION_CREDENTIAL_VERSION, 2L);
+        request.setSession(fresh);
+        assertEquals(id, access.requireAdmin(request, false));
+        assertEquals(HttpStatus.FORBIDDEN,
+            assertThrows(ApiException.class, () -> access.requireAdmin(request, true)).status);
         request.addHeader("X-MotionBook-Auth", "1");
-        assertEquals(admin, access.requireAdmin(request, true));
+        assertEquals(id, access.requireAdmin(request, true));
     }
 }
