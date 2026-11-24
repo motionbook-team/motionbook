@@ -88,6 +88,12 @@ class CommercePackagePostgresTest {
         assertThrows(ApiException.class, () -> commerce.publicPackage(packageId, otherRequest));
 
         assertEquals("PUBLISHED", commerce.publish(packageId, expertRequest).publicationStatus());
+        for (UUID id : references) {
+            assertEquals("PACKAGE_ONLY", db.queryForObject(
+                "SELECT access_mode FROM reference_videos WHERE reference_id=?", String.class, id));
+            assertEquals(0, db.queryForObject(
+                "SELECT price_krw FROM reference_videos WHERE reference_id=?", Integer.class, id));
+        }
         assertTrue(db.queryForObject(
             "SELECT sale_active FROM products WHERE product_id=?", Boolean.class, packageId));
         assertEquals(2, db.queryForObject(
@@ -134,6 +140,8 @@ class CommercePackagePostgresTest {
         packageId = packageView.packageId();
         commerce.publish(packageId, expertRequest);
         assertTrue(commerce.access(references.get(0), request(other)).accessible());
+        assertDoesNotThrow(() -> commerce.requirePackageVideoAccess(
+            packageId, references.get(0), request(other)));
         assertFalse(db.queryForObject(
             "SELECT sale_active FROM products WHERE product_id=?", Boolean.class, packageId));
         commerce.deletePackage(packageId, expertRequest);
