@@ -102,7 +102,7 @@ try {
         throw new Error("시연 화면의 기준 영상·썸네일·촬영 UI 조건 불충족");
       if (
         path === "/mypage" &&
-        !["/my-learning", "/history", "/history?tab=learning"].every(
+        !["/my-learning", "/history", "/history?tab=learning", "/account"].every(
           (destination) => html.includes('href="' + destination + '"'),
         )
       )

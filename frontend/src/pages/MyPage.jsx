@@ -5,6 +5,7 @@ const destinations = [
   { to: "/my-learning", label: "내 학습실" },
   { to: "/history", label: "내 운동 기록" },
   { to: "/history?tab=learning", label: "구매 내역" },
+  { to: "/account", label: "내 정보 관리" },
 ];
 
 export default function MyPage() {

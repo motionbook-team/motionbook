@@ -81,7 +81,8 @@ public class PrecisionWorkflowService {
         this.ai = RestClient.builder().requestFactory(factory).baseUrl(aiUrl).build();
     }
 
-    public AnalysisWorkflowService.Submission submit(UUID referenceId, MultipartFile video) throws IOException {
+    public AnalysisWorkflowService.Submission submit(UUID referenceId, MultipartFile video, UUID userId) throws IOException {
+        java.util.Objects.requireNonNull(userId, "Authenticated member UUID is required");
         VideoCatalog.ReferenceVideo reference = catalog.require(referenceId);
         if (!"READY".equals(reference.processingStatus()) || reference.hidden()) {
             throw new ApiException(HttpStatus.CONFLICT, "Reference video is not ready.");
@@ -97,11 +98,11 @@ public class PrecisionWorkflowService {
                 "Squat precision reference profile must be prepared first.");
         }
         videos.find(referenceId, "references");
-        return enqueue(referenceId, exercise, video, squatProfile);
+        return enqueue(referenceId, exercise, video, squatProfile, userId);
     }
 
     private AnalysisWorkflowService.Submission enqueue(
-        UUID referenceId, String exercise, MultipartFile video, Path squatProfile
+        UUID referenceId, String exercise, MultipartFile video, Path squatProfile, UUID userId
     ) throws IOException {
         UUID uploadId = UUID.randomUUID();
         UUID analysisId = UUID.randomUUID();
@@ -115,9 +116,9 @@ public class PrecisionWorkflowService {
                     """, uploadId, exercise, saved.originalName(), saved.durationSeconds());
                 db.update("""
                     INSERT INTO analysis_jobs
-                        (analysis_id, reference_id, upload_id, status, analysis_mode)
-                    VALUES (?, ?, ?, 'QUEUED', 'PRECISION')
-                    """, analysisId, referenceId, uploadId);
+                        (analysis_id, reference_id, upload_id, user_id, status, analysis_mode)
+                    VALUES (?, ?, ?, ?, 'QUEUED', 'PRECISION')
+                    """, analysisId, referenceId, uploadId, userId);
             });
         } catch (RuntimeException error) {
             videos.delete(uploadId, "submissions/precision");

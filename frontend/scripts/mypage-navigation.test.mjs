@@ -47,11 +47,12 @@ test("학습실·기록 메뉴를 마이페이지에 모으고 나머지 헤더�
       ["/my-learning", "내 학습실"],
       ["/history", "내 운동 기록"],
       ["/history?tab=learning", "구매 내역"],
+      ["/account", "내 정보 관리"],
     ]) {
       assert.ok(page.includes(`href="${path}"`));
       assert.ok(page.includes(label));
     }
-    assert.equal((page.match(/<li/g) ?? []).length, 3);
+    assert.equal((page.match(/<li/g) ?? []).length, 4);
     assert.doesNotMatch(page, /내 라이브러리|자세 분석하기/);
     assert.doesNotMatch(page, /href="\/(?:library|studio)"/);
     for (const member of [null, { memberId: "test", role: "USER" }]) {

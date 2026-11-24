@@ -10,7 +10,7 @@ const originalFetch = globalThis.fetch;
 const calls = [];
 
 try {
-  const { analysisApi, precisionAnalysisApi } = await vite.ssrLoadModule(
+  const { analysisApi, precisionAnalysisApi, studioModelApi } = await vite.ssrLoadModule(
     "/src/services/analyses.js",
   );
   globalThis.fetch = async (url, options) => {
@@ -49,6 +49,12 @@ try {
     ],
   );
   assert.ok(calls.slice(2).every(({ options }) => options.method === "GET"));
+
+  await studioModelApi.submit({ exerciseId: "PUSHUP", video });
+  assert.equal(calls[5].url, "/api/studio/model-analyses");
+  await studioModelApi.status("studio-1");
+  assert.equal(calls[6].url, "/api/studio/model-analyses/studio-1/status");
+  assert.equal(calls[6].options.method, "GET");
   console.log("PASS: 공통 분석 접수, 정밀 분석 접수 및 공용 결과 조회 계약");
 } finally {
   globalThis.fetch = originalFetch;

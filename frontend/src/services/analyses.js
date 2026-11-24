@@ -28,6 +28,10 @@ export const analysisApi = {
 
 export const studioModelApi = {
   models: ({ signal } = {}) => apiRequest("/studio/models", { signal }),
+  status: (analysisId, { signal } = {}) =>
+    apiRequest("/studio/model-analyses/" + encodeURIComponent(analysisId) + "/status", {
+      signal,
+    }),
   submit: ({ exerciseId, video }) => {
     const form = new FormData();
     form.append("exerciseId", String(exerciseId));

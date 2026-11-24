@@ -1,4 +1,5 @@
 package com.motionbook;
+import com.motionbook.auth.CurrentMember;
 import java.io.IOException;
 import java.util.UUID;
 import jakarta.servlet.http.HttpServletRequest;
@@ -13,12 +14,13 @@ import org.springframework.web.multipart.MultipartFile;
 public class PrecisionController {
     private final PrecisionWorkflowService precision;
     private final CommerceService commerce;
+    private final CurrentMember current;
     @Autowired
-    public PrecisionController(PrecisionWorkflowService precision, CommerceService commerce) {
+    public PrecisionController(PrecisionWorkflowService precision, CommerceService commerce, CurrentMember current) {
         this.precision = precision;
         this.commerce = commerce;
+        this.current = current;
     }
-    PrecisionController(PrecisionWorkflowService precision) { this(precision, null); }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.ACCEPTED)
@@ -26,10 +28,8 @@ public class PrecisionController {
         @RequestParam UUID referenceId, @RequestParam MultipartFile video,
         HttpServletRequest request
     ) throws IOException {
+        UUID memberId = current.require(request).memberId();
         if (commerce != null) commerce.requireVideoAccess(referenceId, request);
-        return precision.submit(referenceId, video);
-    }
-    AnalysisWorkflowService.Submission submit(UUID referenceId, MultipartFile video) throws IOException {
-        return submit(referenceId, video, null);
+        return precision.submit(referenceId, video, memberId);
     }
 }

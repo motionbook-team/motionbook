@@ -52,9 +52,9 @@ class MemberMigrationTest {
     void createsFreshDatabaseAndDoesNotRepeatMigrations() {
         Flyway migration = flyway("5");
         assertEquals(5, migration.migrate().migrationsExecuted);
-        var member = new MemberRepository(jdbc).create("fresh@example.com", "test-hash");
-        assertEquals("USER", member.role());
-        assertEquals(member, new MemberRepository(jdbc).findById(member.memberId()).orElseThrow());
+        jdbc.update("INSERT INTO members (member_id, email, password_hash) VALUES (?, ?, ?)",
+            UUID.randomUUID(), "fresh@example.com", "test-hash");
+        assertEquals("USER", jdbc.queryForObject("SELECT role FROM members", String.class));
         assertEquals(0, migration.migrate().migrationsExecuted);
         migration.validate();
         assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM members", Integer.class));

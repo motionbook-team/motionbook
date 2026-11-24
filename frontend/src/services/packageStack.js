@@ -57,6 +57,7 @@ export async function saveStackPackage({
   create,
   update,
   onRow,
+  cleanupUploaded,
 }) {
   const error = validateStack(rows);
   if (error) throw new Error(error);
@@ -67,40 +68,79 @@ export async function saveStackPackage({
     priceKrw === "" ||
     Number(priceKrw) < 0
   ) {
-    throw new Error("패키지명과 0원 이상의 올바른 판매 가격을 입력해 주세요.");
+    throw new Error(
+      "\ud328\ud0a4\uc9c0\uba85\uacfc 0\uc6d0 \uc774\uc0c1\uc758 \uc62c\ubc14\ub978 \ud310\ub9e4 \uac00\uaca9\uc744 \uc785\ub825\ud574 \uc8fc\uc138\uc694.",
+    );
   }
-  const uploadedIds = [];
-  for (const row of rows) {
-    if (row.referenceId) {
-      uploadedIds.push(row.referenceId);
-      continue;
+
+  const uploaded = [];
+  try {
+    const uploadedIds = [];
+    for (const row of rows) {
+      if (row.referenceId) {
+        uploadedIds.push(row.referenceId);
+        continue;
+      }
+      onRow(row.key, { status: "\uc5c5\ub85c\ub4dc \uc911", error: "" });
+      try {
+        const saved = await upload(row);
+        if (!saved?.referenceId)
+          throw new Error(
+            "\uc5c5\ub85c\ub4dc\ub41c \uc601\uc0c1 ID\ub97c \ud655\uc778\ud558\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4.",
+          );
+        uploaded.push({ referenceId: saved.referenceId, key: row.key });
+        uploadedIds.push(saved.referenceId);
+        onRow(row.key, {
+          referenceId: saved.referenceId,
+          status: "\ubd84\uc11d \uc9c4\ud589 \uc911",
+          error: "",
+        });
+      } catch (reason) {
+        onRow(row.key, {
+          status: "\uc2e4\ud328",
+          error:
+            reason.message || "\uc601\uc0c1 \uc5c5\ub85c\ub4dc \uc2e4\ud328",
+        });
+        throw new Error(
+          "\uc601\uc0c1 \ub4f1\ub85d \uc2e4\ud328: " +
+            row.title +
+            ": " +
+            (reason.message ||
+              "\ub2e4\uc2dc \uc5c5\ub85c\ub4dc\ud574 \uc8fc\uc138\uc694."),
+        );
+      }
     }
-    onRow(row.key, { status: "업로드 중", error: "" });
-    try {
-      const saved = await upload(row);
-      if (!saved?.referenceId)
-        throw new Error("등록된 영상 번호를 확인하지 못했습니다.");
-      uploadedIds.push(saved.referenceId);
-      onRow(row.key, {
-        referenceId: saved.referenceId,
-        status: "분석 진행 중",
-        error: "",
-      });
-    } catch (reason) {
-      onRow(row.key, {
-        status: "오류",
-        error: reason.message || "영상 등록 실패",
-      });
-      throw new Error(
-        `영상 "${row.title}" 등록 실패: ${reason.message || "알 수 없는 오류"}`,
-      );
+
+    const payload = {
+      title: title.trim(),
+      description: description.trim(),
+      priceKrw: Number(priceKrw),
+      referenceIds: uploadedIds,
+    };
+    return editingId ? await update(editingId, payload) : await create(payload);
+  } catch (failure) {
+    if (cleanupUploaded) {
+      const cleanupFailures = [];
+      for (const item of [...uploaded].reverse()) {
+        try {
+          await cleanupUploaded(item.referenceId);
+          onRow(item.key, {
+            referenceId: null,
+            status: "\ub300\uae30",
+            error: "",
+          });
+        } catch (cleanupError) {
+          cleanupFailures.push(cleanupError.message || item.referenceId);
+        }
+      }
+      if (cleanupFailures.length) {
+        throw new Error(
+          "\ud328\ud0a4\uc9c0 \uc800\uc7a5\uc5d0 \uc2e4\ud328\ud588\uc2b5\ub2c8\ub2e4. " +
+            "\uc784\uc2dc \uc601\uc0c1 \uc790\ub3d9 \uc815\ub9ac\ub97c \uc644\ub8cc\ud558\uc9c0 \ubabb\ud588\uc2b5\ub2c8\ub2e4. " +
+            "\ud655\uc778\ud574 \uc8fc\uc138\uc694.",
+        );
+      }
     }
+    throw failure;
   }
-  const payload = {
-    title: title.trim(),
-    description: description.trim(),
-    priceKrw: Number(priceKrw),
-    referenceIds: uploadedIds,
-  };
-  return editingId ? update(editingId, payload) : create(payload);
 }

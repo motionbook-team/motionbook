@@ -1,6 +1,8 @@
 package com.motionbook;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -25,7 +27,11 @@ class ApiErrorHandler {
     }
 
     @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
-    ResponseEntity<Map<String, String>> tooLarge() {
+    ResponseEntity<Map<String, String>> tooLarge(HttpServletRequest request) {
+        if (request.getRequestURI().equals(request.getContextPath() + "/api/auth/me/profile-image")) {
+            return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).cacheControl(CacheControl.noStore())
+                .body(Map.of("code", "PROFILE_IMAGE_TOO_LARGE", "message", "프로필 이미지는 2 MiB 이하여야 합니다."));
+        }
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
             .body(Map.of("message", "영상은 200MB 이하만 업로드할 수 있습니다."));
     }
