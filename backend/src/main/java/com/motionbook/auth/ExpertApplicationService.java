@@ -85,7 +85,7 @@ public class ExpertApplicationService {
     public Summary summary(MemberAuthService.MemberView member) {
         String qualification = qualification(member.memberId());
         if (qualification == null) {
-            qualification = "EXPERT".equals(member.role()) ? "UNKNOWN" : "NONE";
+            qualification = "NONE";
         }
         var latest = ownHistory(member.memberId(), 0, 1).items().stream().findFirst().orElse(null);
         return new Summary(member.role(), qualification, latest);

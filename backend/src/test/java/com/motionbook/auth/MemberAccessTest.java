@@ -91,14 +91,32 @@ class MemberAccessTest {
     }
 
     @Test
-    void expertAccountAllowsExpertsAndAdministratorsButNotOrdinaryUsers() throws Exception {
-        mvc.perform(get("/api/auth/account/expert").session(session(expertId)))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.memberId").value(expertId.toString()))
-            .andExpect(jsonPath("$.passwordHash").doesNotExist());
+    void expertAccountRequiresActiveQualificationForEveryRole() throws Exception {
+        for (UUID id : new UUID[] {userId, expertId, adminId}) {
+            var account = session(id);
+            mvc.perform(get("/api/auth/account/expert").session(account))
+                .andExpect(status().isForbidden());
+            db.update("INSERT INTO expert_qualifications(member_id, status) VALUES (?, 'ACTIVE')", id);
+            mvc.perform(get("/api/auth/account/expert").session(account))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.memberId").value(id.toString()))
+                .andExpect(jsonPath("$.passwordHash").doesNotExist());
+            db.update("UPDATE expert_qualifications SET status = 'REVOKED' WHERE member_id = ?", id);
+            mvc.perform(get("/api/auth/account/expert").session(account))
+                .andExpect(status().isForbidden());
+        }
         mvc.perform(get("/api/admin/members").session(session(expertId))).andExpect(status().isForbidden());
-        mvc.perform(get("/api/auth/account/expert").session(session(adminId)))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.role").value("ADMIN"));
+        mvc.perform(get("/api/admin/members").session(session(adminId))).andExpect(status().isOk());
+    }
+
+    @Test
+    void qualificationLookupFailureDoesNotGrantExpertAccessOrAffectAdminAccess() throws Exception {
+        db.execute("DROP TABLE expert_qualifications");
+        for (UUID id : new UUID[] {userId, expertId, adminId}) {
+            mvc.perform(get("/api/auth/account/expert").session(session(id)))
+                .andExpect(status().isServiceUnavailable());
+        }
+        mvc.perform(get("/api/auth/account/admin").session(session(adminId)))
+            .andExpect(status().isOk());
     }
 
     @Test

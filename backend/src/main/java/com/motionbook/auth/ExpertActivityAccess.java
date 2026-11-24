@@ -17,19 +17,13 @@ public class ExpertActivityAccess {
 
     public MemberAuthService.MemberView require(HttpServletRequest request) {
         var member = current.require(request);
-
-        // Keep existing role-based access during the USER + ACTIVE rollout.
-        // Legacy EXPERT qualification policy is still pending.
-        if ("EXPERT".equals(member.role()) || "ADMIN".equals(member.role())) {
-            return member;
-        }
-        if ("USER".equals(member.role()) && Boolean.TRUE.equals(db.queryForObject("""
+        if (!Boolean.TRUE.equals(db.queryForObject("""
             SELECT EXISTS (
                 SELECT 1 FROM expert_qualifications WHERE member_id = ? AND status = 'ACTIVE'
             )
             """, Boolean.class, member.memberId()))) {
-            return member;
+            throw new MemberAuthService.AuthFailure(HttpStatus.FORBIDDEN, "접근 권한이 없습니다.");
         }
-        throw new MemberAuthService.AuthFailure(HttpStatus.FORBIDDEN, "접근 권한이 없습니다.");
+        return member;
     }
 }

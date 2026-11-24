@@ -202,35 +202,61 @@ class ExpertApplicationPostgresTest {
     }
 
     @Test
-    void legacyExpertAndExistingVideoPackagePurchaseRemainIntact() throws Exception {
+    void revokedExpertKeepsExistingSalesAndBuyerEntitlementUntilRefund() throws Exception {
         UUID legacy = UUID.randomUUID(), video = UUID.randomUUID(), pkg = UUID.randomUUID(), purchase = UUID.randomUUID();
         member(legacy, "EXPERT");
+        var seller = session(legacy);
+        var buyer = session(user);
+        db.update("INSERT INTO expert_qualifications(member_id, status, source) VALUES (?, 'ACTIVE', 'LEGACY_ROLE')",
+            legacy);
         db.update("""
-            INSERT INTO reference_videos(reference_id, expert_id, exercise_id, title, original_file_name, duration_seconds)
-            VALUES (?, ?, 'PLANK', 'Expert application fixture', 'sample.mp4', 10)
+            INSERT INTO reference_videos(reference_id, expert_id, exercise_id, title, original_file_name,
+                duration_seconds, processing_status, publication_status, access_mode)
+            VALUES (?, ?, 'PLANK', 'Expert application fixture', 'sample.mp4', 10, 'READY', 'PUBLISHED', 'PACKAGE_ONLY')
             """, video, legacy);
         db.update("INSERT INTO products(product_id) VALUES (?)", pkg);
-        db.update("INSERT INTO video_packages(package_id, expert_id, title, price_krw) VALUES (?, ?, 'Existing', 5000)",
-            pkg, legacy);
+        db.update("""
+            INSERT INTO video_packages(package_id, expert_id, title, price_krw, publication_status)
+            VALUES (?, ?, 'Existing', 5000, 'PUBLISHED')
+            """, pkg, legacy);
         db.update("INSERT INTO video_package_items(package_id, reference_id, sort_order) VALUES (?, ?, 0)", pkg, video);
         db.update("INSERT INTO product_videos(product_id, reference_id) VALUES (?, ?)", pkg, video);
         db.update("""
             INSERT INTO purchases(purchase_id, member_id, product_id, amount_krw, status)
             VALUES (?, ?, ?, 5000, 'COMPLETED')
             """, purchase, user, pkg);
-        mvc.perform(get(APPLICATIONS + "/me").session(session(legacy))).andExpect(status().isOk())
-            .andExpect(jsonPath("$.qualificationStatus").value("UNKNOWN"));
-        mvc.perform(get("/api/auth/account/expert").session(session(legacy))).andExpect(status().isOk());
-        UUID id = submit(user);
-        mvc.perform(post(ADMIN + "/" + id + "/approve").session(session(admin)).header(HEADER, "1"))
+        mvc.perform(get("/api/auth/account/expert").session(seller)).andExpect(status().isOk());
+        db.update("UPDATE expert_qualifications SET status = 'REVOKED' WHERE member_id = ?", legacy);
+        mvc.perform(get("/api/auth/account/expert").session(seller)).andExpect(status().isForbidden());
+        mvc.perform(patch(PACKAGES + "/" + pkg + "/price").session(seller).header(HEADER, "1")
+            .contentType("application/json").content("{\"priceKrw\":9000}")).andExpect(status().isForbidden());
+        mvc.perform(get("/api/experts/me/sales").session(seller)).andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].purchaseId").value(purchase.toString()));
+        mvc.perform(get("/api/experts/me/sales")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/experts/me/sales").session(session(other))).andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(0));
+
+        String entitlement = "/api/references/" + video + "/entitlement";
+        String access = "/api/references/" + video + "/access";
+        mvc.perform(get(entitlement).session(buyer)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.entitled").value(true));
+        mvc.perform(get(access).session(buyer)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.accessible").value(true));
+        Path clip = Files.write(temp.resolve("purchased.mp4"), new byte[] {1, 2, 3});
+        when(videoFiles.find(video, "references")).thenReturn(clip);
+        mvc.perform(get("/api/packages/" + pkg + "/videos/" + video + "/stream").session(buyer))
             .andExpect(status().isOk());
-        mvc.perform(get("/api/auth/account/expert").session(session(user))).andExpect(status().isOk())
-            .andExpect(jsonPath("$.role").value("USER"));
-        assertEquals(0, qualificationCount(legacy));
         assertEquals(legacy, db.queryForObject("SELECT expert_id FROM reference_videos WHERE reference_id = ?", UUID.class, video));
         assertEquals(legacy, db.queryForObject("SELECT expert_id FROM video_packages WHERE package_id = ?", UUID.class, pkg));
         assertEquals(user, db.queryForObject("SELECT member_id FROM purchases WHERE purchase_id = ?", UUID.class, purchase));
         assertEquals("COMPLETED", db.queryForObject("SELECT status FROM purchases WHERE purchase_id = ?", String.class, purchase));
+        mvc.perform(post("/api/purchases/" + purchase + "/refund").session(buyer).header(HEADER, "1")
+            .contentType("application/json").content("{\"refundReason\":\"ACCIDENTAL_PURCHASE\"}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("REFUNDED"));
+        mvc.perform(get(entitlement).session(buyer)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.entitled").value(false));
+        mvc.perform(get(access).session(buyer)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.accessible").value(false));
     }
 
     @Test
@@ -250,6 +276,11 @@ class ExpertApplicationPostgresTest {
 
         db.update("UPDATE expert_qualifications SET status = 'REVOKED' WHERE member_id = ?", user);
         mvc.perform(get(PACKAGES).session(applicant)).andExpect(status().isForbidden());
+        mvc.perform(multipart(REFERENCES).file(new MockMultipartFile("video", new byte[] {1, 2, 3}))
+            .session(applicant).header(HEADER, "1").param("expertId", user.toString())
+            .param("title", "Revoked upload").param("priceKrw", "0")
+            .param("newExerciseName", "Plank").param("filmingDirection", "SIDE"))
+            .andExpect(status().isForbidden());
         mvc.perform(get("/api/auth/me").session(applicant)).andExpect(status().isOk())
             .andExpect(jsonPath("$.role").value("USER"));
     }
@@ -335,6 +366,9 @@ class ExpertApplicationPostgresTest {
             .param("expertId", user.toString())).andExpect(status().isNoContent());
         assertEquals(0, db.queryForObject(
             "SELECT count(*) FROM reference_videos WHERE reference_id = ?", Integer.class, unused));
+        db.update("UPDATE expert_qualifications SET status = 'REVOKED' WHERE member_id = ?", user);
+        mvc.perform(get("/api/experts/me/sales").session(owner))
+            .andExpect(status().isOk()).andExpect(jsonPath("$[0].purchaseId").value(purchase.toString()));
     }
 
     @Test
@@ -367,6 +401,10 @@ class ExpertApplicationPostgresTest {
             .andExpect(status().isForbidden());
 
         var administrator = session(admin);
+        mvc.perform(get(ADMIN).session(administrator)).andExpect(status().isOk());
+        mvc.perform(get(PACKAGES).session(administrator)).andExpect(status().isForbidden());
+        db.update("INSERT INTO expert_qualifications(member_id, status, source) VALUES (?, 'ACTIVE', 'LEGACY_ROLE')",
+            admin);
         mvc.perform(multipart(REFERENCES + "/" + foreign + "/thumbnail").file(thumbnail())
             .session(administrator).header(HEADER, "1")).andExpect(status().isNoContent());
         mvc.perform(patch(PACKAGES + "/" + pkg + "/price").session(administrator).header(HEADER, "1")
@@ -374,23 +412,31 @@ class ExpertApplicationPostgresTest {
             .andExpect(status().isOk()).andExpect(jsonPath("$.expertId").value(other.toString()));
         mvc.perform(get(PRODUCTS + foreign).session(administrator)).andExpect(status().isForbidden());
         mvc.perform(get(PRODUCTS + reference(admin)).session(administrator)).andExpect(status().isOk());
+        db.update("UPDATE expert_qualifications SET status = 'REVOKED' WHERE member_id = ?", admin);
+        mvc.perform(get(PACKAGES).session(administrator)).andExpect(status().isForbidden());
+        mvc.perform(get(ADMIN).session(administrator)).andExpect(status().isOk());
     }
 
     @Test
-    void rolloutPreservesExistingExpertBehaviorWhileLegacyPolicyIsPending() throws Exception {
+    void existingExpertRoleDoesNotGrantActivityWithoutActiveQualification() throws Exception {
         UUID legacy = UUID.randomUUID();
         member(legacy, "EXPERT");
         var account = session(legacy);
         mvc.perform(get(APPLICATIONS + "/me").session(account)).andExpect(status().isOk())
-            .andExpect(jsonPath("$.qualificationStatus").value("UNKNOWN"));
-        mvc.perform(get(PACKAGES).session(account)).andExpect(status().isOk());
+            .andExpect(jsonPath("$.qualificationStatus").value("NONE"));
+        assertEquals(0, qualificationCount(legacy));
+        mvc.perform(get(PACKAGES).session(account)).andExpect(status().isForbidden());
         db.update("""
             INSERT INTO expert_qualifications(member_id, status, source)
-            VALUES (?, 'REVOKED', 'LEGACY_ROLE')
+            VALUES (?, 'ACTIVE', 'LEGACY_ROLE')
             """, legacy);
+        mvc.perform(get(PACKAGES).session(account)).andExpect(status().isOk());
+        db.update("UPDATE expert_qualifications SET status = 'REVOKED' WHERE member_id = ?", legacy);
         mvc.perform(get(APPLICATIONS + "/me").session(account)).andExpect(status().isOk())
             .andExpect(jsonPath("$.qualificationStatus").value("REVOKED"));
-        mvc.perform(get(PACKAGES).session(account)).andExpect(status().isOk());
+        mvc.perform(get(PACKAGES).session(account)).andExpect(status().isForbidden());
+        mvc.perform(put(PRODUCTS + reference(legacy)).session(account).header(HEADER, "1")
+            .contentType("application/json").content("{\"saleActive\":true}")).andExpect(status().isForbidden());
         mvc.perform(get(ADMIN).session(account)).andExpect(status().isForbidden());
     }
 

@@ -35,7 +35,7 @@ class CommercePackagePostgresTest {
         assertEquals("motionbook_merge_check",
             db.queryForObject("SELECT current_database()", String.class));
         assertEquals(1, db.queryForObject(
-            "SELECT count(*) FROM flyway_schema_history WHERE version='15' AND success",
+            "SELECT count(*) FROM flyway_schema_history WHERE version='16' AND success",
             Integer.class));
 
         expert = UUID.randomUUID();
@@ -46,6 +46,8 @@ class CommercePackagePostgresTest {
                 id, id + "@example.invalid", "integration-only",
                 id.equals(expert) ? "EXPERT" : "USER");
         }
+        db.update("INSERT INTO expert_qualifications(member_id, status, source) VALUES (?, 'ACTIVE', 'LEGACY_ROLE')",
+            expert);
         references = List.of(UUID.randomUUID(), UUID.randomUUID());
         for (UUID id : references) {
             db.update("""
@@ -154,6 +156,7 @@ class CommercePackagePostgresTest {
         }
         if (references != null)
             for (UUID id : references) db.update("DELETE FROM reference_videos WHERE reference_id=?", id);
+        db.update("DELETE FROM expert_qualifications WHERE member_id=?", expert);
         for (UUID id : List.of(expert, buyer, other))
             if (id != null) db.update("DELETE FROM members WHERE member_id=?", id);
     }
