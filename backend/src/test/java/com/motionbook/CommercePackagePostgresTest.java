@@ -28,7 +28,7 @@ class CommercePackagePostgresTest {
     void prepare() {
         String url = System.getenv("MOTIONBOOK_PACKAGE_PG_TEST_URL");
         assertNotNull(url);
-        assertTrue(url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/motionbook_merge_check"));
+        assertTrue(url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/motionbook_merge_check(?:\\?.*)?"));
         var source = new DriverManagerDataSource(url,
             System.getenv("MOTIONBOOK_DB_USER"), System.getenv("MOTIONBOOK_DB_PASSWORD"));
         db = new JdbcTemplate(source);
@@ -36,7 +36,10 @@ class CommercePackagePostgresTest {
             db.queryForObject("SELECT current_database()", String.class));
         assertEquals(1, db.queryForObject(
             "SELECT count(*) FROM flyway_schema_history WHERE version='17' AND success",
-            Integer.class));
+            Integer.class), "V17 member profile migration must be applied first");
+        assertEquals(1, db.queryForObject(
+            "SELECT count(*) FROM flyway_schema_history WHERE version='18' AND success",
+            Integer.class), "V18 package content migration must be applied after V17");
 
         expert = UUID.randomUUID();
         buyer = UUID.randomUUID();
