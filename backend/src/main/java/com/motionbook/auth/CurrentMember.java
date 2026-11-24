@@ -6,26 +6,45 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
-/** A-owned opt-in helper; does not install filters on B/C endpoints. */
+/** Resolves identity and the current role for protected endpoints. */
 @Service
 public class CurrentMember {
     public static final String SESSION_MEMBER_ID = "motionbook.auth.memberId";
+    public static final String SESSION_CREDENTIAL_VERSION = "motionbook.auth.credentialVersion";
     private final MemberAuthService auth;
 
     public CurrentMember(MemberAuthService auth) { this.auth = auth; }
 
     public MemberAuthService.MemberView require(HttpServletRequest request) {
+        return resolve(request, false);
+    }
+
+    /** Checks a signed-in session without requiring a session from a Studio guest. */
+    public void validateIfSignedIn(HttpServletRequest request) {
+        resolve(request, true);
+    }
+
+    private MemberAuthService.MemberView resolve(HttpServletRequest request, boolean allowGuest) {
         HttpSession session = request.getSession(false);
+        boolean hasMemberIdentity = false;
         try {
             Object id = session == null ? null : session.getAttribute(SESSION_MEMBER_ID);
-            if (!(id instanceof UUID memberId)) throw unauthorized();
-            // Read roles from the database, never from a request or session role.
-            return auth.current(memberId);
+            Object version = session == null ? null : session.getAttribute(SESSION_CREDENTIAL_VERSION);
+            hasMemberIdentity = id != null || version != null;
+            if (!hasMemberIdentity && allowGuest) return null;
+            if (!(id instanceof UUID memberId) || !(version instanceof Long credentialVersion)) {
+                throw MemberProfileFailure.unauthenticated();
+            }
+            var member = auth.current(memberId);
+            if (member.credentialVersion() != credentialVersion) {
+                throw MemberProfileFailure.unauthenticated();
+            }
+            return member;
         } catch (MemberAuthService.AuthFailure failure) {
-            end(session);
+            if (hasMemberIdentity) end(session);
             throw failure;
         } catch (IllegalStateException expired) {
-            throw unauthorized();
+            throw MemberProfileFailure.unauthenticated();
         }
     }
 
@@ -41,6 +60,7 @@ public class CurrentMember {
         end(request.getSession(false));
         HttpSession session = request.getSession(true);
         session.setMaxInactiveInterval(30 * 60);
+        session.setAttribute(SESSION_CREDENTIAL_VERSION, member.credentialVersion());
         session.setAttribute(SESSION_MEMBER_ID, member.memberId());
     }
 
@@ -52,9 +72,5 @@ public class CurrentMember {
         } catch (IllegalStateException alreadyExpired) {
             // Concurrent logout and expiration can invalidate the same session.
         }
-    }
-
-    private MemberAuthService.AuthFailure unauthorized() {
-        return new MemberAuthService.AuthFailure(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
     }
 }
