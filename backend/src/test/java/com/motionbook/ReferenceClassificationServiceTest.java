@@ -2,11 +2,15 @@ package com.motionbook;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Connection;
+import java.util.Properties;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -18,6 +22,7 @@ class ReferenceClassificationServiceTest {
     private ReferenceClassificationService classifications;
     private UUID expert;
     private UUID admin;
+    @TempDir Path tempDir;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -262,5 +267,114 @@ class ReferenceClassificationServiceTest {
             id, admin, decision("PUSHUP", null, "푸시업", 0)
         ));
         assertEquals("SQUAT", classifications.classification(id).familyCode());
+    }
+
+    @Test
+    void legacyImportCreatesPendingClassificationAndArchivesTheSource() throws Exception {
+        Path legacyFolder = tempDir.resolve("references");
+        Files.createDirectories(legacyFolder);
+        UUID id = UUID.randomUUID();
+        Properties properties = new Properties();
+        properties.setProperty("referenceId", id.toString());
+        properties.setProperty("expertId", expert.toString());
+        properties.setProperty("title", "Legacy lesson");
+        properties.setProperty("priceKrw", "0");
+        properties.setProperty("processingStatus", "READY");
+        properties.setProperty("originalFileName", "legacy.mp4");
+        properties.setProperty("durationSeconds", "12.5");
+        try (var writer = Files.newBufferedWriter(legacyFolder.resolve("legacy.properties"))) {
+            properties.store(writer, "legacy video fixture");
+        }
+
+        VideoCatalog catalog = new VideoCatalog(db, tempDir.toString());
+        catalog.importLegacyData();
+        catalog.importLegacyData();
+
+        var saved = classifications.classification(id);
+        assertEquals("Legacy lesson", saved.rawExerciseName());
+        assertEquals("PENDING", saved.classificationStatus());
+        assertEquals("NOT_STARTED", saved.aiStatus());
+        assertNull(saved.familyCode());
+        assertNull(saved.displayName());
+        assertEquals(1, db.queryForObject(
+            "SELECT COUNT(*) FROM reference_classifications WHERE reference_id = ?",
+            Integer.class, id
+        ));
+        assertTrue(Files.exists(tempDir.resolve("references-imported/legacy.properties")));
+    }
+
+    @Test
+    void backfillIsIdempotentAndPreservesExistingClassificationAndVideoData() throws Exception {
+        UUID missingId = UUID.randomUUID();
+        db.update("""
+            INSERT INTO reference_videos
+                (reference_id, expert_id, exercise_id, title, price_krw,
+                 processing_status, original_file_name, duration_seconds)
+            VALUES (?, ?, 'LEGACY_MOVE', 'Legacy existing', 1200, 'READY', 'old.mp4', 15.0)
+            """, missingId, expert);
+
+        UUID classifiedId = video("Preserved lesson", "READY");
+        classifications.classify(
+            classifiedId, admin, decision("SQUAT", null, "Preserved lesson", 0)
+        );
+        db.update("""
+            UPDATE reference_classifications
+            SET ai_status = 'COMPLETED', ai_exercise_name = 'Preserved AI suggestion'
+            WHERE reference_id = ?
+            """, classifiedId);
+        int preservedVersion = classifications.classification(classifiedId).version();
+
+        VideoCatalog catalog = new VideoCatalog(db, tempDir.toString());
+        catalog.importLegacyData();
+        catalog.importLegacyData();
+
+        var repaired = classifications.classification(missingId);
+        assertEquals("LEGACY_MOVE", repaired.rawExerciseName());
+        assertEquals("PENDING", repaired.classificationStatus());
+        assertEquals("NOT_STARTED", repaired.aiStatus());
+        assertNull(repaired.familyCode());
+        assertNull(repaired.displayName());
+        assertEquals(1, db.queryForObject(
+            "SELECT COUNT(*) FROM reference_classifications WHERE reference_id = ?",
+            Integer.class, missingId
+        ));
+
+        var preserved = classifications.classification(classifiedId);
+        assertEquals("CLASSIFIED", preserved.classificationStatus());
+        assertEquals("SQUAT", preserved.familyCode());
+        assertEquals("Preserved lesson", preserved.displayName());
+        assertEquals("COMPLETED", preserved.aiStatus());
+        assertEquals("Preserved AI suggestion", preserved.aiExerciseName());
+        assertEquals(preservedVersion, preserved.version());
+
+        assertEquals("Preserved lesson", db.queryForObject(
+            "SELECT title FROM reference_videos WHERE reference_id = ?", String.class, classifiedId
+        ));
+        assertEquals("SQUAT", db.queryForObject(
+            "SELECT exercise_id FROM reference_videos WHERE reference_id = ?", String.class, classifiedId
+        ));
+        assertEquals(1200, db.queryForObject(
+            "SELECT price_krw FROM reference_videos WHERE reference_id = ?", Integer.class, missingId
+        ));
+    }
+
+    @Test
+    void listReturnsPendingItemWhenClassificationRowIsMissing() {
+        UUID id = UUID.randomUUID();
+        db.update("""
+            INSERT INTO reference_videos
+                (reference_id, expert_id, title, price_krw, processing_status,
+                 original_file_name, duration_seconds)
+            VALUES (?, ?, 'Unclassified lesson', 0, 'READY', 'video.mp4', 10.0)
+            """, id, expert);
+
+        var items = classifications.list();
+
+        assertEquals(1, items.size());
+        assertEquals(id, items.get(0).video().referenceId());
+        assertEquals("PENDING", items.get(0).classification().classificationStatus());
+        assertEquals("NOT_STARTED", items.get(0).classification().aiStatus());
+        assertNull(items.get(0).classification().familyCode());
+        assertNull(items.get(0).classification().displayName());
     }
 }

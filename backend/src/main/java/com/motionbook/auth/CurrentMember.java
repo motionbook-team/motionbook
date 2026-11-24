@@ -16,13 +16,15 @@ public class CurrentMember {
 
     public MemberAuthService.MemberView require(HttpServletRequest request) {
         HttpSession session = request.getSession(false);
+        Object id = null;
         try {
-            Object id = session == null ? null : session.getAttribute(SESSION_MEMBER_ID);
+            id = session == null ? null : session.getAttribute(SESSION_MEMBER_ID);
             if (!(id instanceof UUID memberId)) throw unauthorized();
             // Read roles from the database, never from a request or session role.
             return auth.current(memberId);
         } catch (MemberAuthService.AuthFailure failure) {
-            end(session);
+            // A guest session can still hold Studio access. Invalidate stale member sessions only.
+            if (id != null) end(session);
             throw failure;
         } catch (IllegalStateException expired) {
             throw unauthorized();
