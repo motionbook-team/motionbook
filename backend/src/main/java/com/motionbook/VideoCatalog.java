@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -119,48 +120,108 @@ public class VideoCatalog {
      */
     @PostConstruct
     public void importLegacyData() throws IOException {
-        if (!Files.isDirectory(legacyFolder)) return;
-        Path archive = legacyFolder.resolveSibling("references-imported");
-        try (DirectoryStream<Path> files = Files.newDirectoryStream(legacyFolder, "*.properties")) {
-            for (Path path : files) {
-                Properties values = new Properties();
-                try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
-                    values.load(reader);
-                }
-                ReferenceVideo video;
-                try {
-                    video = new ReferenceVideo(
-                        UUID.fromString(values.getProperty("referenceId")),
-                        UUID.fromString(values.getProperty("expertId")),
-                        values.getProperty("exerciseId"),
-                        values.getProperty("title"),
-                        Integer.parseInt(values.getProperty("priceKrw")),
-                        values.getProperty("processingStatus", "PROCESSING"),
-                        Boolean.parseBoolean(values.getProperty("hidden", "false")),
-                        values.getProperty("originalFileName", "video"),
-                        Double.parseDouble(values.getProperty("durationSeconds")),
-                        null, null, null, null, null, null
-                    );
-                } catch (RuntimeException ex) {
-                    throw new IOException("기존 영상 등록 정보를 읽을 수 없습니다: " + path, ex);
-                }
+        if (Files.isDirectory(legacyFolder)) {
+            Path archive = legacyFolder.resolveSibling("references-imported");
+            try (DirectoryStream<Path> files = Files.newDirectoryStream(legacyFolder, "*.properties")) {
+                for (Path path : files) {
+                    Properties values = new Properties();
+                    try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+                        values.load(reader);
+                    }
+                    ReferenceVideo video;
+                    try {
+                        video = new ReferenceVideo(
+                            UUID.fromString(values.getProperty("referenceId")),
+                            UUID.fromString(values.getProperty("expertId")),
+                            values.getProperty("exerciseId"),
+                            values.getProperty("title"),
+                            Integer.parseInt(values.getProperty("priceKrw")),
+                            values.getProperty("processingStatus", "PROCESSING"),
+                            Boolean.parseBoolean(values.getProperty("hidden", "false")),
+                            values.getProperty("originalFileName", "video"),
+                            Double.parseDouble(values.getProperty("durationSeconds")),
+                            null, null, null, null, null, null
+                        );
+                    } catch (RuntimeException ex) {
+                        throw new IOException("기존 영상 등록 정보를 읽을 수 없습니다: " + path, ex);
+                    }
 
-                // 초기 이전은 INSERT만 수행하여 이미 DB에서 수정한 데이터를 보호합니다.
-                db.update("""
-                    INSERT INTO reference_videos
-                        (reference_id, expert_id, exercise_id, title, price_krw,
-                         processing_status, hidden, original_file_name, duration_seconds, access_mode)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    ON CONFLICT (reference_id) DO NOTHING
-                    """,
-                    video.referenceId(), video.expertId(), video.exerciseId(), video.title(),
-                    video.priceKrw(), video.processingStatus(), video.hidden(),
-                    video.originalFileName(), video.durationSeconds(), video.accessMode()
-                );
-                Files.createDirectories(archive);
-                Files.move(path, archive.resolve(path.getFileName()),
-                    StandardCopyOption.REPLACE_EXISTING);
+                    // Keep existing video metadata unchanged when the legacy ID is already present.
+                    try {
+                        db.update("""
+                            INSERT INTO reference_videos
+                                (reference_id, expert_id, exercise_id, title, price_krw,
+                                 processing_status, hidden, original_file_name, duration_seconds, access_mode)
+                            SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+                            WHERE NOT EXISTS (
+                                SELECT 1 FROM reference_videos WHERE reference_id = ?
+                            )
+                            """,
+                            video.referenceId(), video.expertId(), video.exerciseId(), video.title(),
+                            video.priceKrw(), video.processingStatus(), video.hidden(),
+                            video.originalFileName(), video.durationSeconds(), video.accessMode(),
+                            video.referenceId()
+                        );
+                    } catch (DuplicateKeyException concurrentImport) {
+                        // Another importer inserted the same legacy video concurrently.
+                    }
+
+                    // Create only a missing classification row, based on the persisted video record.
+                    ensureClassification(video.referenceId());
+                    Files.createDirectories(archive);
+                    Files.move(path, archive.resolve(path.getFileName()),
+                        StandardCopyOption.REPLACE_EXISTING);
+                }
             }
+        }
+
+        // Also repair old database rows when there are no legacy property files.
+        backfillMissingClassifications();
+    }
+
+    private void ensureClassification(UUID referenceId) {
+        try {
+            db.update("""
+                INSERT INTO reference_classifications
+                    (reference_id, raw_exercise_name, review_status, ai_status)
+                SELECT v.reference_id,
+                       LEFT(COALESCE(e.name, NULLIF(TRIM(v.exercise_id), ''),
+                                     NULLIF(TRIM(v.title), ''), '미분류'), 80),
+                       'PENDING', 'NOT_STARTED'
+                FROM reference_videos v
+                LEFT JOIN reference_exercises e ON e.exercise_id = v.exercise_id
+                WHERE v.reference_id = ?
+                  AND NOT EXISTS (
+                      SELECT 1 FROM reference_classifications c
+                      WHERE c.reference_id = v.reference_id
+                  )
+                """, referenceId);
+        } catch (DuplicateKeyException concurrentInsert) {
+            // Another importer created the classification row concurrently.
+        }
+    }
+
+    private void backfillMissingClassifications() {
+        String sql = """
+            INSERT INTO reference_classifications
+                (reference_id, raw_exercise_name, review_status, ai_status)
+            SELECT v.reference_id,
+                   LEFT(COALESCE(e.name, NULLIF(TRIM(v.exercise_id), ''),
+                                 NULLIF(TRIM(v.title), ''), '미분류'), 80),
+                   'PENDING', 'NOT_STARTED'
+            FROM reference_videos v
+            LEFT JOIN reference_exercises e ON e.exercise_id = v.exercise_id
+            WHERE NOT EXISTS (
+                SELECT 1
+                FROM reference_classifications c
+                WHERE c.reference_id = v.reference_id
+            )
+            """;
+        try {
+            db.update(sql);
+        } catch (DuplicateKeyException concurrentInsert) {
+            // Retry after a concurrent importer has committed its row.
+            db.update(sql);
         }
     }
 }

@@ -63,11 +63,31 @@ class VideoCatalogPersistencePostgresTest {
                 updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
             )
             """);
+        db.execute("""
+            CREATE TABLE reference_exercises (
+                exercise_id VARCHAR(16) PRIMARY KEY,
+                name VARCHAR(80) NOT NULL UNIQUE
+            )
+            """);
+        db.execute("""
+            CREATE TABLE reference_classifications (
+                reference_id UUID PRIMARY KEY REFERENCES reference_videos(reference_id) ON DELETE CASCADE,
+                raw_exercise_name VARCHAR(80) NOT NULL,
+                family_code VARCHAR(16),
+                display_name VARCHAR(80),
+                review_status VARCHAR(24) NOT NULL DEFAULT 'PENDING',
+                ai_status VARCHAR(24) NOT NULL DEFAULT 'NOT_STARTED'
+            )
+            """);
     }
 
     @AfterEach
     void tearDown() {
-        if (db != null) db.execute("DROP TABLE IF EXISTS reference_videos");
+        if (db != null) {
+            db.execute("DROP TABLE IF EXISTS reference_classifications");
+            db.execute("DROP TABLE IF EXISTS reference_exercises");
+            db.execute("DROP TABLE IF EXISTS reference_videos");
+        }
     }
 
     @Test
@@ -108,10 +128,16 @@ class VideoCatalogPersistencePostgresTest {
         UUID freeId = writeLegacyVideo(legacyFolder, expert, 0, "legacy-free.properties");
         UUID paidId = writeLegacyVideo(legacyFolder, expert, 12000, "legacy-paid.properties");
 
-        new VideoCatalog(db, tempDir.toString()).importLegacyData();
+        VideoCatalog catalog = new VideoCatalog(db, tempDir.toString());
+        catalog.importLegacyData();
+        catalog.importLegacyData();
 
         assertEquals("FREE", accessMode(freeId));
         assertEquals("INDIVIDUAL", accessMode(paidId));
+        assertEquals(1, classificationCount(freeId));
+        assertEquals(1, classificationCount(paidId));
+        assertEquals("PENDING", classificationStatus(freeId));
+        assertEquals("NOT_STARTED", aiStatus(freeId));
         assertTrue(Files.exists(tempDir.resolve("references-imported/legacy-free.properties")));
         assertTrue(Files.exists(tempDir.resolve("references-imported/legacy-paid.properties")));
     }
@@ -160,6 +186,27 @@ class VideoCatalogPersistencePostgresTest {
     private int price(UUID id) {
         return db.queryForObject(
             "SELECT price_krw FROM reference_videos WHERE reference_id = ?", Integer.class, id
+        );
+    }
+
+    private int classificationCount(UUID id) {
+        return db.queryForObject(
+            "SELECT COUNT(*) FROM reference_classifications WHERE reference_id = ?",
+            Integer.class, id
+        );
+    }
+
+    private String classificationStatus(UUID id) {
+        return db.queryForObject(
+            "SELECT review_status FROM reference_classifications WHERE reference_id = ?",
+            String.class, id
+        );
+    }
+
+    private String aiStatus(UUID id) {
+        return db.queryForObject(
+            "SELECT ai_status FROM reference_classifications WHERE reference_id = ?",
+            String.class, id
         );
     }
 }

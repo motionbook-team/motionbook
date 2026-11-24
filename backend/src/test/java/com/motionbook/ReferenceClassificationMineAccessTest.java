@@ -66,8 +66,8 @@ class ReferenceClassificationMineAccessTest {
         when(catalog.all()).thenReturn(List.of(
             ownReady, foreignHidden, foreignDraft, ownProcessing, foreignProcessing
         ));
-        when(classifications.classification(ownReadyId)).thenReturn(classification(ownReadyId, "CLASSIFIED"));
-        when(classifications.classification(ownProcessingId)).thenReturn(classification(ownProcessingId, "PENDING"));
+        when(classifications.classificationOrPending(ownReady)).thenReturn(classification(ownReadyId, "CLASSIFIED"));
+        when(classifications.classificationOrPending(ownProcessing)).thenReturn(classification(ownProcessingId, "PENDING"));
 
         var controller = new ReferenceClassificationController(
             classifications,
@@ -121,11 +121,11 @@ class ReferenceClassificationMineAccessTest {
             .andExpect(jsonPath("$[1].referenceId").value(ownProcessingId.toString()))
             .andExpect(jsonPath("$[1].classificationStatus").value("PENDING"));
 
-        verify(classifications).classification(ownReadyId);
-        verify(classifications).classification(ownProcessingId);
-        verify(classifications, never()).classification(foreignHiddenId);
-        verify(classifications, never()).classification(foreignDraftId);
-        verify(classifications, never()).classification(foreignProcessingId);
+        verify(classifications).classificationOrPending(argThat(video -> video.referenceId().equals(ownReadyId)));
+        verify(classifications).classificationOrPending(argThat(video -> video.referenceId().equals(ownProcessingId)));
+        verify(classifications, never()).classificationOrPending(argThat(video -> video.referenceId().equals(foreignHiddenId)));
+        verify(classifications, never()).classificationOrPending(argThat(video -> video.referenceId().equals(foreignDraftId)));
+        verify(classifications, never()).classificationOrPending(argThat(video -> video.referenceId().equals(foreignProcessingId)));
     }
 
     @Test

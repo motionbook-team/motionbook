@@ -155,7 +155,7 @@ public class ReferenceClassificationController {
 
         return catalog.all().stream()
             .filter(video -> memberId.equals(video.expertId()))
-            .map(video -> classifications.classification(video.referenceId()))
+            .map(classifications::classificationOrPending)
             .toList();
     }
 
