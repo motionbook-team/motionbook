@@ -486,8 +486,10 @@ public class CommerceService {
     }
 
     public List<SaleView> mySales(HttpServletRequest request) {
-        UUID seller=expert(request);
-        String accessFilter=isAdmin(request) ? "" : """
+        var member = current.require(request);
+        boolean admin = "ADMIN".equals(member.role());
+        UUID seller = member.memberId();
+        String accessFilter=admin ? "" : """
             WHERE pk.expert_id=? OR EXISTS(
               SELECT 1 FROM product_videos member_pv
               JOIN reference_videos owned ON member_pv.reference_id=owned.reference_id
@@ -510,7 +512,7 @@ public class CommerceService {
             rs.getObject("product_id",UUID.class),rs.getString("product_title"),
             rs.getInt("amount_krw"),rs.getString("status"),
             rs.getObject("purchased_at",java.time.OffsetDateTime.class));
-        return isAdmin(request) ? db.query(sql,mapper) : db.query(sql,mapper,seller,seller);
+        return admin ? db.query(sql,mapper) : db.query(sql,mapper,seller,seller);
     }
 
     public List<PurchaseView> myLearning(HttpServletRequest request) {
