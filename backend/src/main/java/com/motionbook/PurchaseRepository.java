@@ -40,6 +40,12 @@ class PurchaseRepository {
             (row, index) -> row.getBoolean("sale_active"), productId).stream().findFirst();
     }
 
+    boolean lockSellerQualification(UUID sellerId) {
+        return Boolean.TRUE.equals(db.query(
+            "SELECT member_id FROM expert_qualifications WHERE member_id = ? FOR SHARE",
+            rows -> { return rows.next(); }, sellerId));
+    }
+
     record SingleProduct(UUID id, boolean active) {}
 
     List<UUID> activeSingleVideoProducts(UUID referenceId) {
@@ -58,6 +64,14 @@ class PurchaseRepository {
               AND NOT EXISTS (
                   SELECT 1 FROM video_packages bundle WHERE bundle.package_id=p.product_id
               )
+              AND NOT EXISTS (
+                  SELECT 1 FROM video_package_items package_item
+                  WHERE package_item.reference_id=pv.reference_id
+              )
+              AND EXISTS (
+                  SELECT 1 FROM reference_videos video
+                  WHERE video.reference_id=pv.reference_id AND video.access_mode <> 'PACKAGE_ONLY'
+              )
             LIMIT 2
             """, (row, index) -> new SingleProduct(
                 row.getObject("product_id", UUID.class), row.getBoolean("sale_active")),
@@ -70,6 +84,15 @@ class PurchaseRepository {
             rs -> { return rs.next(); }, referenceId));
     }
 
+    // Product management takes all reference locks in one canonical order, before product/qualification locks.
+    boolean lockReferences(List<UUID> referenceIds) {
+        for (UUID id : referenceIds.stream().distinct()
+                .sorted(java.util.Comparator.comparing(UUID::toString)).toList()) {
+            if (!lockReference(id)) return false;
+        }
+        return true;
+    }
+
     void registerProduct(UUID productId, UUID referenceId) {
         db.update("INSERT INTO products (product_id, sale_active) VALUES (?, true)", productId);
         db.update("INSERT INTO product_videos (product_id, reference_id) VALUES (?, ?)", productId, referenceId);
@@ -79,14 +102,53 @@ class PurchaseRepository {
         db.update("UPDATE products SET sale_active = ? WHERE product_id = ?", saleActive, productId);
     }
 
-    record PackageOffer(int priceKrw) {}
+    record PackageOffer(int priceKrw, UUID expertId) {}
 
     Optional<PackageOffer> publishedPackage(UUID productId) {
         return db.query("""
-            SELECT price_krw FROM video_packages
+            SELECT price_krw, expert_id FROM video_packages
             WHERE package_id=? AND publication_status='PUBLISHED' AND price_krw>0
-            """,(row,index)->new PackageOffer(row.getInt("price_krw")),productId)
+            """,(row,index)->new PackageOffer(row.getInt("price_krw"), row.getObject("expert_id", UUID.class)),productId)
             .stream().findFirst();
+    }
+
+    boolean isPackageMember(UUID referenceId) {
+        return Boolean.TRUE.equals(db.queryForObject("""
+            SELECT EXISTS (
+                SELECT 1 FROM video_package_items WHERE reference_id=?
+            )
+            """, Boolean.class, referenceId));
+    }
+
+    boolean isPackageOnly(UUID referenceId) {
+        return Boolean.TRUE.equals(db.queryForObject(
+            "SELECT EXISTS(SELECT 1 FROM reference_videos WHERE reference_id=? AND access_mode='PACKAGE_ONLY')",
+            Boolean.class, referenceId));
+    }
+
+    boolean isPackageProduct(UUID productId) {
+        return Boolean.TRUE.equals(db.queryForObject(
+            "SELECT EXISTS(SELECT 1 FROM video_packages WHERE package_id=?)",
+            Boolean.class, productId));
+    }
+
+    // Display-only snapshot. Final purchase keeps its product/qualification locks.
+    boolean packageOfferAvailable(UUID packageId) {
+        return Boolean.TRUE.equals(db.queryForObject("""
+            SELECT EXISTS (
+                SELECT 1 FROM products product JOIN video_packages package
+                    ON package.package_id=product.product_id
+                WHERE product.product_id=? AND product.sale_active
+                    AND package.publication_status='PUBLISHED' AND package.price_krw>0
+                    AND EXISTS (SELECT 1 FROM product_videos WHERE product_id=product.product_id)
+                    AND NOT EXISTS (
+                        SELECT 1 FROM product_videos item JOIN reference_videos video USING(reference_id)
+                        WHERE item.product_id=product.product_id
+                            AND (video.hidden OR video.processing_status<>'READY'
+                                OR video.publication_status<>'PUBLISHED')
+                    )
+            )
+            """, Boolean.class, packageId));
     }
 
     List<UUID> referenceIds(UUID productId) {

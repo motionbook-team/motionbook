@@ -1,3 +1,4 @@
+import { refreshPurchaseConflict } from "../services/purchaseAvailability.js";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useAuth } from "../context/authContext.js";
@@ -80,7 +81,17 @@ export default function PackageDetailPage() {
         "테스트 구매가 완료되었습니다. 포함 영상을 시청할 수 있습니다.",
       );
     } catch (failure) {
-      setError(failure.message);
+      if (failure.status === 409) {
+        setItem((previous) => ({ ...previous, purchasable: false }));
+        const refreshed = await refreshPurchaseConflict(failure, () =>
+          Promise.all([commerceApi.package(id), commerceApi.purchases()]),
+        );
+        if (refreshed.data) {
+          setItem(refreshed.data[0]);
+          setPurchases(refreshed.data[1]);
+        }
+        setError(refreshed.message);
+      } else setError(failure.message);
     } finally {
       setBusy(false);
     }
@@ -231,15 +242,22 @@ export default function PackageDetailPage() {
               <button
                 className="motion-cta"
                 type="button"
-                disabled={busy}
+                disabled={busy || item.purchasable !== true}
                 onClick={buy}
               >
                 {busy
                   ? "처리 중..."
-                  : member
-                    ? "테스트 구매 (결제 연동 전)"
-                    : "로그인 후 구매"}
+                  : item.purchasable !== true
+                    ? "현재 구매 불가"
+                    : member
+                      ? "테스트 구매 (결제 연동 전)"
+                      : "로그인 후 구매"}
               </button>
+            )}
+            {!canWatch && item.purchasable !== true && (
+              <p>
+                현재 구매할 수 없는 패키지입니다. 기존 구매 이용권은 유지됩니다.
+              </p>
             )}
             {!free && (
               <p className="motion-hint">

@@ -42,6 +42,7 @@ public class ReferenceController {
     private final CommerceService commerce;
     private final ExpertActivityAccess expertActivity;
     private final ThumbnailStore thumbnailStore;
+    private final ReferenceRegistrationService registration;
 
     @Autowired
     public ReferenceController(
@@ -50,7 +51,7 @@ public class ReferenceController {
         PoseAnalysisService pose,
         ReferenceExerciseController exercises,
         ReferenceClassificationService classifications, CommerceService commerce, ExpertActivityAccess expertActivity,
-        ThumbnailStore thumbnailStore
+        ThumbnailStore thumbnailStore, ReferenceRegistrationService registration
     ) {
         this.catalog = catalog;
         this.files = files;
@@ -60,6 +61,15 @@ public class ReferenceController {
         this.commerce = commerce;
         this.expertActivity = expertActivity;
         this.thumbnailStore = thumbnailStore;
+        this.registration = registration;
+    }
+    ReferenceController(
+        VideoCatalog catalog, VideoFiles files, PoseAnalysisService pose,
+        ReferenceExerciseController exercises, ReferenceClassificationService classifications,
+        CommerceService commerce, ExpertActivityAccess expertActivity, ThumbnailStore thumbnailStore
+    ) {
+        this(catalog, files, pose, exercises, classifications, commerce, expertActivity,
+            thumbnailStore, null);
     }
     ReferenceController(VideoCatalog catalog, VideoFiles files, PoseAnalysisService pose,
         ReferenceExerciseController exercises, ReferenceClassificationService classifications) {
@@ -88,9 +98,11 @@ public class ReferenceController {
         @RequestParam(required = false) String exerciseId,
         @RequestParam(required = false) UUID expertId
     ) {
+        Set<UUID> packageReferenceIds = commerce == null ? Set.of() : commerce.packageReferenceIds();
         return catalog.all().stream()
             .filter(video -> "READY".equals(video.processingStatus()) && !video.hidden())
             .filter(video -> commerce == null || commerce.isPublished(video.referenceId()))
+            .filter(video -> !packageReferenceIds.contains(video.referenceId()))
             .filter(video -> !"PACKAGE_ONLY".equals(video.accessMode()))
             .filter(video -> exerciseId == null
                 || exerciseId.equalsIgnoreCase(video.exerciseId()))
@@ -99,10 +111,10 @@ public class ReferenceController {
     }
 
     @GetMapping("/references/{id}")
-    public VideoCatalog.ReferenceVideo get(@PathVariable UUID id) {
+    public VideoCatalog.ReferenceVideo get(@PathVariable UUID id, HttpServletRequest request) {
         VideoCatalog.ReferenceVideo video = catalog.require(id);
         if (video.hidden() || !"READY".equals(video.processingStatus())
-            || (commerce != null && !commerce.isPublished(id))) {
+            || (commerce != null && !commerce.canViewReference(id, request))) {
             throw new ApiException(HttpStatus.NOT_FOUND, "현재 공개할 수 없는 영상입니다.");
         }
         return video;
@@ -138,20 +150,29 @@ public class ReferenceController {
         UUID id = UUID.randomUUID();
         VideoFiles.Saved saved = files.save(video, id, "references");
         VideoCatalog.ReferenceVideo entry = new VideoCatalog.ReferenceVideo(
-            id, expertId, null, title.trim(), priceKrw, "PROCESSING", false,
+            id, expertId, null, title.trim(), packageUpload ? 0 : priceKrw, "PROCESSING", false,
             saved.originalName(), saved.durationSeconds(), null,
             optional(description, 2000), optional(keyPoints, 1000),
             optional(filmingGuide, 1000), optional(difficulty, 40), direction,
-            priceKrw == 0 ? "FREE" : "INDIVIDUAL", packageUpload ? "DRAFT" : "PUBLISHED"
+            packageUpload ? "PACKAGE_ONLY" : priceKrw == 0 ? "FREE" : "INDIVIDUAL",
+            packageUpload ? "DRAFT" : "PUBLISHED"
         );
 
         try {
-            catalog.save(entry);
-            classifications.register(id, rawName);
-            if (commerce != null && packageUpload) commerce.draftAfterUpload(id);
+            if (registration != null) {
+                registration.register(entry, rawName, packageUpload);
+            } else {
+                catalog.save(entry);
+                classifications.register(id, rawName);
+                if (commerce != null && packageUpload) commerce.draftAfterUpload(id);
+            }
         } catch (Exception error) {
-            catalog.delete(id);
-            files.delete(id, "references");
+            if (registration == null) catalog.delete(id);
+            try {
+                files.delete(id, "references");
+            } catch (IOException cleanupFailure) {
+                error.addSuppressed(cleanupFailure);
+            }
             if (error instanceof IOException io) throw io;
             throw error;
         }
@@ -217,6 +238,7 @@ public class ReferenceController {
             );
         }
 
+        if (commerce != null && price != old.priceKrw()) commerce.requireStandaloneVideo(id);
         Path source = reanalyze ? files.find(id, "references") : null;
         VideoCatalog.ReferenceVideo updated = new VideoCatalog.ReferenceVideo(
             id,
@@ -275,7 +297,7 @@ public class ReferenceController {
 
     @GetMapping("/references/{id}/video")
     public ResponseEntity<Resource> publicVideo(@PathVariable UUID id, HttpServletRequest request) {
-        VideoCatalog.ReferenceVideo entry = get(id);
+        VideoCatalog.ReferenceVideo entry = get(id, request);
         if (commerce != null) commerce.requireVideoAccess(id, request);
         else if (entry.priceKrw() > 0) {
             throw new ApiException(
@@ -287,7 +309,12 @@ public class ReferenceController {
     }
 
     VideoCatalog.ReferenceVideo requireReady(UUID id) {
-        return get(id);
+        VideoCatalog.ReferenceVideo video = catalog.require(id);
+        if (video.hidden() || !"READY".equals(video.processingStatus())
+            || (commerce != null && !commerce.isPublished(id))) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "\uc6b4\ub3d9 \uc601\uc0c1\uc744 \ucc3e\uc744 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4.");
+        }
+        return video;
     }
 
     private String rawExerciseName(String exerciseId, String newExerciseName) {

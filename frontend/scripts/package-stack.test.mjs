@@ -78,7 +78,10 @@ test("두 번째 업로드 실패 시 첫 번째 성공 파일을 재업로드�
     update: () => assert.fail(),
     onRow: patch,
   };
-  await assert.rejects(() => saveStackPackage(args), /등록 실패/);
+  await assert.rejects(
+    () => saveStackPackage(args),
+    /\uC601\uC0C1 \uB4F1\uB85D \uC2E4\uD328/,
+  );
   assert.equal(rows[0].referenceId, "ref-1");
   assert.equal(rows[1].referenceId, null);
   const saved = await saveStackPackage(args);
@@ -106,4 +109,39 @@ test("기존 영상과 신규 업로드 영상 혼합, 기존 패키지 수정",
   });
   assert.deepEqual(result.referenceIds, ["existing", "new"]);
   assert.equal(result.priceKrw, 0);
+});
+
+test("failed package creation removes temporary uploaded videos", async () => {
+  const rows = [video(1), video(2)];
+  const cleaned = [];
+  const patch = (key, change) => {
+    Object.assign(
+      rows.find((item) => item.key === key),
+      change,
+    );
+  };
+  await assert.rejects(
+    () =>
+      saveStackPackage({
+        rows,
+        title: "Failed package",
+        description: "",
+        priceKrw: "1000",
+        editingId: null,
+        upload: async (row) => ({ referenceId: `temp-${row.key}` }),
+        create: async () => {
+          throw new Error("Package save failed");
+        },
+        update: async () => assert.fail("update must not run"),
+        cleanupUploaded: async (id) => {
+          cleaned.push(id);
+        },
+        onRow: patch,
+      }),
+    /Package save failed/,
+  );
+  assert.deepEqual(cleaned, ["temp-2", "temp-1"]);
+  assert.equal(rows[0].referenceId, null);
+  assert.equal(rows[1].referenceId, null);
+  assert.equal(rows[0].status, "\uB300\uAE30");
 });

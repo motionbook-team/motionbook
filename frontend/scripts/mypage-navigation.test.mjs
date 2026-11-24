@@ -44,6 +44,7 @@ test("학습실·기록 메뉴를 마이페이지에 모으고 나머지 헤더�
       );
     const page = render(MyPage);
     for (const [path, label] of [
+      ["/account", "내 정보 관리"],
       ["/studio", "자세 분석하기"],
       ["/my-learning", "내 학습실"],
       ["/history", "내 운동 기록"],
@@ -53,7 +54,7 @@ test("학습실·기록 메뉴를 마이페이지에 모으고 나머지 헤더�
       assert.ok(page.includes(`href="${path}"`));
       assert.ok(page.includes(label));
     }
-    assert.equal((page.match(/<li/g) ?? []).length, 5);
+    assert.equal((page.match(/<li/g) ?? []).length, 6);
     for (const member of [null, { memberId: "test", role: "USER" }]) {
       const header = render(Header, member);
       assert.doesNotMatch(header, />내 학습실<|>내 기록</);

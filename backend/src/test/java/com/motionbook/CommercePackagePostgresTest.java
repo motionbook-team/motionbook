@@ -28,15 +28,18 @@ class CommercePackagePostgresTest {
     void prepare() {
         String url = System.getenv("MOTIONBOOK_PACKAGE_PG_TEST_URL");
         assertNotNull(url);
-        assertTrue(url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/motionbook_merge_check"));
+        assertTrue(url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/motionbook_merge_check(?:\\?.*)?"));
         var source = new DriverManagerDataSource(url,
             System.getenv("MOTIONBOOK_DB_USER"), System.getenv("MOTIONBOOK_DB_PASSWORD"));
         db = new JdbcTemplate(source);
         assertEquals("motionbook_merge_check",
             db.queryForObject("SELECT current_database()", String.class));
         assertEquals(1, db.queryForObject(
-            "SELECT count(*) FROM flyway_schema_history WHERE version='15' AND success",
-            Integer.class));
+            "SELECT count(*) FROM flyway_schema_history WHERE version='17' AND success",
+            Integer.class), "V17 member profile migration must be applied first");
+        assertEquals(1, db.queryForObject(
+            "SELECT count(*) FROM flyway_schema_history WHERE version='18' AND success",
+            Integer.class), "V18 package content migration must be applied after V17");
 
         expert = UUID.randomUUID();
         buyer = UUID.randomUUID();
@@ -58,15 +61,16 @@ class CommercePackagePostgresTest {
                 """, id, expert);
         }
         var members = new CurrentMember(new MemberAuthService(new MemberRepository(db)));
-        commerce = new CommerceService(db, members, new ExpertActivityAccess(members, db));
+        commerce = new CommerceService(db, members, new ExpertActivityAccess(members, db), new PurchaseRepository(db));
         purchases = new PurchaseService(new PurchaseRepository(db),
-            new VideoCatalog(db, "unused-package-test-dir"));
+            new VideoCatalog(db, "unused-package-test-dir"), new ExpertActivityAccess(members, db));
     }
 
     private MockHttpServletRequest request(UUID member) {
         var request = new MockHttpServletRequest();
         var session = new MockHttpSession();
         session.setAttribute(CurrentMember.SESSION_MEMBER_ID, member);
+        session.setAttribute(CurrentMember.SESSION_CREDENTIAL_VERSION, 0L);
         request.setSession(session);
         request.addHeader("X-MotionBook-Auth", "1");
         return request;
@@ -88,6 +92,12 @@ class CommercePackagePostgresTest {
         assertThrows(ApiException.class, () -> commerce.publicPackage(packageId, otherRequest));
 
         assertEquals("PUBLISHED", commerce.publish(packageId, expertRequest).publicationStatus());
+        for (UUID id : references) {
+            assertEquals("PACKAGE_ONLY", db.queryForObject(
+                "SELECT access_mode FROM reference_videos WHERE reference_id=?", String.class, id));
+            assertEquals(0, db.queryForObject(
+                "SELECT price_krw FROM reference_videos WHERE reference_id=?", Integer.class, id));
+        }
         assertTrue(db.queryForObject(
             "SELECT sale_active FROM products WHERE product_id=?", Boolean.class, packageId));
         assertEquals(2, db.queryForObject(
@@ -133,7 +143,9 @@ class CommercePackagePostgresTest {
                 List.of(references.get(0))), expertRequest);
         packageId = packageView.packageId();
         commerce.publish(packageId, expertRequest);
-        assertTrue(commerce.access(references.get(0), request(other)).accessible());
+        assertFalse(commerce.access(references.get(0), request(other)).accessible());
+        assertDoesNotThrow(() -> commerce.requirePackageVideoAccess(
+            packageId, references.get(0), request(other)));
         assertFalse(db.queryForObject(
             "SELECT sale_active FROM products WHERE product_id=?", Boolean.class, packageId));
         commerce.deletePackage(packageId, expertRequest);

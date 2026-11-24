@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router";
 import { useApp } from "../../context/appContext.js";
 import { useAuth } from "../../context/authContext.js";
 
@@ -14,16 +14,18 @@ export default function SiteHeader() {
   const { role, SetRole, go } = useApp();
   const { member, loading } = useAuth();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
   const [menu, setMenu] = useState(false);
-  const permitted = groups.slice(0, (roleLevels[member?.role] ?? 0) + 1);
+  const permitted = useMemo(
+    () => groups.slice(0, (roleLevels[member?.role] ?? 0) + 1),
+    [member?.role],
+  );
   const activeRole = permitted.some((group) => group.key === role)
     ? role
     : "user";
 
   useEffect(() => {
     if (!permitted.some((group) => group.key === role)) SetRole("user");
-  }, [member?.role, role, SetRole]);
+  }, [permitted, role, SetRole]);
 
   function page(name) {
     setMenu(false);

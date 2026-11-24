@@ -59,6 +59,7 @@ class UploadVideoOwnershipTest {
     private MockHttpSession session(UUID member) {
         var session = new MockHttpSession();
         session.setAttribute(CurrentMember.SESSION_MEMBER_ID, member);
+        session.setAttribute(CurrentMember.SESSION_CREDENTIAL_VERSION, 0L);
         return session;
     }
 

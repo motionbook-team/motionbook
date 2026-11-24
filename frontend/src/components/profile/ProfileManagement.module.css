@@ -1,0 +1,49 @@
+.root {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.root form + form {
+  margin-top: 24px;
+}
+.root fieldset {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-surface, 8px);
+  padding: 20px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.root legend {
+  padding: 0 8px;
+  font-weight: 700;
+}
+.root input {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  background: var(--white);
+}
+.root p {
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.avatar {
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.error {
+  color: #9a321e;
+}
+.notice {
+  color: var(--forest);
+}
