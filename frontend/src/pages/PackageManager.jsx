@@ -174,6 +174,8 @@ export default function PackageManager({ editRequest = null }) {
         description,
         priceKrw,
         editingId,
+        cleanupUploaded: (referenceId) =>
+          referenceApi.deleteMine(referenceId, member.memberId),
         upload: async (row) => {
           const created = await referenceApi.registerMine({
             video: row.file,
