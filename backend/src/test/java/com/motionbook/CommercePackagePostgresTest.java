@@ -35,7 +35,7 @@ class CommercePackagePostgresTest {
         assertEquals("motionbook_merge_check",
             db.queryForObject("SELECT current_database()", String.class));
         assertEquals(1, db.queryForObject(
-            "SELECT count(*) FROM flyway_schema_history WHERE version='15' AND success",
+            "SELECT count(*) FROM flyway_schema_history WHERE version='17' AND success",
             Integer.class));
 
         expert = UUID.randomUUID();
@@ -139,7 +139,7 @@ class CommercePackagePostgresTest {
                 List.of(references.get(0))), expertRequest);
         packageId = packageView.packageId();
         commerce.publish(packageId, expertRequest);
-        assertTrue(commerce.access(references.get(0), request(other)).accessible());
+        assertFalse(commerce.access(references.get(0), request(other)).accessible());
         assertDoesNotThrow(() -> commerce.requirePackageVideoAccess(
             packageId, references.get(0), request(other)));
         assertFalse(db.queryForObject(

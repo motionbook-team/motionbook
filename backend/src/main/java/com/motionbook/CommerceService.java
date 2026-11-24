@@ -141,7 +141,6 @@ public class CommerceService {
             "SELECT access_mode FROM reference_videos WHERE reference_id=?",
             String.class, referenceId);
         if (!isPackageMember(referenceId) && !"PACKAGE_ONLY".equals(accessMode)) return true;
-        if (belongsToFreePackage(referenceId)) return true;
         UUID viewer = optionalMember(request);
         return isAdmin(request) || (viewer != null && hasGrant(referenceId, viewer));
     }
@@ -427,25 +426,12 @@ public class CommerceService {
             });
     }
 
-    private boolean belongsToFreePackage(UUID id) {
-        return Boolean.TRUE.equals(db.queryForObject("""
-            SELECT EXISTS (
-                SELECT 1 FROM video_package_items item
-                JOIN video_packages package ON package.package_id=item.package_id
-                WHERE item.reference_id=?
-                  AND package.publication_status='PUBLISHED'
-                  AND package.price_krw=0
-            )
-            """, Boolean.class, id));
-    }
-
     public VideoAccess access(UUID id,HttpServletRequest request) {
         if(!isPublished(id)) throw error(HttpStatus.NOT_FOUND,"공개된 영상이 아닙니다.");
         Map<String,Object> row=db.queryForMap(
             "SELECT access_mode,price_krw FROM reference_videos WHERE reference_id=?",id);
         boolean packageMember = isPackageMember(id) || "PACKAGE_ONLY".equals(row.get("access_mode"));
-        boolean free = (!packageMember && "FREE".equals(row.get("access_mode")))
-            || belongsToFreePackage(id);
+        boolean free = !packageMember && "FREE".equals(row.get("access_mode"));
         UUID member=optionalMember(request);
         boolean allowed=free || isAdmin(request) || (member!=null && hasGrant(id,member));
         List<UUID> packages=db.query("""

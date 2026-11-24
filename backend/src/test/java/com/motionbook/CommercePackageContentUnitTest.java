@@ -154,9 +154,11 @@ class CommercePackageContentUnitTest {
             String.class, reference));
 
         assertTrue(commerce.isPackageMember(reference));
-        assertTrue(commerce.canViewReference(reference, request));
-        assertTrue(commerce.access(reference, request).accessible());
-        assertTrue(commerce.access(reference, request).free());
+        assertFalse(commerce.canViewReference(reference, request));
+        assertFalse(commerce.access(reference, request).accessible());
+        assertFalse(commerce.access(reference, request).free());
+        assertDoesNotThrow(() -> commerce.requirePackageVideoAccess(
+            draft.packageId(), reference, request));
         assertFalse(commerce.access(reference, request).individuallyPurchasable());
         assertTrue(commerce.catalogAccess(request).isEmpty());
         assertTrue(products.singleVideoProducts(reference, false).isEmpty());
