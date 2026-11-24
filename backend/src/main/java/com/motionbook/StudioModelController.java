@@ -27,7 +27,12 @@ public class StudioModelController {
     }
 
     @GetMapping("/model-analyses/{analysisId}/status")
-    public AnalysisWorkflowService.AnalysisStatus status(@PathVariable UUID analysisId) {
+    public AnalysisWorkflowService.AnalysisStatus status(
+        @PathVariable UUID analysisId, HttpServletRequest request
+    ) {
+        if (!StudioResultSession.canRead(request, analysisId)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "분석 요청을 찾을 수 없습니다.");
+        }
         return analyses.studioStatus(analysisId);
     }
 

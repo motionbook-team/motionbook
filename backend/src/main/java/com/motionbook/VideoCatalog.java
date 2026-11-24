@@ -86,8 +86,8 @@ public class VideoCatalog {
             INSERT INTO reference_videos
                 (reference_id, expert_id, exercise_id, title, price_krw,
                  processing_status, hidden, original_file_name, duration_seconds,
-                 description, key_points, filming_guide, difficulty, filming_direction)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 description, key_points, filming_guide, difficulty, filming_direction, access_mode)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (reference_id) DO UPDATE SET
                 exercise_id = EXCLUDED.exercise_id,
                 title = EXCLUDED.title,
@@ -103,7 +103,7 @@ public class VideoCatalog {
             video.referenceId(), video.expertId(), video.exerciseId(), video.title(),
             video.priceKrw(), video.processingStatus(), video.hidden(),
             video.originalFileName(), video.durationSeconds(), video.description(),
-            video.keyPoints(), video.filmingGuide(), video.difficulty(), video.filmingDirection()
+            video.keyPoints(), video.filmingGuide(), video.difficulty(), video.filmingDirection(), video.accessMode()
         );
     }
 
@@ -149,13 +149,13 @@ public class VideoCatalog {
                 db.update("""
                     INSERT INTO reference_videos
                         (reference_id, expert_id, exercise_id, title, price_krw,
-                         processing_status, hidden, original_file_name, duration_seconds)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                         processing_status, hidden, original_file_name, duration_seconds, access_mode)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT (reference_id) DO NOTHING
                     """,
                     video.referenceId(), video.expertId(), video.exerciseId(), video.title(),
                     video.priceKrw(), video.processingStatus(), video.hidden(),
-                    video.originalFileName(), video.durationSeconds()
+                    video.originalFileName(), video.durationSeconds(), video.accessMode()
                 );
                 Files.createDirectories(archive);
                 Files.move(path, archive.resolve(path.getFileName()),

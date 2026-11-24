@@ -1,9 +1,11 @@
 package com.motionbook;
 
+import com.motionbook.auth.CurrentMember;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
@@ -16,7 +18,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Admin-only tools for assigning the database exercise taxonomy to YOLO-ready videos. */
@@ -30,6 +31,8 @@ public class ReferenceClassificationController {
     private final VideoCatalog catalog;
     private final VideoFiles files;
     private final PoseAnalysisService pose;
+    private final CurrentMember current;
+    private final JdbcTemplate db;
 
     public ReferenceClassificationController(
         ReferenceClassificationService classifications,
@@ -38,7 +41,9 @@ public class ReferenceClassificationController {
         ExerciseVectorService vectors,
         VideoCatalog catalog,
         VideoFiles files,
-        PoseAnalysisService pose
+        PoseAnalysisService pose,
+        CurrentMember current,
+        JdbcTemplate db
     ) {
         this.classifications = classifications;
         this.access = access;
@@ -47,6 +52,8 @@ public class ReferenceClassificationController {
         this.catalog = catalog;
         this.files = files;
         this.pose = pose;
+        this.current = current;
+        this.db = db;
     }
 
     @GetMapping("/admin/reference-classifications")
@@ -134,11 +141,20 @@ public class ReferenceClassificationController {
     }
 
     @GetMapping("/experts/me/reference-classification-status")
-    public List<ReferenceClassificationService.Classification> mine(
-        @RequestParam UUID expertId
-    ) {
+    public List<ReferenceClassificationService.Classification> mine(HttpServletRequest request) {
+        UUID memberId = current.require(request).memberId();
+        boolean activeExpert = Boolean.TRUE.equals(db.queryForObject("""
+            SELECT EXISTS (
+                SELECT 1 FROM expert_qualifications
+                WHERE member_id = ? AND status = 'ACTIVE'
+            )
+            """, Boolean.class, memberId));
+        if (!activeExpert) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "ACTIVE 전문가 자격이 필요합니다.");
+        }
+
         return catalog.all().stream()
-            .filter(video -> video.expertId().equals(expertId))
+            .filter(video -> memberId.equals(video.expertId()))
             .map(video -> classifications.classification(video.referenceId()))
             .toList();
     }
