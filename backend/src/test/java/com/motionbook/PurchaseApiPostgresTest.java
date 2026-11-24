@@ -83,7 +83,7 @@ class PurchaseApiPostgresTest {
             new VideoCatalog(db, "unused-test-dir"),
             new com.motionbook.auth.ExpertActivityAccess(null, db)));
         context.registerBean(ExpertProductService.class, () -> new ExpertProductService(new PurchaseRepository(db),
-            new VideoCatalog(db, "unused-test-dir")));
+            new VideoCatalog(db, "unused-test-dir"), new ExpertActivityAccess(null, db)));
         context.refresh();
         expertProducts = context.getBean(ExpertProductService.class);
         service = context.getBean(PurchaseService.class);

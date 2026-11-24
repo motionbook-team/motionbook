@@ -1,6 +1,7 @@
 package com.motionbook;
 
 import java.util.UUID;
+import com.motionbook.auth.ExpertActivityAccess;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,10 +15,12 @@ class ExpertProductService {
 
     private final PurchaseRepository products;
     private final VideoCatalog videos;
+    private final ExpertActivityAccess expertActivity;
 
-    ExpertProductService(PurchaseRepository products, VideoCatalog videos) {
+    ExpertProductService(PurchaseRepository products, VideoCatalog videos, ExpertActivityAccess expertActivity) {
         this.products = products;
         this.videos = videos;
+        this.expertActivity = expertActivity;
     }
 
     public SaleState status(UUID memberId, UUID referenceId) {
@@ -33,6 +36,16 @@ class ExpertProductService {
         }
         var video = requireOwned(memberId, referenceId);
         var product = singleProduct(referenceId);
+        if (product != null) {
+            boolean active = products.lockProduct(product.id())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "상품을 찾을 수 없습니다."));
+            product = new PurchaseRepository.SingleProduct(product.id(), active);
+        }
+        // Initial registration has no existing product row; the reference lock serializes it.
+        // Never acquire an existing product lock after taking the qualification lock.
+        if (!products.lockSellerQualification(memberId) || !expertActivity.hasActiveQualification(memberId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "접근 권한이 없습니다.");
+        }
         if (saleActive && !PurchaseService.isPurchasable(video)) {
             throw new ApiException(HttpStatus.CONFLICT, "공개·분석 완료·유료 영상만 판매할 수 있습니다.");
         }

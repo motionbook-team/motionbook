@@ -76,6 +76,15 @@ class PurchaseRepository {
             rs -> { return rs.next(); }, referenceId));
     }
 
+    // Product management takes all reference locks in one canonical order, before product/qualification locks.
+    boolean lockReferences(List<UUID> referenceIds) {
+        for (UUID id : referenceIds.stream().distinct()
+                .sorted(java.util.Comparator.comparing(UUID::toString)).toList()) {
+            if (!lockReference(id)) return false;
+        }
+        return true;
+    }
+
     void registerProduct(UUID productId, UUID referenceId) {
         db.update("INSERT INTO products (product_id, sale_active) VALUES (?, true)", productId);
         db.update("INSERT INTO product_videos (product_id, reference_id) VALUES (?, ?)", productId, referenceId);
