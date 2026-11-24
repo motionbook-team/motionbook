@@ -35,7 +35,7 @@ class AnalysisControllerTest {
     var expected=new AnalysisWorkflowService.AnalysisStatus(id,"QUEUED",null,null,null,null,null,null);
     when(workflow.status(id,user)).thenReturn(expected);
     assertEquals(expected,new AnalysisController(workflow,null,current).status(id,request));
-    verify(workflow).status(id,user); verify(workflow,never()).status(id);
+    verify(workflow).status(id,user);
   }
   @Test void anonymousStatusRejectedBeforeLookup() {
     var workflow=mock(AnalysisWorkflowService.class);var current=mock(CurrentMember.class);

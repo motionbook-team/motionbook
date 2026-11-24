@@ -41,6 +41,7 @@ public class CurrentMember {
             }
             return member;
         } catch (MemberAuthService.AuthFailure failure) {
+            // Preserve Studio guest sessions; invalidate only stale member sessions.
             if (hasMemberIdentity) end(session);
             throw failure;
         } catch (IllegalStateException expired) {

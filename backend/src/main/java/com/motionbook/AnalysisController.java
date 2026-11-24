@@ -34,11 +34,6 @@ public class AnalysisController {
         if (commerce != null) commerce.requireVideoAccess(referenceId, request);
         return workflow.submit(referenceId, video, memberId);
     }
-    @GetMapping("/{analysisId}/details")
-    public java.util.Map<String, Object> details(@PathVariable UUID analysisId) throws IOException {
-        return workflow.commonDetails(analysisId);
-    }
-
     @GetMapping("/{analysisId}/status")
     public AnalysisWorkflowService.AnalysisStatus status(
         @PathVariable UUID analysisId, HttpServletRequest request
