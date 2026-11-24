@@ -122,11 +122,13 @@ class CommercePackageContentUnitTest {
             new MemberAuthService.MemberView(expert, "expert@example.test", "EXPERT")
         );
 
-        commerce = new CommerceService(db, current, expertAccess);
-        products = new PurchaseRepository(db);
+        products = spy(new PurchaseRepository(db));
+        doReturn(true).when(products).lockSellerQualification(any(UUID.class));
+        when(expertAccess.hasActiveQualification(any(UUID.class))).thenReturn(true);
+        commerce = new CommerceService(db, current, expertAccess, products);
         var catalog = new VideoCatalog(db, "unused-package-content-test-dir");
-        purchases = new PurchaseService(products, catalog);
-        expertProducts = new ExpertProductService(products, catalog);
+        purchases = new PurchaseService(products, catalog, expertAccess);
+        expertProducts = new ExpertProductService(products, catalog, expertAccess);
     }
 
     @Test
