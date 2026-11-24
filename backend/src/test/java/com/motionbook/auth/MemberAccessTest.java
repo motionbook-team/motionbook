@@ -19,6 +19,7 @@ class MemberAccessTest {
     private JdbcTemplate db;
     private String schema;
     private MockMvc mvc;
+    private ExpertActivityAccess expertAccess;
     private UUID userId;
     private UUID expertId;
     private UUID adminId;
@@ -45,8 +46,9 @@ class MemberAccessTest {
         db.update("UPDATE members SET role = 'ADMIN' WHERE member_id = ?", adminId);
         var service = new MemberAuthService(repository);
         var current = new CurrentMember(service);
+        expertAccess = new ExpertActivityAccess(current, db);
         mvc = MockMvcBuilders.standaloneSetup(
-            new MemberAuthController(service, current, new ExpertActivityAccess(current, db)),
+            new MemberAuthController(service, current, expertAccess),
             new AdminMemberController(current, new AdminMemberRepository(db)))
             .setControllerAdvice(new MemberAuthErrorHandler()).build();
     }
@@ -109,8 +111,20 @@ class MemberAccessTest {
     }
 
     @Test
+    void qualificationLookupChecksTheGivenMemberWithoutARequest() {
+        assertFalse(expertAccess.hasActiveQualification(expertId));
+        db.update("INSERT INTO expert_qualifications(member_id, status) VALUES (?, 'ACTIVE')", expertId);
+        assertTrue(expertAccess.hasActiveQualification(expertId));
+        assertFalse(expertAccess.hasActiveQualification(userId));
+        db.update("UPDATE expert_qualifications SET status = 'REVOKED' WHERE member_id = ?", expertId);
+        assertFalse(expertAccess.hasActiveQualification(expertId));
+    }
+
+    @Test
     void qualificationLookupFailureDoesNotGrantExpertAccessOrAffectAdminAccess() throws Exception {
         db.execute("DROP TABLE expert_qualifications");
+        assertThrows(org.springframework.dao.DataAccessException.class,
+            () -> expertAccess.hasActiveQualification(expertId));
         for (UUID id : new UUID[] {userId, expertId, adminId}) {
             mvc.perform(get("/api/auth/account/expert").session(session(id)))
                 .andExpect(status().isServiceUnavailable());

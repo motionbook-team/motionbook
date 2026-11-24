@@ -1,6 +1,7 @@
 package com.motionbook.auth;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -17,13 +18,18 @@ public class ExpertActivityAccess {
 
     public MemberAuthService.MemberView require(HttpServletRequest request) {
         var member = current.require(request);
-        if (!Boolean.TRUE.equals(db.queryForObject("""
-            SELECT EXISTS (
-                SELECT 1 FROM expert_qualifications WHERE member_id = ? AND status = 'ACTIVE'
-            )
-            """, Boolean.class, member.memberId()))) {
+        if (!hasActiveQualification(member.memberId())) {
             throw new MemberAuthService.AuthFailure(HttpStatus.FORBIDDEN, "접근 권한이 없습니다.");
         }
         return member;
+    }
+
+    /** Checks a server-resolved member's qualification without authenticating a request or acquiring locks. */
+    public boolean hasActiveQualification(UUID memberId) {
+        return Boolean.TRUE.equals(db.queryForObject("""
+            SELECT EXISTS (
+                SELECT 1 FROM expert_qualifications WHERE member_id = ? AND status = 'ACTIVE'
+            )
+            """, Boolean.class, memberId));
     }
 }
