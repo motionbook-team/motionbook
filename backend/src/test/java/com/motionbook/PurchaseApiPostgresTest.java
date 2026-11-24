@@ -80,7 +80,8 @@ class PurchaseApiPostgresTest {
         context.register(Transactions.class);
         context.registerBean(DataSourceTransactionManager.class, () -> new DataSourceTransactionManager(source));
         context.registerBean(PurchaseService.class, () -> new PurchaseService(new PurchaseRepository(db),
-            new VideoCatalog(db, "unused-test-dir")));
+            new VideoCatalog(db, "unused-test-dir"),
+            new com.motionbook.auth.ExpertActivityAccess(null, db)));
         context.registerBean(ExpertProductService.class, () -> new ExpertProductService(new PurchaseRepository(db),
             new VideoCatalog(db, "unused-test-dir")));
         context.refresh();

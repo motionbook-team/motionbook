@@ -40,6 +40,12 @@ class PurchaseRepository {
             (row, index) -> row.getBoolean("sale_active"), productId).stream().findFirst();
     }
 
+    boolean lockSellerQualification(UUID sellerId) {
+        return Boolean.TRUE.equals(db.query(
+            "SELECT member_id FROM expert_qualifications WHERE member_id = ? FOR SHARE",
+            rows -> { return rows.next(); }, sellerId));
+    }
+
     record SingleProduct(UUID id, boolean active) {}
 
     List<UUID> activeSingleVideoProducts(UUID referenceId) {
@@ -79,13 +85,13 @@ class PurchaseRepository {
         db.update("UPDATE products SET sale_active = ? WHERE product_id = ?", saleActive, productId);
     }
 
-    record PackageOffer(int priceKrw) {}
+    record PackageOffer(int priceKrw, UUID expertId) {}
 
     Optional<PackageOffer> publishedPackage(UUID productId) {
         return db.query("""
-            SELECT price_krw FROM video_packages
+            SELECT price_krw, expert_id FROM video_packages
             WHERE package_id=? AND publication_status='PUBLISHED' AND price_krw>0
-            """,(row,index)->new PackageOffer(row.getInt("price_krw")),productId)
+            """,(row,index)->new PackageOffer(row.getInt("price_krw"), row.getObject("expert_id", UUID.class)),productId)
             .stream().findFirst();
     }
 
