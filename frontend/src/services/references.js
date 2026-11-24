@@ -29,7 +29,7 @@ export const referenceApi = {
     const query = "?expertId=" + encodeURIComponent(expertId);
     const [videos, classificationResult] = await Promise.all([
       apiRequest("/experts/me/references" + query),
-      apiRequest("/experts/me/reference-classification-status" + query)
+      apiRequest("/experts/me/reference-classification-status")
         .then((rows) => ({ rows }))
         .catch(() => ({ rows: [] })),
     ]);
