@@ -1,0 +1,163 @@
+.resultLayout {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+.scoreBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  border-radius: var(--radius-surface, 12px);
+  text-align: left;
+}
+.scoreBanner h2,
+.scoreBanner p {
+  margin: 0;
+}
+.scoreBanner strong {
+  font-size: clamp(44px, 7vw, 64px);
+  line-height: 1.1;
+}
+.feedback {
+  min-width: 0;
+}
+.feedbackGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.feedbackCard,
+.expertCard {
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-surface, 12px);
+  background: var(--white);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.feedbackCard h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+  font-size: 18px;
+}
+.feedbackCard h3 span {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+.strengths h3 span {
+  color: var(--forest);
+  background: var(--lime);
+}
+.improvements h3 span {
+  color: #92500d;
+  background: #fff0d9;
+}
+.tips h3 span {
+  background: #faf3da;
+}
+.feedbackCard ul {
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.8;
+}
+.feedbackCard li + li {
+  margin-top: 12px;
+}
+.note {
+  color: var(--extra-6);
+  line-height: 1.75;
+  margin: 0 0 20px;
+}
+.expertSection {
+  margin-top: 32px;
+}
+.expertGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.cardHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.cardHeading h3 {
+  margin: 0;
+  font-size: 18px;
+}
+.cardHeading strong {
+  font-size: 28px;
+  color: var(--forest);
+  white-space: nowrap;
+}
+.cardHeading strong span {
+  font-size: 14px;
+  margin-left: 4px;
+}
+.expertCard p {
+  line-height: 1.8;
+  margin: 16px 0 0;
+}
+.expertCard progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--line);
+  color: var(--forest);
+}
+.expertCard progress::-webkit-progress-bar {
+  background: var(--line);
+}
+.expertCard progress::-webkit-progress-value {
+  background: var(--forest);
+}
+.expertCard progress::-moz-progress-bar {
+  background: var(--forest);
+}
+.expertCard details,
+.feedbackCard details {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.75;
+}
+.expertCard summary,
+.feedbackCard summary {
+  cursor: pointer;
+  color: var(--forest);
+}
+.expertCard summary:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: 4px;
+}
+@media (max-width: 900px) {
+  .feedbackGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 680px) {
+  .expertGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .scoreBanner {
+    flex-wrap: wrap;
+  }
+  .feedbackCard,
+  .expertCard {
+    padding: 20px;
+  }
+}
