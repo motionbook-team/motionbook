@@ -574,12 +574,15 @@ export default function VideoManagePanel({
           <i aria-hidden="true">·</i>
           <strong>{formatPrice(video.priceKrw)}</strong>
         </div>
-        <ProductSaleControls
-          key={member.memberId + ":" + video.referenceId}
-          video={video}
-          disabled={busy}
-          onBusyChange={setBusy}
-        />
+        {!packageIds.has(video.referenceId) &&
+          video.accessMode !== "PACKAGE_ONLY" && (
+            <ProductSaleControls
+              key={member.memberId + ":" + video.referenceId}
+              video={video}
+              disabled={busy}
+              onBusyChange={setBusy}
+            />
+          )}
         <div className={styles.videoActions}>
           <Link to={"/videos/" + video.referenceId}>게시물 상세 보기</Link>
           {!video.hidden &&

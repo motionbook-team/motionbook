@@ -94,8 +94,8 @@ public class ReferenceClassificationService {
         return count != null && count > 0;
     }
 
-    public Classification classification(UUID referenceId) {
-        List<Classification> rows = db.query("""
+    private List<Classification> findClassifications(UUID referenceId) {
+        return db.query("""
             SELECT reference_id, raw_exercise_name, family_code, display_name,
                    review_status, review_note, reviewed_by, version,
                    ai_status, ai_family_code, ai_new_family_name, ai_exercise_name,
@@ -125,16 +125,40 @@ public class ReferenceClassificationService {
                     rs.getString("ai_error")
                 );
             }, referenceId);
+    }
+
+    public Classification classification(UUID referenceId) {
+        List<Classification> rows = findClassifications(referenceId);
         if (rows.isEmpty()) {
             throw new ApiException(HttpStatus.NOT_FOUND, "운동 분류 정보를 찾을 수 없습니다.");
         }
         return rows.get(0);
     }
 
+    /**
+     * List views must remain available while older video rows are being repaired.
+     * This is a response-only fallback; it does not persist or infer an approved category.
+     */
+    public Classification classificationOrPending(VideoCatalog.ReferenceVideo video) {
+        List<Classification> rows = findClassifications(video.referenceId());
+        if (!rows.isEmpty()) return rows.get(0);
+
+        String rawName = video.exerciseId();
+        if (rawName == null || rawName.isBlank()) rawName = video.title();
+        if (rawName == null || rawName.isBlank()) rawName = "미분류";
+        rawName = rawName.strip().replaceAll("\\s+", " ");
+        if (rawName.length() > 80) rawName = rawName.substring(0, 80);
+
+        return new Classification(
+            video.referenceId(), rawName, null, null, "PENDING", null, null, 0,
+            "NOT_STARTED", null, null, null, null, null, null, null, null, null
+        );
+    }
+
     public List<Item> list() {
         return catalog.all().stream()
             .map(video -> {
-                Classification classification = classification(video.referenceId());
+                Classification classification = classificationOrPending(video);
                 return new Item(video, classification, suggestion(classification));
             })
             .toList();

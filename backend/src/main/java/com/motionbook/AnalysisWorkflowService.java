@@ -116,7 +116,8 @@ public class AnalysisWorkflowService {
         if (changed > 0) LOG.warn("Marked {} interrupted analysis jobs as failed", changed);
     }
 
-    public Submission submit(UUID referenceId, MultipartFile video) throws IOException {
+    public Submission submit(UUID referenceId, MultipartFile video, UUID userId) throws IOException {
+        Objects.requireNonNull(userId, "Authenticated member UUID is required");
         VideoCatalog.ReferenceVideo reference = catalog.require(referenceId);
         if (!"READY".equals(reference.processingStatus()) || reference.hidden()) {
             throw new ApiException(HttpStatus.CONFLICT, "분석 가능한 기준 영상이 아닙니다.");
@@ -140,9 +141,9 @@ public class AnalysisWorkflowService {
                     VALUES (?, ?, ?, ?)
                     """, uploadId, reference.exerciseId(), saved.originalName(), saved.durationSeconds());
                 db.update("""
-                    INSERT INTO analysis_jobs (analysis_id, reference_id, upload_id, status)
-                    VALUES (?, ?, ?, 'QUEUED')
-                    """, analysisId, referenceId, uploadId);
+                    INSERT INTO analysis_jobs (analysis_id, reference_id, upload_id, user_id, status)
+                    VALUES (?, ?, ?, ?, 'QUEUED')
+                    """, analysisId, referenceId, uploadId, userId);
             });
         } catch (RuntimeException ex) {
             videos.delete(uploadId, group);
@@ -157,34 +158,36 @@ public class AnalysisWorkflowService {
         return new Submission(analysisId, "QUEUED");
     }
 
-    public AnalysisStatus status(UUID analysisId) {
+    public AnalysisStatus status(UUID analysisId, UUID userId) {
+        Objects.requireNonNull(userId, "Authenticated member UUID is required");
+        return queryStatus(analysisId, userId, false);
+    }
+
+    public AnalysisStatus studioStatus(UUID analysisId) {
+        // Studio demo jobs are intentionally anonymous; never expose normal member jobs here.
+        return queryStatus(analysisId, null, true);
+    }
+
+    private AnalysisStatus queryStatus(UUID analysisId, UUID userId, boolean studioOnly) {
+        String scope = studioOnly
+            ? " AND analysis_mode = 'MODEL_INFERENCE' AND user_id IS NULL"
+            : " AND user_id = ?";
+        Object[] args = userId == null ? new Object[] {analysisId}
+            : new Object[] {analysisId, userId};
         List<AnalysisStatus> rows = db.query("""
             SELECT analysis_id, status, error_code, error_message,
                 created_at, updated_at, started_at, finished_at
             FROM analysis_jobs WHERE analysis_id = ?
-            """, (rs, row) -> new AnalysisStatus(
+            """ + scope, (rs, row) -> new AnalysisStatus(
                 rs.getObject("analysis_id", UUID.class), rs.getString("status"),
                 rs.getString("error_code"), rs.getString("error_message"),
                 rs.getTimestamp("created_at").toInstant(),
                 rs.getTimestamp("updated_at").toInstant(),
                 instantOrNull(rs.getTimestamp("started_at")),
                 instantOrNull(rs.getTimestamp("finished_at"))
-            ), analysisId);
+            ), args);
         if (rows.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "분석 요청을 찾을 수 없습니다.");
         return rows.get(0);
-    }
-
-    public Map<String, Object> commonDetails(UUID analysisId) throws IOException {
-        AnalysisStatus analysis = status(analysisId);
-        if (!"COMPLETED".equals(analysis.status())) {
-            throw new ApiException(HttpStatus.CONFLICT, "Analysis is not completed.");
-        }
-        Path result = uploadRoot.resolve("analysis-runs").resolve(analysisId.toString())
-            .resolve("common-result.json");
-        if (!Files.isRegularFile(result)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "Common comparison details are unavailable.");
-        }
-        return mapper.readValue(result.toFile(), new tools.jackson.core.type.TypeReference<>() {});
     }
 
     private static Instant instantOrNull(java.sql.Timestamp value) {

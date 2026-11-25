@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { analysisApi } from "../services/analyses.js";
+import { analysisApi, precisionAnalysisApi } from "../services/analyses.js";
 import {
   analysisStatusLabels,
   isAnalysisTerminal,
@@ -13,11 +13,117 @@ import styles from "./ComparePage.module.css";
 const MAX_FILE_BYTES = 200 * 1024 * 1024;
 const acceptedExtensions = /\.(mp4|mov|webm)$/i;
 
+// Exported for the precision eligibility contract test.
+// oxlint-disable-next-line react/only-export-components
+export function isUsablePrecisionReference(reference, accessible = undefined) {
+  return (
+    isUsableCommonReference(reference, accessible) &&
+    reference.exerciseId === "SQUAT"
+  );
+}
+
+// Keep UI eligibility and submission routing on the same loaded reference.
+// oxlint-disable-next-line react/only-export-components
+export function getComparisonSetup(state, referenceId, requestedMode) {
+  const loading = state.referenceId !== referenceId || state.loading;
+  const reference = loading ? null : state.reference;
+  const precision =
+    reference?.exerciseId === "SQUAT" || requestedMode === "PRECISION";
+  const usable =
+    Boolean(reference?.exerciseId) &&
+    (precision
+      ? isUsablePrecisionReference(reference, state.access)
+      : isUsableCommonReference(reference, state.access));
+  return {
+    reference,
+    loading,
+    precision,
+    usable,
+    api: precision ? precisionAnalysisApi : analysisApi,
+  };
+}
+
+// oxlint-disable-next-line react/only-export-components
+export function getComparisonError(error, precision) {
+  if (
+    precision &&
+    error?.status === 409 &&
+    error.message ===
+      "Squat precision reference profile must be prepared first."
+  ) {
+    return "스쿼트 기준 프로필이 아직 준비되지 않았습니다. 준비가 완료된 후 다시 시도해 주세요.";
+  }
+  return error?.message || "분석을 접수하지 못했습니다.";
+}
+
+// Public reference lookup does not expose precision profile readiness.
+// oxlint-disable-next-line react/only-export-components
+export function getReferenceAvailability(reference, accessible, precision) {
+  if (!reference) return "";
+  if (reference.processingStatus === "PROCESSING")
+    return "기준 영상을 처리 중입니다. READY 상태가 된 후 다시 확인해 주세요.";
+  if (reference.processingStatus === "FAILED")
+    return "기준 영상 처리가 실패했습니다. 영상 관리 화면에서 오류를 확인해 주세요.";
+  if (reference.processingStatus !== "READY")
+    return "기준 영상의 처리 완료 상태를 확인해 주세요.";
+  if (
+    reference.hidden ||
+    (reference.publicationStatus && reference.publicationStatus !== "PUBLISHED")
+  )
+    return "공개된 기준 영상만 분석에 사용할 수 있습니다.";
+  if (!reference.exerciseId)
+    return "운동 종목이 미확정입니다. 관리자 운동 분류를 확인한 후 화면을 새로고침해 주세요.";
+  if (accessible !== true)
+    return "이 영상의 이용 권한이 없습니다. 로그인 상태와 구매 이용권을 확인해 주세요.";
+  if (precision && reference.exerciseId !== "SQUAT")
+    return "정밀 스쿼트 분석은 SQUAT으로 분류된 기준 영상에서 사용할 수 있습니다.";
+  return precision
+    ? "정밀 분석을 요청할 수 있습니다. 기준 프로필 준비 여부는 분석 요청 시 서버에서 확인합니다."
+    : "분석을 요청할 수 있습니다.";
+}
+
+// oxlint-disable-next-line react/only-export-components
+export function getReferenceLoadError(error) {
+  if (error?.status === 401)
+    return "기준 영상을 조회하려면 로그인 상태를 확인해 주세요.";
+  if (error?.status === 403) return "기준 영상을 조회할 권한이 없습니다.";
+  if (error?.status === 404)
+    return "기준 영상을 조회할 수 없습니다. 영상 관리 화면에서 존재 여부, 공개 및 처리 상태를 확인해 주세요.";
+  return error?.message || "기준 영상을 불러오지 못했습니다.";
+}
+
+export function ComparisonModeSelection({
+  reference,
+  mode,
+  processing,
+  onChange,
+}) {
+  if (reference?.exerciseId === "SQUAT") return null;
+  return (
+    <>
+      <label htmlFor="compare-mode">분석 방식</label>
+      <select
+        id="compare-mode"
+        value={mode}
+        disabled={processing}
+        onChange={onChange}
+      >
+        <option value="COMMON_COMPARISON">공통 AI 비교</option>
+        <option value="PRECISION">정밀 스쿼트 분석</option>
+      </select>
+    </>
+  );
+}
+
 export default function ComparePage() {
   const [params] = useSearchParams();
   const referenceId = params.get("referenceId");
   const navigate = useNavigate();
+  const [mode, setMode] = useState(
+    params.get("mode") === "PRECISION" ? "PRECISION" : "COMMON_COMPARISON",
+  );
   const [referenceState, setReferenceState] = useState({
+    referenceId: null,
     loading: true,
     reference: null,
     access: false,
@@ -41,6 +147,7 @@ export default function ComparePage() {
       .then(([reference, access]) => {
         if (!controller.signal.aborted)
           setReferenceState({
+            referenceId,
             loading: false,
             reference,
             access: access.accessible === true,
@@ -50,10 +157,11 @@ export default function ComparePage() {
       .catch((e) => {
         if (!controller.signal.aborted) {
           setReferenceState({
+            referenceId,
             loading: false,
             reference: null,
             access: false,
-            error: e.message || "기준 영상을 불러오지 못했습니다.",
+            error: getReferenceLoadError(e),
           });
         }
       });
@@ -112,8 +220,13 @@ export default function ComparePage() {
     };
   }, [run?.analysisId, run?.status, navigate]);
 
-  const reference = referenceState.reference;
-  const usable = isUsableCommonReference(reference, referenceState.access);
+  const {
+    reference,
+    loading: referenceLoading,
+    precision,
+    usable,
+    api,
+  } = getComparisonSetup(referenceState, referenceId, mode);
   const processing =
     busy || Boolean(run?.analysisId && !isAnalysisTerminal(run.status));
 
@@ -133,7 +246,7 @@ export default function ComparePage() {
     setError("");
     setRun(null);
     try {
-      const receipt = await analysisApi.submit({
+      const receipt = await api.submit({
         referenceId: reference.referenceId,
         video: file,
       });
@@ -144,14 +257,19 @@ export default function ComparePage() {
         isAnalysisTerminal(receipt.status) &&
         receipt.status !== "COMPLETED"
       ) {
-        setError("분석을 접수하지 못했습니다. 다시 시도해 주세요.");
+        setError(
+          receipt.errorMessage ||
+            (receipt.status === "NOT_COMPARABLE"
+              ? "영상의 자세를 신뢰할 수 있게 비교하지 못했습니다. 촬영 방향과 전신 노출을 확인해 주세요."
+              : "분석을 접수하지 못했습니다. 다시 시도해 주세요."),
+        );
       } else if (receipt.status === "COMPLETED") {
         navigate(
           "/report?analysisId=" + encodeURIComponent(receipt.analysisId),
         );
       }
     } catch (e) {
-      setError(e.message || "분석을 접수하지 못했습니다.");
+      setError(getComparisonError(e, precision));
     } finally {
       submitLock.current = false;
       setBusy(false);
@@ -161,15 +279,18 @@ export default function ComparePage() {
   return (
     <main className="shell inner-page">
       <div className="eyeline">LIBRARY / ANALYSIS</div>
-      <h1>전문가 영상과 내 동작 비교</h1>
+      <h1>
+        {precision ? "스쿼트 AI 자세 분석" : "전문가 영상과 내 동작 비교"}
+      </h1>
       <p className="lead">
-        선택한 전문가 영상을 기준으로 공통 AI 비교 엔진이 움직임의 유사도를
-        분석합니다.
+        {precision
+          ? "선택한 스쿼트 기준 영상과 비교해 반복 횟수, 자세 점수와 피드백을 분석합니다. 기준 프로필이 준비되지 않은 영상은 분석을 시작할 수 없습니다."
+          : "선택한 전문가 영상을 기준으로 공통 AI 비교 엔진이 움직임의 유사도를 분석합니다."}
       </p>
       <div className={styles.layout}>
         <section className={styles.panel}>
           <h2>01 · 기준 영상</h2>
-          {referenceState.loading && referenceId && (
+          {referenceLoading && referenceId && (
             <p role="status">기준 영상을 불러오는 중입니다.</p>
           )}
           {(referenceState.error || !referenceId) && (
@@ -180,8 +301,15 @@ export default function ComparePage() {
           {reference && (
             <>
               <h3>{reference.title}</h3>
-              <p>운동: {reference.exerciseId || "미지정"}</p>
-              {usable ? (
+              <p>운동: {reference.exerciseId || "분류 미확정"}</p>
+              <p role={usable ? "status" : "alert"}>
+                {getReferenceAvailability(
+                  reference,
+                  referenceState.access,
+                  precision,
+                )}
+              </p>
+              {usable && (
                 <video
                   controls
                   playsInline
@@ -189,24 +317,29 @@ export default function ComparePage() {
                   src={referenceApi.publicVideoUrl(reference.referenceId)}
                   className={styles.video}
                 />
-              ) : (
-                <p role="alert">
-                  현재 비교할 수 없는 영상입니다. 무료·공개·분석 준비 완료
-                  영상만 이용할 수 있습니다.
-                </p>
               )}
               <Link to={"/videos/" + encodeURIComponent(reference.referenceId)}>
                 영상 상세 보기
               </Link>
             </>
           )}
-          {!reference && !referenceState.loading && (
+          {!reference && !referenceLoading && (
             <Link to="/library">라이브러리로 돌아가기</Link>
           )}
         </section>
 
         <form className={styles.panel} onSubmit={submit}>
           <h2>02 · 내 운동 영상</h2>
+          <ComparisonModeSelection
+            reference={reference}
+            mode={mode}
+            processing={processing || referenceLoading}
+            onChange={(event) => {
+              setMode(event.target.value);
+              setRun(null);
+              setError("");
+            }}
+          />
           <label htmlFor="compare-user-video">비교할 영상을 선택하세요.</label>
           <input
             id="compare-user-video"
@@ -232,7 +365,9 @@ export default function ComparePage() {
               ? "영상 업로드 중..."
               : processing
                 ? "분석 진행 중..."
-                : "공통 AI 비교 시작"}
+                : precision
+                  ? "정밀 스쿼트 분석 시작"
+                  : "공통 AI 비교 시작"}
           </button>
           {run && (
             <p role="status" aria-live="polite" className={styles.status}>

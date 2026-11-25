@@ -11,6 +11,7 @@ export function productSaleAction(video, product) {
   }[product.status];
   // Match the existing backend's activation conditions. Stopping remains allowed.
   const eligible =
+    video.accessMode !== "PACKAGE_ONLY" &&
     !video.hidden &&
     video.processingStatus === "READY" &&
     video.publicationStatus === "PUBLISHED" &&

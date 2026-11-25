@@ -85,6 +85,7 @@ test("activation requires existing backend conditions; stopping remains availabl
     { publicationStatus: "DRAFT" },
     { hidden: true },
     { priceKrw: 0 },
+    { accessMode: "PACKAGE_ONLY" },
   ]) {
     assert.equal(
       productSaleAction({ ...video, ...change }, product("STOPPED")).disabled,

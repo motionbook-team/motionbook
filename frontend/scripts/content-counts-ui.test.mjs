@@ -14,9 +14,9 @@ test("registered content counts packages and separately available videos", () =>
   ];
   const packages = [{ videos: [{ referenceId: "a" }, { referenceId: "c" }] }];
   const counts = getContentCounts(videos, packages);
-  assert.equal(counts.contentCount, 3);
+  assert.equal(counts.contentCount, 2);
   assert.equal(counts.totalVideos, 3);
-  assert.equal(counts.standaloneCount, 2);
+  assert.equal(counts.standaloneCount, 1);
 });
 
 test("current list count follows filtered package and video rows", () => {

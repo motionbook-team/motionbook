@@ -1,6 +1,8 @@
 export function isStandaloneContentVideo(video, packageVideoIds) {
-  return video.accessMode !== "PACKAGE_ONLY" &&
-    (!packageVideoIds.has(video.referenceId) || video.accessMode === "BOTH");
+  return (
+    video.accessMode !== "PACKAGE_ONLY" &&
+    !packageVideoIds.has(video.referenceId)
+  );
 }
 
 export function getContentCounts(videos, packages) {
