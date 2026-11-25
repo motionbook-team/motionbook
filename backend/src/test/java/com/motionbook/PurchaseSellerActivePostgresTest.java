@@ -37,22 +37,22 @@ class PurchaseSellerActivePostgresTest {
     private CommerceService commerce;
     private TransactionTemplate tx;
     private ExecutorService pool;
-    private UUID seller, buyer, other, reference, single, bundle;
+    private UUID seller, buyer, other, reference, packageReference, single, bundle;
 
     @BeforeEach
     void prepare() {
         String url = System.getenv("MOTIONBOOK_SELLER_PG_TEST_URL");
         assertNotNull(url);
-        assertTrue(url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/motionbook_seller_active_test"));
+        assertTrue(url.equals("jdbc:postgresql://127.0.0.1:55663/pr13_e2e") || url.equals("jdbc:postgresql://127.0.0.1:55650/motionbook_seller_active_test"));
         assertFalse(url.contains(":55433/"));
         source = new DriverManagerDataSource(url, System.getenv("MOTIONBOOK_DB_USER"),
             System.getenv("MOTIONBOOK_DB_PASSWORD"));
         db = new JdbcTemplate(source);
-        assertEquals("motionbook_seller_active_test", db.queryForObject("SELECT current_database()", String.class));
+        assertEquals(url.substring(url.lastIndexOf('/')+1), db.queryForObject("SELECT current_database()", String.class));
         assertEquals("read committed", db.queryForObject("SHOW default_transaction_isolation", String.class));
-        assertEquals(16, db.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success", Integer.class));
+        assertEquals(19, db.queryForObject("SELECT max(version::int) FROM flyway_schema_history WHERE success", Integer.class));
         seller = UUID.randomUUID(); buyer = UUID.randomUUID(); other = UUID.randomUUID();
-        reference = UUID.randomUUID(); single = UUID.randomUUID(); bundle = UUID.randomUUID();
+        reference = UUID.randomUUID(); packageReference = UUID.randomUUID(); single = UUID.randomUUID(); bundle = UUID.randomUUID();
         for (UUID id : List.of(seller, buyer, other)) {
             db.update("INSERT INTO members(member_id,email,password_hash,role) VALUES (?,?,?,'USER')",
                 id, id + "@seller-test.invalid", "fixture-only");
@@ -63,15 +63,20 @@ class PurchaseSellerActivePostgresTest {
                 processing_status,original_file_name,duration_seconds,publication_status,access_mode)
             VALUES (?,?,'SQUAT','Seller active fixture',5000,'READY','fixture.mp4',10,'PUBLISHED','INDIVIDUAL')
             """, reference, seller);
+        db.update("""
+            INSERT INTO reference_videos(reference_id,expert_id,exercise_id,title,price_krw,
+                processing_status,original_file_name,duration_seconds,publication_status,access_mode)
+            VALUES (?,?,'SQUAT','Package-only fixture',0,'READY','fixture.mp4',10,'PUBLISHED','PACKAGE_ONLY')
+            """, packageReference, seller);
         for (UUID id : List.of(single, bundle)) {
             db.update("INSERT INTO products(product_id,sale_active) VALUES (?,true)", id);
-            db.update("INSERT INTO product_videos(product_id,reference_id) VALUES (?,?)", id, reference);
+            db.update("INSERT INTO product_videos(product_id,reference_id) VALUES (?,?)", id, id.equals(single) ? reference : packageReference);
         }
         db.update("""
             INSERT INTO video_packages(package_id,expert_id,title,price_krw,publication_status)
             VALUES (?,?,'Seller active package',15000,'PUBLISHED')
             """, bundle, seller);
-        db.update("INSERT INTO video_package_items(package_id,reference_id,sort_order) VALUES (?,?,0)", bundle, reference);
+        db.update("INSERT INTO video_package_items(package_id,reference_id,sort_order) VALUES (?,?,0)", bundle, packageReference);
         var current = new CurrentMember(new MemberAuthService(new MemberRepository(db)));
         var expert = new ExpertActivityAccess(current, db);
         commerce = new CommerceService(db, current, expert, new PurchaseRepository(db));
@@ -106,6 +111,7 @@ class PurchaseSellerActivePostgresTest {
         var r = new MockHttpServletRequest();
         var session = new MockHttpSession();
         session.setAttribute(CurrentMember.SESSION_MEMBER_ID, member);
+        session.setAttribute("motionbook.auth.credentialVersion", 0L);
         r.setSession(session);
         return r;
     }
@@ -159,13 +165,13 @@ class PurchaseSellerActivePostgresTest {
     void revocationKeepsRightsAndRefundButBlocksRepurchase(boolean pack) {
         var purchase = buy(pack).purchase();
         revoke();
-        assertTrue(purchases.entitled(buyer, reference));
-        assertTrue(commerce.access(reference, request(buyer)).accessible());
+        assertTrue(purchases.entitled(buyer, pack ? packageReference : reference));
+        assertTrue(commerce.access(pack ? packageReference : reference, request(buyer)).accessible());
         assertEquals(1, purchases.history(buyer).size());
         assertEquals(1, commerce.mySales(request(seller)).size());
         assertEquals("REFUNDED", purchases.refund(buyer, purchase.purchaseId(), "ACCIDENTAL_PURCHASE", null).status());
-        assertFalse(purchases.entitled(buyer, reference));
-        assertFalse(commerce.access(reference, request(buyer)).accessible());
+        assertFalse(purchases.entitled(buyer, pack ? packageReference : reference));
+        assertFalse(commerce.access(pack ? packageReference : reference, request(buyer)).accessible());
         ApiException failure = assertThrows(ApiException.class, () -> buy(pack));
         assertEquals(HttpStatus.CONFLICT, failure.status);
         assertEquals(1, count(pack ? bundle : single));
@@ -174,7 +180,11 @@ class PurchaseSellerActivePostgresTest {
 
     @Test
     void otherCompletedGrantSurvivesOneRefundAfterRevocation() {
-        var one = buy(false).purchase(); var pack = buy(true).purchase();
+        var one = buy(false).purchase();
+        // Legacy standalone grants survive moving this video into a package under V18.
+        commerce.update(bundle, new CommerceService.PackageRequest("Moved content", "", 15000, List.of(reference)), request(seller));
+        commerce.publish(bundle, request(seller));
+        var pack = buy(true).purchase();
         revoke();
         purchases.refund(buyer, one.purchaseId(), "ACCIDENTAL_PURCHASE", null);
         assertTrue(purchases.entitled(buyer, reference));
@@ -252,7 +262,7 @@ class PurchaseSellerActivePostgresTest {
             revoking.get(10, TimeUnit.SECONDS);
             assertTrue(result.created());
             assertEquals(1, count(pack ? bundle : single));
-            assertTrue(purchases.entitled(buyer, reference));
+            assertTrue(purchases.entitled(buyer, pack ? packageReference : reference));
             assertEquals("REVOKED", db.queryForObject("SELECT status FROM expert_qualifications WHERE member_id=?", String.class, seller));
         } finally { commit.countDown(); }
     }
@@ -275,7 +285,7 @@ class PurchaseSellerActivePostgresTest {
         boolean purchased = buying.get(12, TimeUnit.SECONDS);
         revoking.get(12, TimeUnit.SECONDS);
         assertEquals(purchased ? 1 : 0, count(pack ? bundle : single));
-        assertEquals(purchased, purchases.entitled(buyer, reference));
+        assertEquals(purchased, purchases.entitled(buyer, pack ? packageReference : reference));
     }
 
     @ParameterizedTest @ValueSource(booleans = {false, true})
@@ -333,18 +343,18 @@ class PurchaseSellerActivePostgresTest {
         assertEquals(HttpStatus.NOT_FOUND,
             assertThrows(ApiException.class, () -> purchases.lookupByReference(reference)).status);
         db.update("UPDATE products SET sale_active=true WHERE product_id IN (?,?)", single, bundle);
-        db.update("UPDATE reference_videos SET hidden=true WHERE reference_id=?", reference);
+        db.update("UPDATE reference_videos SET hidden=true WHERE reference_id IN (?,?)", reference, packageReference);
         assertFalse(commerce.publicPackage(bundle, request(buyer)).purchasable());
         assertThrows(ApiException.class, () -> purchases.lookupByReference(reference));
-        db.update("UPDATE reference_videos SET hidden=false,processing_status='PROCESSING' WHERE reference_id=?", reference);
+        db.update("UPDATE reference_videos SET hidden=false,processing_status='PROCESSING' WHERE reference_id IN (?,?)", reference, packageReference);
         assertFalse(commerce.publicPackage(bundle, request(buyer)).purchasable());
-        db.update("UPDATE reference_videos SET processing_status='READY',publication_status='DRAFT' WHERE reference_id=?", reference);
+        db.update("UPDATE reference_videos SET processing_status='READY',publication_status='DRAFT' WHERE reference_id IN (?,?)", reference, packageReference);
         assertFalse(commerce.publicPackage(bundle, request(buyer)).purchasable());
     }
 
     @Test
     void purchaseAvailabilityUsesOnlyPackageSellerQualification() {
-        db.update("UPDATE reference_videos SET expert_id=? WHERE reference_id=?", other, reference);
+        db.update("UPDATE reference_videos SET expert_id=? WHERE reference_id IN (?,?)", other, reference, packageReference);
         assertTrue(commerce.publicPackage(bundle, request(buyer)).purchasable());
         assertFalse(commerce.access(reference, request(buyer)).individuallyPurchasable());
         assertTrue(buy(true).created());
@@ -356,14 +366,14 @@ class PurchaseSellerActivePostgresTest {
         revoke();
         db.update("UPDATE products SET sale_active=false WHERE product_id IN (?,?)", single, bundle);
         assertFalse(commerce.publicPackage(bundle, request(buyer)).purchasable());
-        assertFalse(commerce.access(reference, request(buyer)).individuallyPurchasable());
-        assertTrue(commerce.access(reference, request(buyer)).accessible());
-        assertDoesNotThrow(() -> commerce.requireVideoAccess(reference, request(buyer)));
-        assertDoesNotThrow(() -> commerce.requirePackageVideoAccess(bundle, reference, request(buyer)));
+        assertFalse(commerce.access(packageReference, request(buyer)).individuallyPurchasable());
+        assertTrue(commerce.access(packageReference, request(buyer)).accessible());
+        assertDoesNotThrow(() -> commerce.requireVideoAccess(packageReference, request(buyer)));
+        assertDoesNotThrow(() -> commerce.requirePackageVideoAccess(bundle, packageReference, request(buyer)));
         assertEquals(1, purchases.history(buyer).size());
         assertEquals(1, commerce.mySales(request(seller)).size());
         assertEquals("REFUNDED", purchases.refund(buyer, bought.purchaseId(), "ACCIDENTAL_PURCHASE", null).status());
-        assertFalse(purchases.entitled(buyer, reference));
+        assertFalse(purchases.entitled(buyer, packageReference));
     }
 
     @AfterEach
@@ -376,7 +386,7 @@ class PurchaseSellerActivePostgresTest {
         db.update("DELETE FROM video_package_items WHERE package_id=?", bundle);
         db.update("DELETE FROM video_packages WHERE package_id=?", bundle);
         db.update("DELETE FROM products WHERE product_id IN (?,?)", single, bundle);
-        db.update("DELETE FROM reference_videos WHERE reference_id=?", reference);
+        db.update("DELETE FROM reference_videos WHERE reference_id IN (?,?)", reference, packageReference);
         db.update("DELETE FROM expert_qualifications WHERE member_id IN (?,?)", seller, other);
         db.update("DELETE FROM members WHERE member_id IN (?,?,?)", seller, buyer, other);
     }
