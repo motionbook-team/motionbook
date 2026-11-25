@@ -35,7 +35,101 @@ a.card:hover {
   white-space: nowrap;
 }
 
+.activity {
+  margin-top: 36px;
+}
+.activityHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.activityHeading h2 {
+  margin: 8px 0;
+}
+.activityHeading p,
+.activityPanel p,
+.loginNotice {
+  color: var(--extra-6);
+  line-height: 1.7;
+}
+.activityGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.activityPanel {
+  min-width: 0;
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-surface);
+  background: var(--white);
+}
+.activityPanel h3 {
+  margin: 0 0 16px;
+  color: var(--forest);
+}
+.activityPanel h4 {
+  margin: 24px 0 12px;
+}
+.activityPanel .activityNumber {
+  font-size: 28px;
+  font-weight: 750;
+  color: var(--forest);
+  margin: 12px 0;
+}
+.activityCounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.activityCounts dt {
+  font-size: 13px;
+  color: var(--extra-6);
+}
+.activityCounts dd {
+  margin: 6px 0;
+  font-weight: 700;
+}
+.activityScore {
+  color: var(--forest);
+  font-size: 24px;
+}
+.activityList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.activityList li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.activityList time {
+  font-size: 13px;
+  color: var(--extra-6);
+}
+.activityMore {
+  display: inline-block;
+  margin-top: 20px;
+  font-weight: 700;
+  color: var(--forest);
+}
+.activity a:focus-visible,
+.activity button:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: 3px;
+}
+
 @media (max-width: 600px) {
+  .activityGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;

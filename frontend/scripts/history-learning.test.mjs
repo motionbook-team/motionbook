@@ -6,7 +6,7 @@ import { MemoryRouter } from "react-router";
 import { createServer } from "vite";
 
 const vite = await createServer({
-  server: { middlewareMode: true },
+  server: { middlewareMode: true, ws: false },
   appType: "custom",
   logLevel: "error",
 });
@@ -43,6 +43,8 @@ try {
     const html = page("/history");
     assert.match(html, /운동 분석 기록/);
     assert.match(html, /구매한 콘텐츠/);
+    assert.match(html, /성장 리포트/);
+    assert.match(html, /비교 분석/);
     assert.match(html, /aria-selected="true"/);
     assert.match(html, /운동 분석 기록을 불러오는 중입니다/);
     assert.doesNotMatch(html, /시연용 기록|82점/);
@@ -58,6 +60,17 @@ try {
     assert.doesNotMatch(html, /시연용 기록/);
     assert.match(html, /role="tabpanel"/);
   });
+  for (const tab of ["growth", "comparison"]) {
+    test(`${tab} tab remains selected independently of purchased content`, () => {
+      const html = page("/history?tab=" + tab);
+      assert.match(
+        html,
+        new RegExp(`id="history-tab-${tab}"[^>]*aria-selected="true"`),
+      );
+      assert.match(html, /운동 분석 기록을 불러오는 중입니다/);
+      assert.doesNotMatch(html, /구매 내역을 불러오는 중입니다|시연용 기록/);
+    });
+  }
 } finally {
   await vite.close();
 }

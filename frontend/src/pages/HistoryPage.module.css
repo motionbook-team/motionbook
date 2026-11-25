@@ -77,83 +77,266 @@
   font-weight: 750;
   cursor: pointer;
 }
-.historyTabs button:hover:not(.selectedTab) { background: #e4ece2; }
+.historyTabs button:hover:not(.selectedTab) {
+  background: #e4ece2;
+}
 .historyTabs .selectedTab {
   border-color: #d2dfcf;
   background: #fff;
   color: #253e30;
-  box-shadow: 0 2px 9px rgba(33, 60, 38, .08);
+  box-shadow: 0 2px 9px rgba(33, 60, 38, 0.08);
 }
-.historyTabs button:focus-visible, .purchaseLink:focus-visible {
+.historyTabs button:focus-visible,
+.purchaseLink:focus-visible {
   outline: 2px solid #537b5d;
   outline-offset: 3px;
 }
-.purchases { list-style: none; display: grid; gap: 11px; margin: 0; padding: 0; }
+.purchases {
+  list-style: none;
+  display: grid;
+  gap: 11px;
+  margin: 0;
+  padding: 0;
+}
 .purchase {
-  display: flex; justify-content: space-between; align-items: center;
-  flex-wrap: wrap; gap: 15px; padding: 22px 24px;
-  border: 1px solid #dfe6dc; border-radius: 11px; background: #fff;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+  padding: 22px 24px;
+  border: 1px solid #dfe6dc;
+  border-radius: 11px;
+  background: #fff;
 }
-.purchase h2 { font-size: 18px; margin: 6px 0 7px; color: #243a2c; }
-.purchase p { margin: 0; font-size: 12px; color: #6c7a6f; }
-.purchaseType { font-size: 11px; font-weight: 800; color: #758d78; }
+.purchase h2 {
+  font-size: 18px;
+  margin: 6px 0 7px;
+  color: #243a2c;
+}
+.purchase p {
+  margin: 0;
+  font-size: 12px;
+  color: #6c7a6f;
+}
+.purchaseType {
+  font-size: 11px;
+  font-weight: 800;
+  color: #758d78;
+}
 .purchaseLink {
-  display: inline-flex; align-items: center; gap: 12px;
-  border-radius: 8px; padding: 12px 16px;
-  background: #293c30; color: #fff; text-decoration: none;
-  font-size: 13px; font-weight: 750;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 8px;
+  padding: 12px 16px;
+  background: #293c30;
+  color: #fff;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 750;
 }
-.purchaseLink:hover { background: #365941; }
-.notice { padding: 24px; background: #fff; border: 1px solid #dfe6dc; border-radius: 10px; }
-.notice h2 { margin: 0 0 10px; font-size: 18px; }
-.notice p { margin: 0 0 15px; font-size: 13px; color: #69786d; }
+.purchaseLink:hover {
+  background: #365941;
+}
+.notice {
+  padding: 24px;
+  background: #fff;
+  border: 1px solid #dfe6dc;
+  border-radius: 10px;
+}
+.notice h2 {
+  margin: 0 0 10px;
+  font-size: 18px;
+}
+.notice p {
+  margin: 0 0 15px;
+  font-size: 13px;
+  color: #69786d;
+}
 @media (max-width: 550px) {
-  .historyTabs { display: flex; }
-  .historyTabs button { flex: 1; padding-inline: 10px; }
-  .purchase { align-items: stretch; }
-  .purchaseLink { justify-content: center; width: 100%; }
+  .historyTabs {
+    display: flex;
+  }
+  .historyTabs button {
+    flex: 1;
+    padding-inline: 10px;
+  }
+  .purchase {
+    align-items: stretch;
+  }
+  .purchaseLink {
+    justify-content: center;
+    width: 100%;
+  }
 }
 
-.purchaseInfo { min-width: 0; flex: 1 1 230px; }
-.purchaseHeading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.purchaseInfo {
+  min-width: 0;
+  flex: 1 1 230px;
+}
+.purchaseHeading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .purchaseStatus {
-  border-radius: 99px; padding: 3px 9px; font-size: 11px;
-  font-weight: 800; color: #3e6849; background: #eaf4e9;
+  border-radius: 99px;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #3e6849;
+  background: #eaf4e9;
 }
-.purchaseStatus[data-status="REFUNDED"] { background: #f0f0ed; color: #67716a; }
-.refundCompleted { color: #737e78 !important; margin-top: 7px !important; }
-.purchaseActions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.purchaseStatus[data-status="REFUNDED"] {
+  background: #f0f0ed;
+  color: #67716a;
+}
+.refundCompleted {
+  color: #737e78 !important;
+  margin-top: 7px !important;
+}
+.purchaseActions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
 .refundToggle {
-  border: 1px solid #d7ded6; border-radius: 8px; background: #fff;
-  padding: 12px 15px; font-size: 13px; font-weight: 700;
-  color: #526458; cursor: pointer;
+  border: 1px solid #d7ded6;
+  border-radius: 8px;
+  background: #fff;
+  padding: 12px 15px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #526458;
+  cursor: pointer;
 }
-.refundToggle:hover { background: #f5f7f4; }
-.refundToggle:focus-visible, .refundForm button:focus-visible {
-  outline: 2px solid #537b5d; outline-offset: 2px;
+.refundToggle:hover {
+  background: #f5f7f4;
+}
+.refundToggle:focus-visible,
+.refundForm button:focus-visible {
+  outline: 2px solid #537b5d;
+  outline-offset: 2px;
 }
 .refundForm {
-  width: 100%; display: grid; gap: 10px; padding: 18px;
-  border: 1px solid #e2e5dc; border-radius: 9px; background: #f9faf7;
+  width: 100%;
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid #e2e5dc;
+  border-radius: 9px;
+  background: #f9faf7;
 }
-.refundForm strong { font-size: 14px; color: #273d2f; }
-.refundForm p { font-size: 12px; color: #68776b; }
-.refundForm label { font-weight: 750; font-size: 12px; color: #43594a; }
-.refundForm select, .refundForm textarea {
-  width: 100%; padding: 10px 12px; font: inherit; font-size: 13px;
-  color: #273d2f; background: #fff; border: 1px solid #cfdace; border-radius: 7px;
+.refundForm strong {
+  font-size: 14px;
+  color: #273d2f;
 }
-.refundFormActions { display: flex; justify-content: flex-end; gap: 8px; }
+.refundForm p {
+  font-size: 12px;
+  color: #68776b;
+}
+.refundForm label {
+  font-weight: 750;
+  font-size: 12px;
+  color: #43594a;
+}
+.refundForm select,
+.refundForm textarea {
+  width: 100%;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 13px;
+  color: #273d2f;
+  background: #fff;
+  border: 1px solid #cfdace;
+  border-radius: 7px;
+}
+.refundFormActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
 .refundFormActions button {
-  cursor: pointer; border: 1px solid #d1dbd0; border-radius: 8px;
-  padding: 10px 16px; background: #fff; color: #354d3d; font-weight: 750;
+  cursor: pointer;
+  border: 1px solid #d1dbd0;
+  border-radius: 8px;
+  padding: 10px 16px;
+  background: #fff;
+  color: #354d3d;
+  font-weight: 750;
 }
 .refundFormActions button[type="submit"] {
-  background: #293c30; color: white; border-color: #293c30;
+  background: #293c30;
+  color: white;
+  border-color: #293c30;
 }
-.refundFormActions button:disabled { cursor: not-allowed; opacity: .5; }
-.refundError { color: #b04434 !important; }
+.refundFormActions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.refundError {
+  color: #b04434 !important;
+}
+.diary {
+  display: grid;
+  gap: 20px;
+}
+.diaryToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.diaryToolbar label {
+  font-weight: 750;
+  color: var(--forest);
+}
+.diaryToolbar select {
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+}
+.scopeNote {
+  color: var(--extra-6);
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 0;
+}
+.latestScore {
+  display: block;
+  margin: 18px 0;
+  font-size: 44px;
+  color: var(--forest);
+}
+.latestScore small {
+  margin-left: 5px;
+  font-size: 16px;
+}
+.diary .notice {
+  line-height: 1.7;
+}
+.diary .notice h3 {
+  font-size: 15px;
+  margin-top: 22px;
+}
+.diary .record {
+  flex-wrap: wrap;
+}
+.diary .summary {
+  flex-wrap: wrap;
+}
 @media (max-width: 550px) {
-  .purchaseActions { width: 100%; }
-  .purchaseActions > * { flex: 1; justify-content: center; }
+  .purchaseActions {
+    width: 100%;
+  }
+  .purchaseActions > * {
+    flex: 1;
+    justify-content: center;
+  }
 }
