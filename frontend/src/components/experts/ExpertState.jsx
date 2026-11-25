@@ -16,7 +16,7 @@ const variants = {
   "no-results": {
     eyebrow: "NO RESULTS",
     title: "검색 결과가 없어요",
-    description: "다른 이름이나 분야로 검색해 보세요.",
+    description: "다른 이름으로 검색해 보세요.",
     action: "전체 보기",
   },
 };
@@ -24,7 +24,11 @@ const variants = {
 export default function ExpertState({ type = "empty", onAction }) {
   const state = variants[type] ?? variants.empty;
   return (
-    <section className={styles.state} role={type === "error" ? "alert" : "status"} aria-label={state.title}>
+    <section
+      className={styles.state}
+      role={type === "error" ? "alert" : "status"}
+      aria-label={state.title}
+    >
       <div className={styles.art} aria-hidden="true">
         <span className={styles.artOutline} />
         <span className={styles.artPlay}>

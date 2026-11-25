@@ -1,4 +1,8 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import ExpertPhoto from "../components/experts/ExpertPhoto.jsx";
+import ExpertState from "../components/experts/ExpertState.jsx";
+import usePublicExperts from "../components/experts/usePublicExperts.js";
 
 const heroImages = [
   {
@@ -22,7 +26,9 @@ import ReferenceCards from "../components/videos/ReferenceCards.jsx";
 import VideoState from "../components/videos/VideoState.jsx";
 
 export default function HomePage() {
-  const { go, photos, experts, E } = useApp();
+  const { go, photos } = useApp();
+  const expertList = usePublicExperts("", 0, 3);
+  const experts = expertList.items;
   const [references, setReferences] = useState([]);
   const [referencesLoading, setReferencesLoading] = useState(true);
   const [referencesError, setReferencesError] = useState(null);
@@ -145,47 +151,45 @@ export default function HomePage() {
             </button>
           </div>
         </div>
-        <div className="home-expert-grid">
-          {experts.slice(0, 3).map((person, index) => (
-            <button
-              type="button"
-              className="home-expert-card"
-              key={person.id}
-              onClick={() => {
-                E(person.id);
-                go("expert-detail", person.id);
-              }}
-            >
-              <div className="home-expert-photo">
-                <img
-                  src={
-                    index === 0
-                      ? "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=750&h=1000&fit=crop&q=85"
-                      : index === 1
-                        ? "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=750&h=1000&fit=crop&q=85"
-                        : "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=750&h=1000&fit=crop&q=85"
-                  }
-                  alt="프로필 예시 인물 사진"
-                  loading="lazy"
-                />
-                <span>프로필 보기 ↗</span>
-              </div>
-              <div className="home-expert-info">
-                <div>
-                  <span className="home-expert-field">{person.field}</span>
-                  <h3>{person.name}</h3>
-                  <p className="home-expert-bio">{person.bio}</p>
+        {expertList.loading ? (
+          <p role="status">전문가를 불러오는 중입니다.</p>
+        ) : expertList.error ? (
+          <ExpertState type="error" onAction={expertList.retry} />
+        ) : experts.length ? (
+          <div className="home-expert-grid">
+            {experts.map((person) => (
+              <Link
+                className="home-expert-card"
+                key={person.expertId}
+                to={"/experts/" + person.expertId}
+              >
+                <div className="home-expert-photo">
+                  <ExpertPhoto
+                    name={person.displayName}
+                    url={person.profileImageUrl}
+                  />
+                  <span>프로필 보기 ↗</span>
                 </div>
-                <span className="home-expert-arrow" aria-hidden="true">
-                  ↗
-                </span>
-              </div>
-            </button>
-          ))}
-        </div>
-        <p className="home-expert-note">
-          현재 프로필과 이미지는 화면 구성을 위한 예시입니다.
-        </p>
+                <div className="home-expert-info">
+                  <div>
+                    <span className="home-expert-field">
+                      {person.specialties.join(" · ")}
+                    </span>
+                    <h3>{person.displayName}</h3>
+                    {person.bio && (
+                      <p className="home-expert-bio">{person.bio}</p>
+                    )}
+                  </div>
+                  <span className="home-expert-arrow" aria-hidden="true">
+                    ↗
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <p>공개된 전문가 프로필이 없습니다.</p>
+        )}
       </section>
       <section className="feature">
         <div className="shell feature-inner">
