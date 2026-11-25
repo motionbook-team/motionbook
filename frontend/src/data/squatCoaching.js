@@ -85,8 +85,12 @@ function buildExpertExplanation(metric, score, measurement) {
         const descentLarger = phases.descent > phases.ascent;
         const largerLabel = descentLarger ? "내려갈 때" : "일어설 때";
         const smallerLabel = descentLarger ? "일어설 때" : "내려갈 때";
-        const largerText = descentLarger ? phases.descentText : phases.ascentText;
-        const smallerText = descentLarger ? phases.ascentText : phases.descentText;
+        const largerText = descentLarger
+          ? phases.descentText
+          : phases.ascentText;
+        const smallerText = descentLarger
+          ? phases.ascentText
+          : phases.descentText;
         return `${largerLabel} 무릎 각도 차이(${largerText}°)가 ${smallerLabel}(${smallerText}°)보다 조금 더 컸어요. 차이가 큰 구간에서 무릎이 흔들리지 않도록 천천히 움직여 보세요.`;
       }
       return `내려갈 때(${phases.descentText}°)와 일어설 때(${phases.ascentText}°) 모두 전문가와 무릎 각도 차이가 조금 있었어요. 편안한 범위에서 일정한 궤적으로 움직여 보세요.`;
@@ -110,8 +114,12 @@ function buildExpertExplanation(metric, score, measurement) {
         const descentLarger = phases.descent > phases.ascent;
         const largerLabel = descentLarger ? "내려갈 때" : "일어설 때";
         const smallerLabel = descentLarger ? "일어설 때" : "내려갈 때";
-        const largerText = descentLarger ? phases.descentText : phases.ascentText;
-        const smallerText = descentLarger ? phases.ascentText : phases.descentText;
+        const largerText = descentLarger
+          ? phases.descentText
+          : phases.ascentText;
+        const smallerText = descentLarger
+          ? phases.ascentText
+          : phases.descentText;
         return `${largerLabel} 상체 각도 차이(${largerText}°)가 ${smallerLabel}(${smallerText}°)보다 컸어요. 스쿼트 중 상체는 자연스럽게 기울어질 수 있으니, 복부에 힘을 주며 흐름을 일정하게 유지해 보세요.`;
       }
       return `하강(${phases.descentText}°)과 상승(${phases.ascentText}°) 구간에서 전문가와 상체 각도 차이가 있었어요. 체형에 따라 상체 각도는 다를 수 있으므로, 허리가 꺾이지 않는 선에서 편안하게 지지해 보세요.`;
@@ -152,7 +160,9 @@ function buildExpertExplanation(metric, score, measurement) {
       const largerLabel = descentLarger ? "내려가는 구간" : "일어서는 구간";
       const smallerLabel = descentLarger ? "일어서는 구간" : "내려가는 구간";
       const largerText = descentLarger ? phases.descentText : phases.ascentText;
-      const smallerText = descentLarger ? phases.ascentText : phases.descentText;
+      const smallerText = descentLarger
+        ? phases.ascentText
+        : phases.descentText;
       return `${largerLabel}의 시간 차이(${largerText}%)가 ${smallerLabel}(${smallerText}%)보다 컸어요. 두 구간의 박자를 일정하게 맞추는 연습을 해 보세요.`;
     }
     return `하강(${phases.descentText}%)과 상승(${phases.ascentText}%) 구간의 시간 차이가 있었어요. 편안하고 일정한 박자로 동작을 부드럽게 이어 보세요.`;
