@@ -7,8 +7,8 @@ import MyContentsPage from "./MyContentsPage.jsx";
 import ContentStudioHero from "../components/videos/ContentStudioHero.jsx";
 import "./Commerce.css";
 
-export default function ExpertManagePage() {
-  const [section, setSection] = useState("content");
+export default function ExpertManagePage({ initialSection = "content" }) {
+  const [section, setSection] = useState(initialSection);
   const [packageMode, setPackageMode] = useState(false);
 
   return (

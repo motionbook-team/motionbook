@@ -1,4 +1,8 @@
+export const expertProfileEditorPath = "/expert/manage/profile";
+
 const privatePaths = new Set([
+  "/mypage",
+  expertProfileEditorPath,
   "/account",
   "/account/sales",
   "/expert/account",
