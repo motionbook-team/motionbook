@@ -252,8 +252,13 @@ public class CommerceService {
     public PackageView create(PackageRequest body,HttpServletRequest request) {
         UUID owner=expert(request);
         validateRequest(body,owner,isAdmin(request));
+        if (!products.lockReferences(body.referenceIds()))
+            throw error(HttpStatus.NOT_FOUND,"연결할 영상을 찾을 수 없습니다.");
+        lockProductRows(products.existingSingleProductIds(body.referenceIds()));
         UUID id=UUID.randomUUID();
         db.update("INSERT INTO products(product_id,sale_active) VALUES(?,false)",id);
+        // This new row belongs to this transaction. A failed qualification check rolls it back.
+        requireActiveWriter(owner);
         db.update("""
             INSERT INTO video_packages(package_id,expert_id,title,description,price_krw)
             VALUES(?,?,?,?,?)
@@ -267,7 +272,12 @@ public class CommerceService {
         requirePackageOwner(id,request);
         if (hasActivePurchase(id))
             throw error(HttpStatus.CONFLICT,"판매된 패키지의 구성은 변경할 수 없습니다. 새 패키지를 만들어 주세요.");
-        validateRequest(body,expert(request),isAdmin(request));
+        UUID writer=expert(request);
+        validateRequest(body,writer,isAdmin(request));
+        lockPackageWrite(id,writer,body.referenceIds());
+        // A purchase may have committed while we waited for the product lock.
+        if (hasActivePurchase(id))
+            throw error(HttpStatus.CONFLICT,"판매된 패키지의 구성은 변경할 수 없습니다. 새 패키지를 만들어 주세요.");
         List<UUID> previousVideoIds = db.query("""
             SELECT reference_id FROM video_package_items
             WHERE package_id=? ORDER BY sort_order
@@ -331,11 +341,42 @@ public class CommerceService {
     @Transactional
     public PackageView changePrice(UUID id, int priceKrw, HttpServletRequest request) {
         requirePackageOwner(id, request);
+        lockPackageWrite(id,current.require(request).memberId(),List.of());
         if (priceKrw < 0) throw error(HttpStatus.BAD_REQUEST, "가격은 0원 이상이어야 합니다.");
         db.update("UPDATE video_packages SET price_krw=?,updated_at=now() WHERE package_id=?",
             priceKrw, id);
         syncPackageSale(id);
         return loadPackage(id);
+    }
+
+    private void requireActiveWriter(UUID writer) {
+        // Check the authenticated actor, not the package seller or included video owners.
+        if (!products.lockSellerQualification(writer) || !expertActivity.hasActiveQualification(writer)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "접근 권한이 없습니다.");
+        }
+    }
+
+    private void lockPackageWrite(UUID id, UUID writer, List<UUID> requestedReferences) {
+        List<UUID> before=products.referenceIds(id);
+        List<UUID> references=new ArrayList<>(before);
+        references.addAll(requestedReferences);
+        if (!products.lockReferences(references))
+            throw error(HttpStatus.NOT_FOUND,"연결된 영상을 찾을 수 없습니다.");
+        List<UUID> productIds=new ArrayList<>(products.existingSingleProductIds(requestedReferences));
+        productIds.add(id);
+        lockProductRows(productIds);
+        // Do not discover and lock a new reference after the product lock: rollback and retry instead.
+        if (!new HashSet<>(before).equals(new HashSet<>(products.referenceIds(id))))
+            throw error(HttpStatus.CONFLICT,"패키지 구성이 변경되었습니다. 다시 조회해 주세요.");
+        requireActiveWriter(writer);
+    }
+
+    private void lockProductRows(List<UUID> productIds) {
+        for (UUID productId : productIds.stream().distinct()
+                .sorted(java.util.Comparator.comparing(UUID::toString)).toList()) {
+            if (products.lockProduct(productId).isEmpty())
+                throw error(HttpStatus.NOT_FOUND,"상품을 찾을 수 없습니다.");
+        }
     }
 
     public void requireOwnedPackage(UUID id, HttpServletRequest request) {
@@ -356,6 +397,7 @@ public class CommerceService {
     @Transactional
     public PackageView publish(UUID id,HttpServletRequest request) {
         requirePackageOwner(id,request);
+        lockPackageWrite(id,current.require(request).memberId(),List.of());
         PackageView p=loadPackage(id);
         if(p.videos().isEmpty()) throw error(HttpStatus.CONFLICT,"패키지에 영상을 추가해 주세요.");
         for(VideoItem video:p.videos()) {
@@ -379,6 +421,7 @@ public class CommerceService {
     @Transactional
     public PackageView archive(UUID id,HttpServletRequest request) {
         requirePackageOwner(id,request);
+        lockPackageWrite(id,current.require(request).memberId(),List.of());
         db.update("UPDATE video_packages SET publication_status='ARCHIVED',updated_at=now() WHERE package_id=?",id);
         syncPackageSale(id);
         return loadPackage(id);
@@ -387,6 +430,7 @@ public class CommerceService {
     @Transactional
     public void deletePackage(UUID id,HttpServletRequest request) {
         requirePackageOwner(id,request);
+        lockPackageWrite(id,current.require(request).memberId(),List.of());
         Integer count=db.queryForObject("SELECT count(*) FROM purchases WHERE product_id=?",
             Integer.class,id);
         if (count != null && count > 0)
