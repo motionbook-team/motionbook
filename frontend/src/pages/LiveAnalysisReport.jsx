@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { analysisApi } from "../services/analyses.js";
+import useLoginReturn from "../components/useLoginReturn.js";
 import {
   formatFeedbackMessages,
   getFeedbackSections,
@@ -291,19 +292,26 @@ function getResultErrorMessage(error) {
   }
 }
 
-export function ReportResultError({ error }) {
+export function ReportResultError({ error, onLogin }) {
   return (
     <section className={styles.empty} role="alert">
       <h2>분석 결과를 표시할 수 없습니다</h2>
       <p>{getResultErrorMessage(error)}</p>
-      <button type="button" onClick={() => window.location.reload()}>
-        다시 조회
-      </button>
+      {error?.status === 401 && onLogin ? (
+        <button type="button" onClick={onLogin}>
+          다시 로그인
+        </button>
+      ) : (
+        <button type="button" onClick={() => window.location.reload()}>
+          다시 조회
+        </button>
+      )}
     </section>
   );
 }
 
 export default function LiveAnalysisReport() {
+  const login = useLoginReturn();
   const [params] = useSearchParams();
   const analysisId = params.get("analysisId");
   const [state, setState] = useState({
@@ -389,7 +397,12 @@ export default function LiveAnalysisReport() {
       <div className="eyeline">Analysis / Report</div>
       <h1>운동 분석 리포트</h1>
       {loading && <p role="status">실제 분석 결과를 불러오고 있습니다.</p>}
-      {currentError && <ReportResultError error={currentError} />}
+      {currentError && (
+        <ReportResultError
+          error={currentError}
+          onLogin={() => login({ expired: true })}
+        />
+      )}
       {result && (
         <>
           <div className={styles.heading}>

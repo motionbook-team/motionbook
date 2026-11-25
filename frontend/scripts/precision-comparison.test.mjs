@@ -199,15 +199,28 @@ test("정밀 스쿼트 화면과 기존 API 계약", async (t) => {
     assert.match(unavailable, /공개 및 처리 상태/);
     assert.doesNotMatch(unavailable, /처리 중입니다|분류 대기입니다/);
     assert.equal(getReferenceLoadError({ message: "network" }), "network");
-    const render = (url) =>
+    const { AuthContext } = await vite.ssrLoadModule(
+      "/src/context/authContext.js",
+    );
+    const render = (url, member = { memberId: "test-member" }) =>
       renderToStaticMarkup(
         createElement(
           MemoryRouter,
           { initialEntries: [url] },
-          createElement(Page),
+          createElement(
+            AuthContext.Provider,
+            { value: { member, loading: false, expire() {} } },
+            createElement(Page),
+          ),
         ),
       );
     assert.match(render("/compare"), /<h1>전문가 영상과 내 동작 비교<\/h1>/);
+    const guestHtml = render(
+      `/compare?referenceId=${referenceId}&mode=PRECISION`,
+      null,
+    );
+    assert.match(guestHtml, /로그인하고 분석하기/);
+    assert.doesNotMatch(guestHtml, /type="file"/);
     const html = render(`/compare?referenceId=${referenceId}&mode=PRECISION`);
     assert.match(html, /<h1>스쿼트 AI 자세 분석<\/h1>/);
     assert.match(html, /기준 프로필이 준비되지 않은 영상/);

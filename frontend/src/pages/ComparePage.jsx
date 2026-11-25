@@ -8,6 +8,9 @@ import {
 import { isUsableCommonReference } from "../services/analysisReport.js";
 import { referenceApi } from "../services/references.js";
 import { commerceApi } from "../services/commerce.js";
+import { useAuth } from "../context/authContext.js";
+import useLoginReturn from "../components/useLoginReturn.js";
+import { isLoginReturnId } from "./memberNavigation.js";
 import styles from "./ComparePage.module.css";
 
 const MAX_FILE_BYTES = 200 * 1024 * 1024;
@@ -119,6 +122,8 @@ export default function ComparePage() {
   const [params] = useSearchParams();
   const referenceId = params.get("referenceId");
   const navigate = useNavigate();
+  const { member, loading: sessionLoading } = useAuth();
+  const login = useLoginReturn();
   const [mode, setMode] = useState(
     params.get("mode") === "PRECISION" ? "PRECISION" : "COMMON_COMPARISON",
   );
@@ -130,14 +135,23 @@ export default function ComparePage() {
     error: "",
   });
   const [file, setFile] = useState(null);
-  const [run, setRun] = useState(null);
+  const [run, setRun] = useState(() => {
+    const analysisId = params.get("analysisId");
+    return isLoginReturnId(referenceId) && isLoginReturnId(analysisId)
+      ? { analysisId, status: "QUEUED" }
+      : null;
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const submitLock = useRef(false);
+  const memberId = member?.memberId;
+  const compareReturn = referenceId
+    ? "/compare?" + new URLSearchParams({ referenceId, mode })
+    : "/compare";
 
   useEffect(() => {
     const controller = new AbortController();
-    if (!referenceId) {
+    if (!memberId || !referenceId) {
       return () => controller.abort();
     }
     Promise.all([
@@ -156,6 +170,10 @@ export default function ComparePage() {
       })
       .catch((e) => {
         if (!controller.signal.aborted) {
+          if (e.status === 401) {
+            login({ expired: true });
+            return;
+          }
           setReferenceState({
             referenceId,
             loading: false,
@@ -166,10 +184,10 @@ export default function ComparePage() {
         }
       });
     return () => controller.abort();
-  }, [referenceId]);
+  }, [referenceId, memberId, login]);
 
   useEffect(() => {
-    if (!run?.analysisId || isAnalysisTerminal(run.status)) return;
+    if (!memberId || !run?.analysisId || isAnalysisTerminal(run.status)) return;
     const controller = new AbortController();
     let cancelled = false;
     const timer = { current: null };
@@ -204,6 +222,21 @@ export default function ComparePage() {
         setError("");
       } catch (e) {
         if (cancelled || controller.signal.aborted) return;
+        if (e.status === 401) {
+          login({
+            expired: true,
+            from:
+              compareReturn +
+              "&analysisId=" +
+              encodeURIComponent(run.analysisId),
+          });
+          return;
+        }
+        if (e.status === 403 || e.status === 404) {
+          setRun(null);
+          setError(e.message || "분석 상태를 조회할 수 없습니다.");
+          return;
+        }
         setError(
           "분석 상태 조회에 실패했습니다. 연결을 확인하고 다시 시도해 주세요. " +
             (e.message || ""),
@@ -218,7 +251,7 @@ export default function ComparePage() {
       clearTimeout(timer.current);
       controller.abort();
     };
-  }, [run?.analysisId, run?.status, navigate]);
+  }, [run?.analysisId, run?.status, navigate, memberId, compareReturn, login]);
 
   const {
     reference,
@@ -232,7 +265,8 @@ export default function ComparePage() {
 
   async function submit(event) {
     event.preventDefault();
-    if (submitLock.current || processing || !usable || !file) return;
+    if (!memberId || submitLock.current || processing || !usable || !file)
+      return;
     if (
       !acceptedExtensions.test(file.name) ||
       file.size > MAX_FILE_BYTES ||
@@ -269,11 +303,36 @@ export default function ComparePage() {
         );
       }
     } catch (e) {
-      setError(getComparisonError(e, precision));
+      if (e.status === 401) login({ expired: true, from: compareReturn });
+      else setError(getComparisonError(e, precision));
     } finally {
       submitLock.current = false;
       setBusy(false);
     }
+  }
+
+  if (sessionLoading || !memberId) {
+    return (
+      <main className="shell inner-page">
+        <h1>
+          {precision ? "스쿼트 AI 자세 분석" : "전문가 영상과 내 동작 비교"}
+        </h1>
+        {sessionLoading ? (
+          <p role="status">로그인 상태를 확인하고 있습니다.</p>
+        ) : (
+          <>
+            <p>공통·정밀 분석을 시작하려면 로그인해 주세요.</p>
+            <button
+              type="button"
+              className="button dark"
+              onClick={() => login()}
+            >
+              로그인하고 분석하기
+            </button>
+          </>
+        )}
+      </main>
+    );
   }
 
   return (

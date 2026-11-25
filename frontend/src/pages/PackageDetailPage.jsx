@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useAuth } from "../context/authContext.js";
+import useLoginReturn from "../components/useLoginReturn.js";
 import { commerceApi } from "../services/commerce.js";
 import ContentVideoPlayer from "../components/videos/ContentVideoPlayer.jsx";
 import "./ReferenceDetailPage.css";
@@ -17,6 +18,7 @@ export default function PackageDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { member } = useAuth();
+  const login = useLoginReturn();
   const [item, setItem] = useState(null);
   const [purchases, setPurchases] = useState([]);
   const [selected, setSelected] = useState(0);
@@ -37,12 +39,14 @@ export default function PackageDetailPage() {
         setSelected(0);
       })
       .catch((failure) => {
-        if (active) setError(failure.message);
+        if (!active) return;
+        if (failure.status === 401) login({ expired: true });
+        else setError(failure.message);
       });
     return () => {
       active = false;
     };
-  }, [id, member]);
+  }, [id, member, login]);
 
   const owned = purchases.some(
     (purchase) =>
@@ -68,7 +72,7 @@ export default function PackageDetailPage() {
 
   async function buy() {
     if (!member) {
-      navigate("/login");
+      login();
       return;
     }
     setBusy(true);
@@ -80,7 +84,8 @@ export default function PackageDetailPage() {
         "테스트 구매가 완료되었습니다. 포함 영상을 시청할 수 있습니다.",
       );
     } catch (failure) {
-      setError(failure.message);
+      if (failure.status === 401) login({ expired: true });
+      else setError(failure.message);
     } finally {
       setBusy(false);
     }

@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../context/authContext.js";
 import { authApi } from "../services/auth.js";
 import styles from "./AuthPage.module.css";
-import { memberReturnPath } from "./memberNavigation.js";
+import { loginCancelPath, memberReturnPath } from "./memberNavigation.js";
 
 export default function AuthPage({ mode = "login" }) {
   const signup = mode === "signup";
@@ -34,7 +34,11 @@ export default function AuthPage({ mode = "login" }) {
         const registered = await authApi.signup(credentials);
         navigate("/login", {
           replace: true,
-          state: { registered: true, email: registered.email },
+          state: {
+            registered: true,
+            email: registered.email,
+            from: returnPath,
+          },
         });
       } else {
         await login(credentials);
@@ -133,10 +137,13 @@ export default function AuthPage({ mode = "login" }) {
         </form>
         <p className={styles.footer}>
           {signup ? "이미 계정이 있으신가요? " : "처음 방문하셨나요? "}
-          <Link to={signup ? "/login" : "/signup"}>
+          <Link to={signup ? "/login" : "/signup"} state={{ from: returnPath }}>
             {signup ? "로그인" : "회원가입"}
           </Link>
         </p>
+        <Link className="button light" to={loginCancelPath(returnPath)} replace>
+          {signup ? "회원가입 취소" : "로그인 취소"}
+        </Link>
       </section>
     </main>
   );
