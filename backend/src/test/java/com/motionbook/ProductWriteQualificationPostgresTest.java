@@ -41,25 +41,26 @@ class ProductWriteQualificationPostgresTest {
     DriverManagerDataSource source; JdbcTemplate db; AnnotationConfigApplicationContext context;
     CommerceService commerce; ExpertProductService singles; PurchaseService purchases;
     PausingAccess gate; TransactionTemplate tx; ExecutorService pool;
-    UUID actor, other, buyer, reference, second, single, bundle;
+    UUID actor, other, buyer, reference, second, third, single, bundle;
 
     @BeforeEach void setup() {
         String url=System.getenv("MOTIONBOOK_PRODUCT_WRITE_TEST_URL");
-        assertNotNull(url);assertTrue(url.matches("jdbc:postgresql://127\\.0\\.0\\.1:55650/motionbook_seller_active_test"));
+        assertNotNull(url);assertTrue(url.equals("jdbc:postgresql://127.0.0.1:55663/pr13_e2e") || url.equals("jdbc:postgresql://127.0.0.1:55650/motionbook_seller_active_test"));
         source=new DriverManagerDataSource(url,System.getenv("MOTIONBOOK_DB_USER"),System.getenv("MOTIONBOOK_DB_PASSWORD"));
-        db=new JdbcTemplate(source);assertEquals("motionbook_seller_active_test",db.queryForObject("SELECT current_database()",String.class));
-        assertEquals(16,db.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success",Integer.class));
-        actor=UUID.randomUUID();other=UUID.randomUUID();buyer=UUID.randomUUID();reference=UUID.randomUUID();second=UUID.randomUUID();single=UUID.randomUUID();bundle=UUID.randomUUID();
+        db=new JdbcTemplate(source);assertEquals(url.substring(url.lastIndexOf('/')+1),db.queryForObject("SELECT current_database()",String.class));
+        assertEquals(19,db.queryForObject("SELECT max(version::int) FROM flyway_schema_history WHERE success",Integer.class));
+        actor=UUID.randomUUID();other=UUID.randomUUID();buyer=UUID.randomUUID();reference=UUID.randomUUID();second=UUID.randomUUID();third=UUID.randomUUID();single=UUID.randomUUID();bundle=UUID.randomUUID();
         for(UUID id:List.of(actor,other,buyer))db.update("INSERT INTO members(member_id,email,password_hash,role) VALUES (?,?,?,'USER')",id,id+"@product-write.invalid","fixture-only");
         db.update("INSERT INTO expert_qualifications(member_id,status,source) VALUES (?,'ACTIVE','LEGACY_ROLE')",actor);
-        for(UUID id:List.of(reference,second))db.update("""
+        for(UUID id:List.of(reference,second,third))db.update("""
             INSERT INTO reference_videos(reference_id,expert_id,exercise_id,title,price_krw,processing_status,original_file_name,duration_seconds,publication_status,access_mode)
             VALUES (?,?,'SQUAT','Product write fixture',1000,'READY','fixture.mp4',5,'PUBLISHED','INDIVIDUAL')
             """,id,actor);
         for(UUID id:List.of(single,bundle))db.update("INSERT INTO products(product_id,sale_active) VALUES (?,true)",id);
         db.update("INSERT INTO product_videos(product_id,reference_id) VALUES (?,?)",single,reference);
         db.update("INSERT INTO video_packages(package_id,expert_id,title,price_krw,publication_status) VALUES (?,?,'Package fixture',3000,'PUBLISHED')",bundle,actor);
-        for(int n=0;n<2;n++) {UUID id=List.of(reference,second).get(n);db.update("INSERT INTO product_videos(product_id,reference_id) VALUES (?,?)",bundle,id);db.update("INSERT INTO video_package_items(package_id,reference_id,sort_order) VALUES (?,?,?)",bundle,id,n);}
+        for(int n=0;n<2;n++) {UUID id=List.of(second,third).get(n);db.update("INSERT INTO product_videos(product_id,reference_id) VALUES (?,?)",bundle,id);db.update("INSERT INTO video_package_items(package_id,reference_id,sort_order) VALUES (?,?,?)",bundle,id,n);}
+        db.update("UPDATE reference_videos SET price_krw=0,access_mode='PACKAGE_ONLY' WHERE reference_id IN (?,?)",second,third);
         var current=new CurrentMember(new MemberAuthService(new MemberRepository(db)));gate=new PausingAccess(current,db);
         var repository=new PurchaseRepository(db);var videos=new VideoCatalog(db,"unused-product-write-test");
         context=new AnnotationConfigApplicationContext();context.register(Transactions.class);
@@ -71,7 +72,7 @@ class ProductWriteQualificationPostgresTest {
         singles=context.getBean(ExpertProductService.class);commerce=context.getBean(CommerceService.class);purchases=context.getBean(PurchaseService.class);
         tx=new TransactionTemplate(manager);pool=Executors.newFixedThreadPool(4);
     }
-    MockHttpServletRequest request(UUID id) {var r=new MockHttpServletRequest();var s=new MockHttpSession();s.setAttribute(CurrentMember.SESSION_MEMBER_ID,id);r.setSession(s);return r;}
+    MockHttpServletRequest request(UUID id) {var r=new MockHttpServletRequest();var s=new MockHttpSession();s.setAttribute(CurrentMember.SESSION_MEMBER_ID,id);s.setAttribute("motionbook.auth.credentialVersion",0L);r.setSession(s);return r;}
     CommerceService.PackageRequest body() {return new CommerceService.PackageRequest("Changed package","fixture",4000,List.of(second,reference));}
     Object write(Operation op) {
         var r=request(actor);
@@ -196,6 +197,6 @@ class ProductWriteQualificationPostgresTest {
         var ids=new HashSet<UUID>(List.of(single,bundle));ids.addAll(db.query("SELECT package_id FROM video_packages WHERE expert_id IN (?,?)",(rs,n)->rs.getObject(1,UUID.class),actor,other));
         ids.addAll(db.query("SELECT p.product_id FROM product_videos p JOIN reference_videos v USING(reference_id) WHERE v.expert_id IN (?,?)",(rs,n)->rs.getObject(1,UUID.class),actor,other));
         for(UUID id:ids){db.update("DELETE FROM purchases WHERE product_id=?",id);db.update("DELETE FROM product_videos WHERE product_id=?",id);db.update("DELETE FROM video_package_items WHERE package_id=?",id);db.update("DELETE FROM video_packages WHERE package_id=?",id);db.update("DELETE FROM products WHERE product_id=?",id);}
-        db.update("DELETE FROM reference_videos WHERE reference_id IN (?,?)",reference,second);db.update("DELETE FROM expert_qualifications WHERE member_id IN (?,?)",actor,other);db.update("DELETE FROM members WHERE member_id IN (?,?,?)",actor,other,buyer);
+        db.update("DELETE FROM reference_videos WHERE reference_id IN (?,?,?)",reference,second,third);db.update("DELETE FROM expert_qualifications WHERE member_id IN (?,?)",actor,other);db.update("DELETE FROM members WHERE member_id IN (?,?,?)",actor,other,buyer);
     }
 }

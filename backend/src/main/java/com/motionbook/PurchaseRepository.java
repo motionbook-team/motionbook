@@ -85,6 +85,20 @@ class PurchaseRepository {
         return true;
     }
 
+    List<UUID> existingSingleProductIds(List<UUID> referenceIds) {
+        var ids = new java.util.HashSet<UUID>();
+        for (UUID referenceId : referenceIds.stream().distinct().toList()) {
+            ids.addAll(db.query("""
+                SELECT p.product_id FROM products p
+                JOIN product_videos item USING (product_id)
+                WHERE item.reference_id=?
+                  AND NOT EXISTS (SELECT 1 FROM video_packages package WHERE package.package_id=p.product_id)
+                  AND (SELECT count(*) FROM product_videos member WHERE member.product_id=p.product_id)=1
+                """, (row, index) -> row.getObject("product_id", UUID.class), referenceId));
+        }
+        return ids.stream().sorted(java.util.Comparator.comparing(UUID::toString)).toList();
+    }
+
     void registerProduct(UUID productId, UUID referenceId) {
         db.update("INSERT INTO products (product_id, sale_active) VALUES (?, true)", productId);
         db.update("INSERT INTO product_videos (product_id, reference_id) VALUES (?, ?)", productId, referenceId);

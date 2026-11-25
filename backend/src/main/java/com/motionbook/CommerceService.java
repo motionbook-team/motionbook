@@ -226,6 +226,7 @@ public class CommerceService {
         validateRequest(body,owner,isAdmin(request));
         if (!products.lockReferences(body.referenceIds()))
             throw error(HttpStatus.NOT_FOUND,"연결할 영상을 찾을 수 없습니다.");
+        lockProductRows(products.existingSingleProductIds(body.referenceIds()));
         UUID id=UUID.randomUUID();
         db.update("INSERT INTO products(product_id,sale_active) VALUES(?,false)",id);
         // This new row belongs to this transaction. A failed qualification check rolls it back.
@@ -311,12 +312,21 @@ public class CommerceService {
         references.addAll(requestedReferences);
         if (!products.lockReferences(references))
             throw error(HttpStatus.NOT_FOUND,"연결된 영상을 찾을 수 없습니다.");
-        if (products.lockProduct(id).isEmpty())
-            throw error(HttpStatus.NOT_FOUND,"패키지 상품을 찾을 수 없습니다.");
+        List<UUID> productIds=new ArrayList<>(products.existingSingleProductIds(requestedReferences));
+        productIds.add(id);
+        lockProductRows(productIds);
         // Do not discover and lock a new reference after the product lock: rollback and retry instead.
         if (!new HashSet<>(before).equals(new HashSet<>(products.referenceIds(id))))
             throw error(HttpStatus.CONFLICT,"패키지 구성이 변경되었습니다. 다시 조회해 주세요.");
         requireActiveWriter(writer);
+    }
+
+    private void lockProductRows(List<UUID> productIds) {
+        for (UUID productId : productIds.stream().distinct()
+                .sorted(java.util.Comparator.comparing(UUID::toString)).toList()) {
+            if (products.lockProduct(productId).isEmpty())
+                throw error(HttpStatus.NOT_FOUND,"상품을 찾을 수 없습니다.");
+        }
     }
 
     public void requireOwnedPackage(UUID id, HttpServletRequest request) {
