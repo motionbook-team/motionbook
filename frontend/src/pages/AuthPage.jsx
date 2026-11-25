@@ -59,6 +59,11 @@ export default function AuthPage({ mode = "login" }) {
             ? "이메일로 일반회원 계정을 만드세요."
             : "MotionBook 계정으로 로그인해 주세요."}
         </p>
+        {!signup && location.state?.passwordChanged && (
+          <p className={styles.notice} role="status">
+            비밀번호를 변경했어요. 새 비밀번호로 다시 로그인해 주세요.
+          </p>
+        )}
         {!signup && location.state?.registered && (
           <p className={styles.notice} role="status">
             회원가입이 완료되었습니다. 로그인해 주세요.

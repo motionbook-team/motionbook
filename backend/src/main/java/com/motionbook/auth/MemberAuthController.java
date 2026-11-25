@@ -64,9 +64,13 @@ public class MemberAuthController {
     }
 
     private void requireAuthHeader(HttpServletRequest request) {
-        if (!"1".equals(request.getHeader("X-MotionBook-Auth"))
-            || "cross-site".equals(request.getHeader("Sec-Fetch-Site"))) {
+        if (!allowedAuthRequest(request)) {
             throw new MemberAuthService.AuthFailure(HttpStatus.FORBIDDEN, "요청을 확인해 주세요.");
         }
+    }
+
+    static boolean allowedAuthRequest(HttpServletRequest request) {
+        return "1".equals(request.getHeader("X-MotionBook-Auth"))
+            && !"cross-site".equals(request.getHeader("Sec-Fetch-Site"));
     }
 }
