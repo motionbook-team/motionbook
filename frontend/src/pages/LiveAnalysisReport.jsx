@@ -1,12 +1,17 @@
 import { Fragment, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { analysisApi } from "../services/analyses.js";
-import { getFeedbackSections } from "../data/analysisReport.js";
+import {
+  formatFeedbackMessages,
+  getFeedbackSections,
+} from "../data/analysisReport.js";
 import {
   isCommonDetails,
   validateReportResult,
 } from "../services/analysisReport.js";
+import { coachSquatFeedback } from "../data/squatCoaching.js";
 import styles from "./ReportPage.module.css";
+import squatStyles from "./SquatReport.module.css";
 
 const names = { PUSHUP: "푸쉬업", SQUAT: "스쿼트", PLANK: "플랭크" };
 const regions = {
@@ -26,7 +31,13 @@ const postureNames = {
 };
 
 function formatMeasurement(value, unit) {
-  return Number.isFinite(value) ? `${value}${unit}` : "정보 없음";
+  return Number.isFinite(value)
+    ? `${unit === "점" ? Math.round(value) : value}${unit}`
+    : "정보 없음";
+}
+
+export function ReportScore({ value }) {
+  return <>{Number.isFinite(value) ? Math.round(value) : "정보 없음"}</>;
 }
 
 export function SquatDetailsSection({ result }) {
@@ -53,6 +64,145 @@ export function SquatDetailsSection({ result }) {
   );
 }
 
+export function SquatCoachMessage({ message }) {
+  const coaching = coachSquatFeedback(message);
+  return (
+    <>
+      {coaching.text}
+      {coaching.measurement && (
+        <details>
+          <summary>상세 측정값 보기</summary>
+          <p>{coaching.measurement}</p>
+        </details>
+      )}
+    </>
+  );
+}
+
+function SquatFeedbackCards({ sections }) {
+  const headings = {
+    strengths: ["✓", "잘한 점"],
+    improvements: ["!", "개선할 점"],
+    tips: ["💡", "다음 운동 팁"],
+  };
+  const improvements =
+    sections.find(({ key }) => key === "improvements")?.messages ?? [];
+  const strengths =
+    sections.find(({ key }) => key === "strengths")?.messages ?? [];
+  // 실제로 같은 평가 항목에 긍정·개선 근거가 함께 있을 때만 안내합니다.
+  const mixed = [/깊이|허벅지/, /상체/, /무릎/].some(
+    (topic) =>
+      strengths.some((m) => topic.test(m)) &&
+      improvements.some((m) => topic.test(m)),
+  );
+  const improvementTexts = new Set(
+    improvements.map((m) => coachSquatFeedback(m).text),
+  );
+  return (
+    <section className={squatStyles.feedback}>
+      <h2>자세 피드백</h2>
+      {mixed && (
+        <p className={squatStyles.note}>
+          반복 동작마다 자세가 달라 잘한 점과 개선할 점이 함께 있을 수 있어요.
+        </p>
+      )}
+      <div className={squatStyles.feedbackGrid}>
+        {sections
+          .filter(({ key }) => key !== "expert-comparison")
+          .map(({ key, title, messages }) => {
+            const [icon, heading] = headings[key] ?? [
+              "·",
+              title ?? "AI 피드백",
+            ];
+            const visible =
+              key === "tips"
+                ? messages.filter(
+                    (m) => !improvementTexts.has(coachSquatFeedback(m).text),
+                  )
+                : messages;
+            if (!visible.length) return null;
+            return (
+              <section
+                key={key}
+                className={`${squatStyles.feedbackCard} ${squatStyles[key] ?? ""}`}
+              >
+                {(title || headings[key]) && (
+                  <h3>
+                    <span aria-hidden="true">{icon}</span>
+                    {heading}
+                  </h3>
+                )}
+                <ul>
+                  {visible.map((message, index) => (
+                    <li key={index}>
+                      <SquatCoachMessage message={message} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+      </div>
+      {sections
+        .filter(({ key }) => key === "expert-comparison")
+        .map(({ key, messages }) => (
+          <section key={key} className={squatStyles.expertSection}>
+            <h2>전문가 영상 비교 피드백</h2>
+            <p className={squatStyles.note}>
+              전문가 영상과의 차이가 곧 잘못된 자세를 뜻하지는 않아요. 점수와
+              함께 상세 측정값을 참고해 보세요.
+            </p>
+            <div className={squatStyles.expertGrid}>
+              {messages.map((message, index) => {
+                const coaching = coachSquatFeedback(message);
+                if (!coaching.label)
+                  return (
+                    <article key={index} className={squatStyles.expertCard}>
+                      <ul>
+                        <li>
+                          <SquatCoachMessage message={message} />
+                        </li>
+                      </ul>
+                    </article>
+                  );
+                return (
+                  <article
+                    key={index}
+                    className={squatStyles.expertCard}
+                    aria-label={`${coaching.label} ${Math.round(coaching.score)}점`}
+                  >
+                    <div className={squatStyles.cardHeading}>
+                      <h3>{coaching.label}</h3>
+                      <strong>
+                        {Math.round(coaching.score)}
+                        <span>점</span>
+                      </strong>
+                    </div>
+                    <progress
+                      max="100"
+                      value={coaching.score}
+                      aria-label={`${coaching.label} 점수`}
+                    />
+                    <p>{coaching.explanation}</p>
+                    {coaching.measurement && (
+                      <details>
+                        <summary>상세 측정값 보기</summary>
+                        <p>{coaching.measurement}</p>
+                      </details>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        ))}
+      {!sections.some(({ messages }) => messages.length) && (
+        <p>표시할 자세 피드백이 없어요.</p>
+      )}
+    </section>
+  );
+}
+
 export function ReportFeedbackSection({ result }) {
   const common = result.analysisMode === "COMMON_COMPARISON";
   const precisionSquat =
@@ -64,29 +214,56 @@ export function ReportFeedbackSection({ result }) {
           { feedback, feedbackMessages: result.feedback },
           "SQUAT",
         )
-      : [{ key: "feedback", messages: result.feedback ?? [] }];
-  const seen = new Set();
+      : [
+          {
+            key: "feedback",
+            messages: precisionSquat
+              ? formatFeedbackMessages(result.feedback, true)
+              : (result.feedback ?? []),
+          },
+        ];
+
+  if (precisionSquat) return <SquatFeedbackCards sections={sections} />;
 
   return (
     <section className={styles.feedback}>
       <h2>{common ? "비교 피드백" : "자세 피드백"}</h2>
       {sections.map(({ key, title, messages }) => {
-        const uniqueMessages = precisionSquat
-          ? messages.filter((message) => {
-              const text = typeof message === "string" ? message.trim() : "";
-              if (!text || seen.has(text)) return false;
-              seen.add(text);
-              return true;
-            })
-          : messages;
+        const uniqueMessages = messages;
+        const hasMixedPosture =
+          precisionSquat &&
+          key === "strengths" &&
+          sections.some(
+            (section) =>
+              section.key === "improvements" && section.messages.length,
+          );
+
         if (!uniqueMessages.length) return null;
 
         return (
           <Fragment key={key}>
             {title && <h3>{title}</h3>}
+            {hasMixedPosture && (
+              <p>
+                반복 동작마다 자세가 달라 잘한 점과 개선할 점이 함께 있을 수
+                있어요.
+              </p>
+            )}
+            {precisionSquat && key === "expert-comparison" && (
+              <p>
+                전문가 영상과의 차이가 곧 잘못된 자세를 뜻하지는 않아요. 점수와
+                함께 상세 측정값을 참고해 보세요.
+              </p>
+            )}
             <ul>
               {uniqueMessages.map((message, index) => (
-                <li key={index}>{message}</li>
+                <li key={index}>
+                  {precisionSquat ? (
+                    <SquatCoachMessage message={message} />
+                  ) : (
+                    message
+                  )}
+                </li>
               ))}
             </ul>
           </Fragment>
@@ -174,6 +351,8 @@ export default function LiveAnalysisReport() {
   const loading = !hasCurrentResult || state.loading;
   const common = result?.analysisMode === "COMMON_COMPARISON";
   const modelInference = result?.analysisMode === "MODEL_INFERENCE";
+  const precisionSquat =
+    result?.exerciseId === "SQUAT" && result?.analysisMode === "PRECISION";
 
   useEffect(() => {
     if (!common || !result) return;
@@ -227,8 +406,18 @@ export default function LiveAnalysisReport() {
             </span>
           </div>
           <p className={styles.recordDate}>분석 번호: {result.analysisId}</p>
-          <div className={styles.scoreGrid}>
-            <section className={styles.overview}>
+          <div
+            className={
+              precisionSquat ? squatStyles.resultLayout : styles.scoreGrid
+            }
+          >
+            <section
+              className={
+                precisionSquat
+                  ? `${styles.overview} ${squatStyles.scoreBanner}`
+                  : styles.overview
+              }
+            >
               <h2>
                 {modelInference
                   ? "AI 자세 판정"
@@ -254,7 +443,10 @@ export default function LiveAnalysisReport() {
                 </>
               ) : (
                 <p className={styles.liveTotal}>
-                  <strong>{result.score}</strong> / 100점
+                  <strong>
+                    <ReportScore value={result.score} />
+                  </strong>{" "}
+                  / 100점
                 </p>
               )}
               {common && (

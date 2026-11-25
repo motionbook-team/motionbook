@@ -33,6 +33,9 @@ class PurchaseService {
         if (productId == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "상품 ID가 필요합니다.");
         }
+        if (purchases.isPackageProduct(productId)) {
+            throw new ApiException(HttpStatus.CONFLICT, "\ud328\ud0a4\uc9c0 \uc0c1\ud488\uc740 \ud328\ud0a4\uc9c0 \uad6c\ub9e4 \uacbd\ub85c\ub97c \uc774\uc6a9\ud574 \uc8fc\uc138\uc694.");
+        }
         boolean saleActive = purchases.lockProduct(productId)
             .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "상품을 찾을 수 없습니다."));
         var existing = purchases.active(memberId, productId);
@@ -44,6 +47,9 @@ class PurchaseService {
         var references = purchases.referenceIds(productId);
         if (references.size() != 1) {
             throw new ApiException(HttpStatus.CONFLICT, "기준 영상이 한 개 연결된 상품만 구매할 수 있습니다.");
+        }
+        if (purchases.isPackageMember(references.get(0)) || purchases.isPackageOnly(references.get(0))) {
+            throw new ApiException(HttpStatus.CONFLICT, "\ud328\ud0a4\uc9c0 \uad6c\uc131 \uc601\uc0c1\uc740 \ub2e8\ub3c5\uc73c\ub85c \uad6c\ub9e4\ud560 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4.");
         }
         var video = videos.require(references.get(0));
         if (!isPurchasable(video)) {

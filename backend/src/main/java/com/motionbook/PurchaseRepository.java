@@ -64,6 +64,14 @@ class PurchaseRepository {
               AND NOT EXISTS (
                   SELECT 1 FROM video_packages bundle WHERE bundle.package_id=p.product_id
               )
+              AND NOT EXISTS (
+                  SELECT 1 FROM video_package_items package_item
+                  WHERE package_item.reference_id=pv.reference_id
+              )
+              AND EXISTS (
+                  SELECT 1 FROM reference_videos video
+                  WHERE video.reference_id=pv.reference_id AND video.access_mode <> 'PACKAGE_ONLY'
+              )
             LIMIT 2
             """, (row, index) -> new SingleProduct(
                 row.getObject("product_id", UUID.class), row.getBoolean("sale_active")),
@@ -112,6 +120,26 @@ class PurchaseRepository {
                     )
             )
             """, Boolean.class, packageId));
+    }
+
+    boolean isPackageMember(UUID referenceId) {
+        return Boolean.TRUE.equals(db.queryForObject("""
+            SELECT EXISTS (
+                SELECT 1 FROM video_package_items WHERE reference_id=?
+            )
+            """, Boolean.class, referenceId));
+    }
+
+    boolean isPackageOnly(UUID referenceId) {
+        return Boolean.TRUE.equals(db.queryForObject(
+            "SELECT EXISTS(SELECT 1 FROM reference_videos WHERE reference_id=? AND access_mode='PACKAGE_ONLY')",
+            Boolean.class, referenceId));
+    }
+
+    boolean isPackageProduct(UUID productId) {
+        return Boolean.TRUE.equals(db.queryForObject(
+            "SELECT EXISTS(SELECT 1 FROM video_packages WHERE package_id=?)",
+            Boolean.class, productId));
     }
 
     List<UUID> referenceIds(UUID productId) {
