@@ -30,6 +30,6 @@ test("current list count follows filtered package and video rows", () => {
   );
   assert.match(
     source,
-    /현재 목록 <strong>\{loading \|\| packagesLoading \? "–" : visibleCount\}<\/strong>개/,
+    /현재 목록\s*(?:\{\s*" "\s*\}\s*)?<strong>\s*\{loading \|\| packagesLoading \? "–" : visibleCount\}\s*<\/strong>\s*개/,
   );
 });

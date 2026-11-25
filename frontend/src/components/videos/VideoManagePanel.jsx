@@ -6,7 +6,11 @@ import { useAuth } from "../../context/authContext.js";
 import { saveThumbnail, removeThumbnail } from "../../services/thumbnails.js";
 import styles from "./VideoManagePanel.module.css";
 import ContentListCard from "./ContentListCard.jsx";
-import { getContentCounts, isStandaloneContentVideo } from "../../services/contentCounts.js";
+import ProductSaleControls from "./ProductSaleControls.jsx";
+import {
+  getContentCounts,
+  isStandaloneContentVideo,
+} from "../../services/contentCounts.js";
 import {
   VideoTitleField,
   VideoFilePicker,
@@ -149,6 +153,7 @@ export default function VideoManagePanel({
 }) {
   const { member } = useAuth();
   const currentFileUrl = useRef(null);
+  const publicationPending = useRef(false);
   const [videos, setVideos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState("");
@@ -439,23 +444,13 @@ export default function VideoManagePanel({
     }
   }
   async function changePublication(video) {
+    if (publicationPending.current || busy) return;
+    publicationPending.current = true;
     const published = video.publicationStatus !== "PUBLISHED";
     setBusy(true);
     setNotice(null);
     try {
       await commerceApi.setVideoPublication(video.referenceId, published);
-      if (Number(video.priceKrw) > 0) {
-        if (published) {
-          await commerceApi.setProductSale(video.referenceId, true);
-        } else {
-          const product = await commerceApi.productSaleStatus(
-            video.referenceId,
-          );
-          if (product.status === "ACTIVE") {
-            await commerceApi.setProductSale(video.referenceId, false);
-          }
-        }
-      }
       await refresh();
       setNotice({
         type: "success",
@@ -464,8 +459,12 @@ export default function VideoManagePanel({
           : "콘텐츠를 비공개로 변경했습니다.",
       });
     } catch (error) {
-      setNotice({ type: "error", text: error.message });
+      setNotice({
+        type: "error",
+        text: "영상 공개 상태 변경 오류: " + error.message,
+      });
     } finally {
+      publicationPending.current = false;
       setBusy(false);
     }
   }
@@ -547,7 +546,8 @@ export default function VideoManagePanel({
       >
         <div className={styles.videoTopLine}>
           <span className={`${styles.statusTag} ${styles[status.kind]}`}>
-            <span /> {video.publicationStatus === "DRAFT" ? "비공개 · " : ""}
+            <span />{" "}
+            {video.publicationStatus === "PUBLISHED" ? "공개 · " : "비공개 · "}
             {status.label}
           </span>
           {video.hidden && (
@@ -574,6 +574,15 @@ export default function VideoManagePanel({
           <i aria-hidden="true">·</i>
           <strong>{formatPrice(video.priceKrw)}</strong>
         </div>
+        {!packageIds.has(video.referenceId) &&
+          video.accessMode !== "PACKAGE_ONLY" && (
+            <ProductSaleControls
+              key={member.memberId + ":" + video.referenceId}
+              video={video}
+              disabled={busy}
+              onBusyChange={setBusy}
+            />
+          )}
         <div className={styles.videoActions}>
           <Link to={"/videos/" + video.referenceId}>게시물 상세 보기</Link>
           {!video.hidden &&
@@ -865,23 +874,31 @@ export default function VideoManagePanel({
           </div>
 
           <div className={styles.libraryToolbar}>
-            {activeView === "library" && <div className={styles.contentTypeSwitch} role="group" aria-label="콘텐츠 유형">
-              {[
-                { id: "all", label: "전체" },
-                { id: "package", label: "패키지" },
-                { id: "video", label: "단일 영상" },
-              ].map((tab) => (
-                <button
-                  type="button"
-                  key={tab.id}
-                  aria-pressed={contentType === tab.id}
-                  className={contentType === tab.id ? styles.contentTypeActive : ""}
-                  onClick={() => setContentType(tab.id)}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>}
+            {activeView === "library" && (
+              <div
+                className={styles.contentTypeSwitch}
+                role="group"
+                aria-label="콘텐츠 유형"
+              >
+                {[
+                  { id: "all", label: "전체" },
+                  { id: "package", label: "패키지" },
+                  { id: "video", label: "단일 영상" },
+                ].map((tab) => (
+                  <button
+                    type="button"
+                    key={tab.id}
+                    aria-pressed={contentType === tab.id}
+                    className={
+                      contentType === tab.id ? styles.contentTypeActive : ""
+                    }
+                    onClick={() => setContentType(tab.id)}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className={styles.searchBox}>
               <Icon name="search" size={17} />
               <input
@@ -902,24 +919,32 @@ export default function VideoManagePanel({
             </div>
             <div className={styles.filterSummaryRow}>
               <div className={styles.tabs} aria-label="영상 상태 필터">
-              {[
-                { id: "all", label: "전체" },
-                { id: "pending", label: "준비 대기" },
-                { id: "ready", label: "준비 완료" },
-              ].map((tab) => (
-                <button
-                  type="button"
-                  key={tab.id}
-                  aria-pressed={filter === tab.id}
-                  className={filter === tab.id ? styles.tabActive : ""}
-                  onClick={() => setFilter(tab.id)}
-                >
-                  {tab.label}
-                </button>
-              ))}
+                {[
+                  { id: "all", label: "전체" },
+                  { id: "pending", label: "준비 대기" },
+                  { id: "ready", label: "준비 완료" },
+                ].map((tab) => (
+                  <button
+                    type="button"
+                    key={tab.id}
+                    aria-pressed={filter === tab.id}
+                    className={filter === tab.id ? styles.tabActive : ""}
+                    onClick={() => setFilter(tab.id)}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
               </div>
-              <span className={styles.visibleCount} role="status" aria-live="polite">
-                현재 목록 <strong>{loading || packagesLoading ? "–" : visibleCount}</strong>개
+              <span
+                className={styles.visibleCount}
+                role="status"
+                aria-live="polite"
+              >
+                현재 목록{" "}
+                <strong>
+                  {loading || packagesLoading ? "–" : visibleCount}
+                </strong>
+                개
               </span>
             </div>
           </div>
