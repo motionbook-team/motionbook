@@ -587,6 +587,27 @@
   place-items: center;
   padding: 4px;
 }
+.filterSummaryRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+.visibleCount {
+  padding-bottom: 13px;
+  font-size: 12px;
+  font-weight: 650;
+  color: #768679;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.visibleCount strong {
+  color: #2c4935;
+  font-size: 14px;
+  font-weight: 800;
+  margin-left: 4px;
+}
 .tabs {
   display: flex;
   gap: 25px;

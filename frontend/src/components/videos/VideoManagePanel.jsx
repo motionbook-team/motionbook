@@ -6,7 +6,7 @@ import { useAuth } from "../../context/authContext.js";
 import { saveThumbnail, removeThumbnail } from "../../services/thumbnails.js";
 import styles from "./VideoManagePanel.module.css";
 import ContentListCard from "./ContentListCard.jsx";
-import { getContentCounts } from "../../services/contentCounts.js";
+import { getContentCounts, isStandaloneContentVideo } from "../../services/contentCounts.js";
 import {
   VideoTitleField,
   VideoFilePicker,
@@ -511,10 +511,7 @@ export default function VideoManagePanel({
   const filtered = videos.filter((video) => {
     if (
       activeView === "library" &&
-      (video.accessMode === "PACKAGE_ONLY" ||
-        (packageIds.has(video.referenceId) &&
-          video.accessMode !== "BOTH" &&
-          video.publicationStatus !== "PUBLISHED"))
+      !isStandaloneContentVideo(video, packageIds)
     )
       return false;
     const matchesText = [video.title, video.originalFileName].some((value) =>
@@ -533,6 +530,7 @@ export default function VideoManagePanel({
 
   const visiblePackages = contentType === "video" ? [] : filteredPackages;
   const visibleVideos = contentType === "package" ? [] : filtered;
+  const visibleCount = visiblePackages.length + visibleVideos.length;
 
   function renderVideoEntry(sourceVideo, index) {
     const video =
@@ -902,7 +900,8 @@ export default function VideoManagePanel({
                 </button>
               )}
             </div>
-            <div className={styles.tabs} aria-label="영상 상태 필터">
+            <div className={styles.filterSummaryRow}>
+              <div className={styles.tabs} aria-label="영상 상태 필터">
               {[
                 { id: "all", label: "전체" },
                 { id: "pending", label: "준비 대기" },
@@ -918,6 +917,10 @@ export default function VideoManagePanel({
                   {tab.label}
                 </button>
               ))}
+              </div>
+              <span className={styles.visibleCount} role="status" aria-live="polite">
+                현재 목록 <strong>{loading || packagesLoading ? "–" : visibleCount}</strong>개
+              </span>
             </div>
           </div>
 

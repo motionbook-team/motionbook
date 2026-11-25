@@ -32,6 +32,10 @@ class ExpertProductService {
             throw new ApiException(HttpStatus.NOT_FOUND, "영상을 찾을 수 없습니다.");
         }
         var video = requireOwned(memberId, referenceId);
+        if (products.isPackageMember(referenceId) || products.isPackageOnly(referenceId)) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                "\ud328\ud0a4\uc9c0 \uad6c\uc131 \uc601\uc0c1\uc740 \ub2e8\uc77c \uc601\uc0c1 \uc0c1\ud488\uc73c\ub85c \ud310\ub9e4\ud560 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4.");
+        }
         var product = singleProduct(referenceId);
         if (saleActive && !PurchaseService.isPurchasable(video)) {
             throw new ApiException(HttpStatus.CONFLICT, "공개·분석 완료·유료 영상만 판매할 수 있습니다.");

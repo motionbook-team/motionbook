@@ -1,3 +1,4 @@
+import ProfileManagement from "../components/profile/ProfileManagement.jsx";
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { useAuth } from "../context/authContext.js";
@@ -44,6 +45,7 @@ export default function AccountPage() {
         <p className={styles.intro}>현재 로그인한 회원 정보입니다.</p>
         <MemberDetails member={member} />
         <MemberLinks role={member.role} />
+        <ProfileManagement key={member.memberId} member={member} />
         {(error || sessionError) && (
           <p className={styles.error} role="alert">
             {error || sessionError}

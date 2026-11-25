@@ -1,14 +1,20 @@
+export function isStandaloneContentVideo(video, packageVideoIds) {
+  return (
+    video.accessMode !== "PACKAGE_ONLY" &&
+    !packageVideoIds.has(video.referenceId)
+  );
+}
+
 export function getContentCounts(videos, packages) {
   const packageVideoIds = new Set(
     packages.flatMap((item) => item.videos.map((video) => video.referenceId)),
   );
-  const standaloneCount = videos.filter(
-    (video) =>
-      video.accessMode !== "PACKAGE_ONLY" &&
-      (!packageVideoIds.has(video.referenceId) || video.accessMode === "BOTH"),
+  const standaloneCount = videos.filter((video) =>
+    isStandaloneContentVideo(video, packageVideoIds),
   ).length;
 
   return {
+    // Count each package once; count videos only when also offered independently.
     contentCount: standaloneCount + packages.length,
     standaloneCount,
     totalVideos: videos.length,

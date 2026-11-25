@@ -10,10 +10,12 @@ public class MemberAuthController {
     public record Credentials(String email, String password) {}
     private final MemberAuthService auth;
     private final CurrentMember current;
+    private final ExpertActivityAccess expertActivity;
 
-    public MemberAuthController(MemberAuthService auth, CurrentMember current) {
+    public MemberAuthController(MemberAuthService auth, CurrentMember current, ExpertActivityAccess expertActivity) {
         this.auth = auth;
         this.current = current;
+        this.expertActivity = expertActivity;
     }
 
     @PostMapping(value = "/signup", consumes = "application/json")
@@ -42,7 +44,7 @@ public class MemberAuthController {
 
     @GetMapping("/account/expert")
     public ResponseEntity<MemberAuthService.MemberView> expert(HttpServletRequest request) {
-        return response(current.requireRole(request, "EXPERT"));
+        return response(expertActivity.require(request));
     }
 
     @GetMapping("/account/admin")
@@ -62,9 +64,13 @@ public class MemberAuthController {
     }
 
     private void requireAuthHeader(HttpServletRequest request) {
-        if (!"1".equals(request.getHeader("X-MotionBook-Auth"))
-            || "cross-site".equals(request.getHeader("Sec-Fetch-Site"))) {
+        if (!allowedAuthRequest(request)) {
             throw new MemberAuthService.AuthFailure(HttpStatus.FORBIDDEN, "요청을 확인해 주세요.");
         }
+    }
+
+    static boolean allowedAuthRequest(HttpServletRequest request) {
+        return "1".equals(request.getHeader("X-MotionBook-Auth"))
+            && !"cross-site".equals(request.getHeader("Sec-Fetch-Site"));
     }
 }

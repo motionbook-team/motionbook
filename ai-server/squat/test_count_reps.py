@@ -2,7 +2,7 @@
 
 import unittest
 
-from count_reps import AttemptSettings, Settings, aligned_samples, count_reps, select_side
+from count_reps import AttemptSettings, Settings, aligned_samples, count_reps, matches_observation_time, select_side
 
 
 STAND = [170] * 3
@@ -166,6 +166,122 @@ class RepetitionTests(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             aligned_samples([angle], [{**pose, "frame": 1}])
+
+
+
+class OverlapRecoveryTests(unittest.TestCase):
+    def run_sequence(self, angles, *, bad_return=None, metadata=True, times=None, raw_anchor=False):
+        sequence = samples(angles)
+        if times is not None:
+            sequence = [(round(time, 6), status, knees)
+                        for time, (_, status, knees) in zip(times, sequence, strict=True)]
+        poses = []
+        last_time = None
+        returning = False
+        for index, (time, status, knees) in enumerate(sequence):
+            overlap = status == "multiple_people"
+            tracking = "overlap" if overlap else "tracked"
+            evidence = {"version": 1, "matched": True, "anchor_time": last_time}
+            if returning and not overlap and bad_return:
+                tracking = bad_return
+                evidence = None
+            poses.append({"time_seconds": time, "tracking_status": tracking,
+                          "tracking_continuity": evidence})
+            returning = overlap
+            if not overlap and knees["right"] is not None:
+                last_time = times[index] if raw_anchor else time
+        return count_reps(sequence, "right", Settings(),
+                          pose_rows=poses if metadata else None)
+
+    def test_actual_fractional_timestamp_recovers(self):
+        angles = STAND + DOWN + ["multiple_people"] + UP + STAND
+        # The last observed timestamp before overlap is exactly the reported case.
+        times = [12 + index / 15 for index in range(len(angles))]
+        self.assertEqual(times[8], 12.533333333333333)
+        result = self.run_sequence(angles, times=times, raw_anchor=True)
+        self.assertEqual(result["total_repetitions"], 1)
+        self.assertEqual(result["attempt_detection"]["attempt_count"], 1)
+
+    def test_timestamp_normalization_and_adjacent_frames(self):
+        self.assertTrue(matches_observation_time(12.533333333333333, 12.533333))
+        self.assertTrue(matches_observation_time(28.733333333333334, 28.733333))
+        self.assertFalse(matches_observation_time(12.533333333333333, 12.6))
+        self.assertFalse(matches_observation_time(12.533333333333333, 12.533334))
+        for value in (None, True, "12.533333", float("nan"), float("inf")):
+            self.assertFalse(matches_observation_time(value, 12.533333))
+
+    def test_exact_gap_boundary_is_inclusive(self):
+        angles = STAND + DOWN + ["multiple_people"] + UP
+        for gap, expected in ((0.25, 1), (0.250001, 0)):
+            times = [index / 10 for index in range(len(angles))]
+            times[9] = 0.9
+            for index in range(10, len(times)):
+                times[index] = 0.8 + gap + (index - 10) / 10
+            result = self.run_sequence(angles, times=times, raw_anchor=True)
+            self.assertEqual(result["total_repetitions"], expected)
+
+    def test_short_overlap_recovers_once(self):
+        result = self.run_sequence(STAND + DOWN + ["multiple_people"] + UP + STAND)
+        self.assertEqual(result["total_repetitions"], 1)
+        self.assertEqual(result["attempt_detection"]["attempt_count"], 1)
+
+    def test_repeated_overlap_does_not_extend_deadline(self):
+        result = self.run_sequence(STAND + DOWN + ["multiple_people"] * 2 + UP)
+        self.assertEqual(result["total_repetitions"], 0)
+        self.assertEqual(result["attempt_detection"]["unassessable_attempt_count"], 1)
+
+    def test_return_without_anchor_is_rejected(self):
+        sequence = samples(STAND + DOWN + ["multiple_people"] + UP)
+        rows = [{"time_seconds": time, "tracking_status": "tracked"}
+                for time, _, _ in sequence]
+        self.assertEqual(count_reps(sequence, "right", Settings(), pose_rows=rows)
+                         ["total_repetitions"], 0)
+
+    def test_long_overlap_is_unassessable_once(self):
+        result = self.run_sequence(STAND + DOWN + ["multiple_people"] * 5 + UP)
+        self.assertEqual(result["total_repetitions"], 0)
+        self.assertEqual(result["attempt_detection"]["unassessable_attempt_count"], 1)
+
+    def test_replacement_does_not_recover(self):
+        result = self.run_sequence(STAND + DOWN + ["multiple_people"] + UP,
+                                   bad_return="selected")
+        self.assertEqual(result["total_repetitions"], 0)
+
+    def test_ambiguous_return_does_not_recover(self):
+        for status in ("ambiguous_match", "target_lost"):
+            result = self.run_sequence(STAND + DOWN + ["multiple_people"] + UP,
+                                       bad_return=status)
+            self.assertEqual(result["total_repetitions"], 0)
+
+    def test_multiple_short_overlaps_do_not_duplicate(self):
+        result = self.run_sequence(STAND + DOWN + ["multiple_people", 130,
+                                   "multiple_people", 130] + STAND)
+        self.assertEqual(result["total_repetitions"], 1)
+
+    def test_overlap_breaks_bottom_hold(self):
+        result = self.run_sequence(STAND + [135] * 3
+                                   + [90, "multiple_people", 90, 130] + UP)
+        self.assertEqual(result["total_repetitions"], 0)
+
+    def test_overlap_breaks_standing_hold(self):
+        result = self.run_sequence(STAND + DOWN
+                                   + [170, "multiple_people", 170, 170])
+        self.assertEqual(result["total_repetitions"], 0)
+
+    def test_end_during_overlap_is_unassessable(self):
+        result = self.run_sequence(STAND + DOWN + ["multiple_people"])
+        self.assertEqual(result["attempt_detection"]["unassessable_attempt_count"], 1)
+        self.assertEqual(result["total_repetitions"], 0)
+
+    def test_legacy_cache_stays_conservative(self):
+        result = self.run_sequence(STAND + DOWN + ["multiple_people"] + UP,
+                                   metadata=False)
+        self.assertEqual(result["total_repetitions"], 0)
+
+    def test_no_overlap_is_identical(self):
+        angles = STAND + DOWN + UP + DOWN + UP
+        self.assertEqual(self.run_sequence(angles),
+                         count_reps(samples(angles), "right", Settings()))
 
 
 if __name__ == "__main__":

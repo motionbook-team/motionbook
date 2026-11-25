@@ -18,6 +18,7 @@ class CurrentMemberAdminAccessTest {
         when(auth.current(id)).thenReturn(admin);
         var request = new MockHttpServletRequest();
         request.getSession().setAttribute(CurrentMember.SESSION_MEMBER_ID, id);
+        request.getSession().setAttribute(CurrentMember.SESSION_CREDENTIAL_VERSION, 0L);
         assertSame(admin, current.requireRole(request, "EXPERT"));
         assertSame(admin, current.requireRole(request, "USER"));
         assertSame(admin, current.requireRole(request, "ADMIN"));
@@ -33,6 +34,7 @@ class CurrentMemberAdminAccessTest {
         when(auth.current(id)).thenReturn(member);
         var request = new MockHttpServletRequest();
         request.getSession().setAttribute(CurrentMember.SESSION_MEMBER_ID, id);
+        request.getSession().setAttribute(CurrentMember.SESSION_CREDENTIAL_VERSION, 0L);
         assertThrows(MemberAuthService.AuthFailure.class,
             () -> current.requireRole(request, "EXPERT"));
     }

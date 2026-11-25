@@ -1,6 +1,6 @@
 package com.motionbook;
 
-import com.motionbook.auth.CurrentMember;
+import com.motionbook.auth.ExpertActivityAccess;
 import com.motionbook.auth.MemberAuthService.AuthFailure;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
@@ -17,18 +17,18 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 public class ExpertProductController {
     public record SaleRequest(Boolean saleActive) {}
 
-    private final CurrentMember members;
+    private final ExpertActivityAccess expertActivity;
     private final ExpertProductService products;
 
-    ExpertProductController(CurrentMember members, ExpertProductService products) {
-        this.members = members;
+    ExpertProductController(ExpertActivityAccess expertActivity, ExpertProductService products) {
+        this.expertActivity = expertActivity;
         this.products = products;
     }
 
     @GetMapping
     public ResponseEntity<ExpertProductService.SaleState> status(@PathVariable UUID referenceId,
                                                                 HttpServletRequest request) {
-        var member = members.requireRole(request, "EXPERT");
+        var member = expertActivity.require(request);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
             .body(products.status(member.memberId(), referenceId));
     }
@@ -36,7 +36,7 @@ public class ExpertProductController {
     @PutMapping
     public ResponseEntity<ExpertProductService.SaleState> changeSale(@PathVariable UUID referenceId,
         @RequestBody SaleRequest body, HttpServletRequest request) {
-        var member = members.requireRole(request, "EXPERT");
+        var member = expertActivity.require(request);
         if (!"1".equals(request.getHeader("X-MotionBook-Auth"))
             || "cross-site".equals(request.getHeader("Sec-Fetch-Site"))) {
             throw new ApiException(HttpStatus.FORBIDDEN, "요청을 확인해 주세요.");

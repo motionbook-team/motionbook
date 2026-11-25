@@ -37,9 +37,12 @@ class MemberAuthTest {
         } catch (java.sql.SQLException error) {
             throw new IllegalStateException(error);
         }
-        new ResourceDatabasePopulator(new ClassPathResource("db/migration/V5__create_members.sql")).execute(source);
+        new ResourceDatabasePopulator(new ClassPathResource("db/migration/V5__create_members.sql"),
+            new ClassPathResource("db/migration/V17__add_member_profile_and_credential_version.sql")).execute(source);
         var service = new MemberAuthService(new MemberRepository(jdbc));
-        mvc = MockMvcBuilders.standaloneSetup(new MemberAuthController(service, new CurrentMember(service)))
+        var current = new CurrentMember(service);
+        mvc = MockMvcBuilders.standaloneSetup(
+            new MemberAuthController(service, current, new ExpertActivityAccess(current, jdbc)))
             .setControllerAdvice(new MemberAuthErrorHandler()).build();
     }
 

@@ -43,7 +43,7 @@ const packages = [
   },
 ];
 
-test("one standalone and one package count as 2 contents and 4 videos", () => {
+test("headline counts one standalone video and one package", () => {
   assert.deepEqual(getContentCounts(videos, packages), {
     contentCount: 2,
     standaloneCount: 1,
@@ -52,7 +52,7 @@ test("one standalone and one package count as 2 contents and 4 videos", () => {
   });
 });
 
-test("package-only videos do not count as separate contents", () => {
+test("package-only videos are excluded from separate content counts", () => {
   assert.equal(getContentCounts(videos.slice(1), packages).contentCount, 1);
 });
 
