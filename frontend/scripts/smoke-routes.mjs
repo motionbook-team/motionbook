@@ -27,6 +27,7 @@ const routes = [
   ["/login", "로그인"],
   ["/signup", "회원가입"],
   ["/account", "회원 정보를 확인하고 있습니다."],
+  ["/account/sales", "회원 정보를 확인하고 있습니다."],
   ["/expert/account", "회원 정보를 확인하고 있습니다."],
   ["/admin/account", "회원 정보를 확인하고 있습니다."],
   ["/admin/members", "회원 정보를 확인하고 있습니다."],

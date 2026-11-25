@@ -22,6 +22,7 @@ import ReportPage from "./pages/ReportPage.jsx";
 import ExpertsPage from "./pages/ExpertsPage.jsx";
 import ExpertDetailPage from "./pages/ExpertDetailPage.jsx";
 import ExpertManagePage from "./pages/ExpertManagePage.jsx";
+import SalesPanel from "./pages/SalesPanel.jsx";
 import PackageDetailPage from "./pages/PackageDetailPage.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
 import HistoryPage from "./pages/HistoryPage.jsx";
@@ -58,6 +59,16 @@ export default function App() {
               element={
                 <MemberGate>
                   <AccountPage />
+                </MemberGate>
+              }
+            />
+            <Route
+              path="/account/sales"
+              element={
+                <MemberGate>
+                  <main className="shell commerce-page" aria-label="판매 내역">
+                    <SalesPanel />
+                  </main>
                 </MemberGate>
               }
             />

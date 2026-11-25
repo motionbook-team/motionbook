@@ -19,6 +19,7 @@ class MemberAccessTest {
     private JdbcTemplate db;
     private String schema;
     private MockMvc mvc;
+    private ExpertActivityAccess expertAccess;
     private UUID userId;
     private UUID expertId;
     private UUID adminId;
@@ -46,8 +47,9 @@ class MemberAccessTest {
         db.update("UPDATE members SET role = 'ADMIN' WHERE member_id = ?", adminId);
         var service = new MemberAuthService(repository);
         var current = new CurrentMember(service);
+        expertAccess = new ExpertActivityAccess(current, db);
         mvc = MockMvcBuilders.standaloneSetup(
-            new MemberAuthController(service, current, new ExpertActivityAccess(current, db)),
+            new MemberAuthController(service, current, expertAccess),
             new AdminMemberController(current, new AdminMemberRepository(db)))
             .setControllerAdvice(new MemberAuthErrorHandler()).build();
     }
@@ -93,14 +95,44 @@ class MemberAccessTest {
     }
 
     @Test
-    void expertAccountAllowsExpertsAndAdministratorsButNotOrdinaryUsers() throws Exception {
-        mvc.perform(get("/api/auth/account/expert").session(session(expertId)))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.memberId").value(expertId.toString()))
-            .andExpect(jsonPath("$.passwordHash").doesNotExist());
+    void expertAccountRequiresActiveQualificationForEveryRole() throws Exception {
+        for (UUID id : new UUID[] {userId, expertId, adminId}) {
+            var account = session(id);
+            mvc.perform(get("/api/auth/account/expert").session(account))
+                .andExpect(status().isForbidden());
+            db.update("INSERT INTO expert_qualifications(member_id, status) VALUES (?, 'ACTIVE')", id);
+            mvc.perform(get("/api/auth/account/expert").session(account))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.memberId").value(id.toString()))
+                .andExpect(jsonPath("$.passwordHash").doesNotExist());
+            db.update("UPDATE expert_qualifications SET status = 'REVOKED' WHERE member_id = ?", id);
+            mvc.perform(get("/api/auth/account/expert").session(account))
+                .andExpect(status().isForbidden());
+        }
         mvc.perform(get("/api/admin/members").session(session(expertId))).andExpect(status().isForbidden());
-        mvc.perform(get("/api/auth/account/expert").session(session(adminId)))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.role").value("ADMIN"));
+        mvc.perform(get("/api/admin/members").session(session(adminId))).andExpect(status().isOk());
+    }
+
+    @Test
+    void qualificationLookupChecksTheGivenMemberWithoutARequest() {
+        assertFalse(expertAccess.hasActiveQualification(expertId));
+        db.update("INSERT INTO expert_qualifications(member_id, status) VALUES (?, 'ACTIVE')", expertId);
+        assertTrue(expertAccess.hasActiveQualification(expertId));
+        assertFalse(expertAccess.hasActiveQualification(userId));
+        db.update("UPDATE expert_qualifications SET status = 'REVOKED' WHERE member_id = ?", expertId);
+        assertFalse(expertAccess.hasActiveQualification(expertId));
+    }
+
+    @Test
+    void qualificationLookupFailureDoesNotGrantExpertAccessOrAffectAdminAccess() throws Exception {
+        db.execute("DROP TABLE expert_qualifications");
+        assertThrows(org.springframework.dao.DataAccessException.class,
+            () -> expertAccess.hasActiveQualification(expertId));
+        for (UUID id : new UUID[] {userId, expertId, adminId}) {
+            mvc.perform(get("/api/auth/account/expert").session(session(id)))
+                .andExpect(status().isServiceUnavailable());
+        }
+        mvc.perform(get("/api/auth/account/admin").session(session(adminId)))
+            .andExpect(status().isOk());
     }
 
     @Test

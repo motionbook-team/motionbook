@@ -4,6 +4,7 @@ import { referenceApi } from "../services/references.js";
 import { commerceApi } from "../services/commerce.js";
 import ContentVideoPlayer from "../components/videos/ContentVideoPlayer.jsx";
 import { useAuth } from "../context/authContext.js";
+import useLoginReturn from "../components/useLoginReturn.js";
 import { isUsableCommonReference } from "../services/analysisReport.js";
 import "./ReferenceDetailPage.css";
 
@@ -27,6 +28,7 @@ export default function ReferenceDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { member } = useAuth();
+  const login = useLoginReturn();
   const [access, setAccess] = useState(null);
   const [purchaseNotice, setPurchaseNotice] = useState("");
   const [video, setVideo] = useState(null);
@@ -130,10 +132,23 @@ export default function ReferenceDetailPage() {
         <Link to="/library" className="motion-breadcrumb-link">
           라이브러리
         </Link>
-        <svg className="motion-breadcrumb-divider" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg
+          className="motion-breadcrumb-divider"
+          viewBox="0 0 24 24"
+          width="14"
+          height="14"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
           <path d="m9 6 6 6-6 6" />
         </svg>
-        <span className="motion-breadcrumb-current" aria-current="page">영상 상세</span>
+        <span className="motion-breadcrumb-current" aria-current="page">
+          영상 상세
+        </span>
       </nav>
       <div className="motion-layout">
         <section className="motion-main">
@@ -343,7 +358,7 @@ export default function ReferenceDetailPage() {
                   setActionError("");
                   try {
                     if (!member) {
-                      navigate("/login");
+                      login();
                       return;
                     }
                     await commerceApi.purchaseVideo(id);
@@ -352,13 +367,16 @@ export default function ReferenceDetailPage() {
                       "테스트 구매 완료: 시청 및 자세 비교 이용 가능",
                     );
                   } catch (e) {
-                    setActionError(e.message);
+                    if (e.status === 401) login({ expired: true });
+                    else setActionError(e.message);
                   } finally {
                     setBusy(false);
                   }
                 }}
               >
-                개별 영상 테스트 구매 (실제 결제 없음)
+                {member
+                  ? "개별 영상 테스트 구매 (실제 결제 없음)"
+                  : "로그인 후 구매"}
               </button>
             )}
             {!canView && access?.packageIds?.length > 0 && (
