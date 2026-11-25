@@ -66,9 +66,9 @@ class CommercePackagePostgresTest {
                 """, id, expert);
         }
         var members = new CurrentMember(new MemberAuthService(new MemberRepository(db)));
-        commerce = new CommerceService(db, members, new ExpertActivityAccess(members, db));
+        commerce = new CommerceService(db, members, new ExpertActivityAccess(members, db), new PurchaseRepository(db));
         purchases = new PurchaseService(new PurchaseRepository(db),
-            new VideoCatalog(db, "unused-package-test-dir"));
+            new VideoCatalog(db, "unused-package-test-dir"), new ExpertActivityAccess(members, db));
     }
 
     private MockHttpServletRequest request(UUID member) {
