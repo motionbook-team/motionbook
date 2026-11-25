@@ -13,6 +13,8 @@ export async function settle(){for(const e of effects.splice(0))e();await new Pr
 export function useAuth(){return {member:{memberId:'buyer',role:'USER'},loading:false,expire(){}};}
 export function useParams(){return {id:'item',referenceId:'reference'};}
 export function useNavigate(){return ()=>{};}
+export function useCallback(callback){return callback;}
+export function useLocation(){return {pathname:"/account",search:""};}
 export function useSearchParams(){return [new URLSearchParams()];}
 export function Link(){return null;}
 `;
@@ -31,6 +33,15 @@ const vite = await createServer({
         if (v === "\0" + id) return source;
       },
       transform(code, path) {
+        if (
+          path
+            .replaceAll("\\", "/")
+            .endsWith("/src/components/useLoginReturn.js")
+        )
+          return code.replaceAll(
+            /from "(?:react|react-router|..\/context\/authContext\.js)"/g,
+            `from "${id}"`,
+          );
         if (
           /\/src\/pages\/(PackageDetailPage|ReferenceDetailPage|MockCheckoutPage)\.jsx$/.test(
             path.replaceAll("\\", "/"),

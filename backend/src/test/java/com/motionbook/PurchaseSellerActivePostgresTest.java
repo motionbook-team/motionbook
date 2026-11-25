@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.motionbook.auth.CurrentMember;
 import com.motionbook.auth.ExpertActivityAccess;
+import com.motionbook.auth.ExpertQualificationService;
 import com.motionbook.auth.MemberAuthService;
 import com.motionbook.auth.MemberRepository;
 import java.sql.Connection;
@@ -37,20 +38,21 @@ class PurchaseSellerActivePostgresTest {
     private CommerceService commerce;
     private TransactionTemplate tx;
     private ExecutorService pool;
+    private RevocationApiFixture revocation;
     private UUID seller, buyer, other, reference, packageReference, single, bundle;
 
     @BeforeEach
     void prepare() {
         String url = System.getenv("MOTIONBOOK_SELLER_PG_TEST_URL");
         assertNotNull(url);
-        assertTrue(url.equals("jdbc:postgresql://127.0.0.1:55663/pr13_e2e") || url.equals("jdbc:postgresql://127.0.0.1:55650/motionbook_seller_active_test"));
+        assertTrue(url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/motionbook_seller_active_test"));
         assertFalse(url.contains(":55433/"));
         source = new DriverManagerDataSource(url, System.getenv("MOTIONBOOK_DB_USER"),
             System.getenv("MOTIONBOOK_DB_PASSWORD"));
         db = new JdbcTemplate(source);
         assertEquals(url.substring(url.lastIndexOf('/')+1), db.queryForObject("SELECT current_database()", String.class));
         assertEquals("read committed", db.queryForObject("SHOW default_transaction_isolation", String.class));
-        assertEquals(19, db.queryForObject("SELECT max(version::int) FROM flyway_schema_history WHERE success", Integer.class));
+        assertEquals(1, db.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE version = '19' AND success", Integer.class));
         seller = UUID.randomUUID(); buyer = UUID.randomUUID(); other = UUID.randomUUID();
         reference = UUID.randomUUID(); packageReference = UUID.randomUUID(); single = UUID.randomUUID(); bundle = UUID.randomUUID();
         for (UUID id : List.of(seller, buyer, other)) {
@@ -87,7 +89,9 @@ class PurchaseSellerActivePostgresTest {
         context.registerBean(DataSourceTransactionManager.class, () -> manager);
         context.registerBean(PurchaseService.class, () -> new PurchaseService(
             new PurchaseRepository(db), new VideoCatalog(db, "unused-seller-test-dir"), expert));
+        context.registerBean(ExpertQualificationService.class, () -> new ExpertQualificationService(db));
         context.refresh();
+        revocation = new RevocationApiFixture(db, current, context.getBean(ExpertQualificationService.class));
         purchases = context.getBean(PurchaseService.class);
         tx = new TransactionTemplate(manager);
         pool = Executors.newFixedThreadPool(8);
@@ -98,9 +102,7 @@ class PurchaseSellerActivePostgresTest {
     }
 
     private void revoke() {
-        // PR20 has no revocation endpoint. This is an isolated-DB fixture UPDATE,
-        // exercising the row lock that any in-place status UPDATE must acquire.
-        db.update("UPDATE expert_qualifications SET status='REVOKED' WHERE member_id=?", seller);
+        revocation.revoke(seller);
     }
 
     private int count(UUID product) {
@@ -111,7 +113,7 @@ class PurchaseSellerActivePostgresTest {
         var r = new MockHttpServletRequest();
         var session = new MockHttpSession();
         session.setAttribute(CurrentMember.SESSION_MEMBER_ID, member);
-        session.setAttribute("motionbook.auth.credentialVersion", 0L);
+        session.setAttribute(CurrentMember.SESSION_CREDENTIAL_VERSION, 0L);
         r.setSession(session);
         return r;
     }
@@ -219,26 +221,25 @@ class PurchaseSellerActivePostgresTest {
 
     @ParameterizedTest @ValueSource(booleans = {false, true})
     void revocationCommitWinsAndWaitingPurchaseIsRejected(boolean pack) throws Exception {
-        try (Connection c = source.getConnection()) {
-            c.setAutoCommit(false);
-            int blocker;
-            try (var s = c.createStatement(); var r = s.executeQuery("SELECT pg_backend_pid()")) {
-                r.next(); blocker = r.getInt(1);
-            }
-            try (var s = c.prepareStatement("UPDATE expert_qualifications SET status='REVOKED' WHERE member_id=?")) {
-                s.setObject(1, seller); s.executeUpdate();
-            }
+        var prepared = new CompletableFuture<Integer>();
+        var commit = new CountDownLatch(1);
+        Future<?> revoking = pool.submit(() -> tx.executeWithoutResult(transaction -> {
+            revoke();
+            prepared.complete(db.queryForObject("SELECT pg_backend_pid()", Integer.class));
+            await(commit);
+        }));
+        try {
+            int blocker = prepared.get(8, TimeUnit.SECONDS);
             Future<?> buying = pool.submit(() -> buy(pack));
-            try {
-                waitUntilBlockedBy(blocker);
-                assertFalse(buying.isDone());
-                c.commit();
-                var error = assertThrows(ExecutionException.class, () -> buying.get(10, TimeUnit.SECONDS));
-                assertInstanceOf(ApiException.class, error.getCause());
-                assertEquals(HttpStatus.CONFLICT, ((ApiException) error.getCause()).status);
-                assertEquals(0, count(pack ? bundle : single));
-            } finally { c.rollback(); }
-        }
+            waitUntilBlockedBy(blocker);
+            assertFalse(buying.isDone());
+            commit.countDown();
+            revoking.get(10, TimeUnit.SECONDS);
+            var error = assertThrows(ExecutionException.class, () -> buying.get(10, TimeUnit.SECONDS));
+            assertEquals(HttpStatus.CONFLICT, assertInstanceOf(ApiException.class, error.getCause()).status);
+            assertEquals(0, count(pack ? bundle : single));
+            assertFalse(purchases.entitled(buyer, pack ? packageReference : reference));
+        } finally { commit.countDown(); }
     }
 
     @ParameterizedTest @ValueSource(booleans = {false, true})
@@ -387,6 +388,7 @@ class PurchaseSellerActivePostgresTest {
         db.update("DELETE FROM video_packages WHERE package_id=?", bundle);
         db.update("DELETE FROM products WHERE product_id IN (?,?)", single, bundle);
         db.update("DELETE FROM reference_videos WHERE reference_id IN (?,?)", reference, packageReference);
+        if (revocation != null) revocation.cleanup();
         db.update("DELETE FROM expert_qualifications WHERE member_id IN (?,?)", seller, other);
         db.update("DELETE FROM members WHERE member_id IN (?,?,?)", seller, buyer, other);
     }

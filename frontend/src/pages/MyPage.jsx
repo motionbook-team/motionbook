@@ -5,6 +5,7 @@ import { useAuth } from "../context/authContext.js";
 import { memberRequest } from "../services/memberClient.js";
 import { memberLinks, memberRoleNames } from "./memberNavigation.js";
 import { myPageExpertMenu } from "./myPageExpertMenu.js";
+import MyPageActivity from "./MyPageActivity.jsx";
 import styles from "./MyPage.module.css";
 
 const activityLinks = [
@@ -166,6 +167,7 @@ export default function MyPage() {
       <section className={styles.section} aria-labelledby="mypage-activity">
         <h2 id="mypage-activity">내 활동</h2>
         <MenuCards links={activityLinks} />
+        {member && <MyPageActivity key={member.memberId} member={member} />}
       </section>
       {member && <ExpertSection key={member.memberId} expire={expire} />}
       {member?.role === "ADMIN" && (

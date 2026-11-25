@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.transaction.support.TransactionTemplate;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Real PostgreSQL writes; revocation is an isolated fixture UPDATE, not a revocation API. */
+/** Real PostgreSQL writes and the administrator revocation API. */
 @EnabledIfEnvironmentVariable(named="MOTIONBOOK_PRODUCT_WRITE_PG_TEST", matches="true")
 @Timeout(30)
 class ProductWriteQualificationPostgresTest {
@@ -41,14 +41,15 @@ class ProductWriteQualificationPostgresTest {
     DriverManagerDataSource source; JdbcTemplate db; AnnotationConfigApplicationContext context;
     CommerceService commerce; ExpertProductService singles; PurchaseService purchases;
     PausingAccess gate; TransactionTemplate tx; ExecutorService pool;
+    RevocationApiFixture revocation;
     UUID actor, other, buyer, reference, second, third, single, bundle;
 
     @BeforeEach void setup() {
         String url=System.getenv("MOTIONBOOK_PRODUCT_WRITE_TEST_URL");
-        assertNotNull(url);assertTrue(url.equals("jdbc:postgresql://127.0.0.1:55663/pr13_e2e") || url.equals("jdbc:postgresql://127.0.0.1:55650/motionbook_seller_active_test"));
+        assertNotNull(url);assertTrue(url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/motionbook_seller_active_test"));
         source=new DriverManagerDataSource(url,System.getenv("MOTIONBOOK_DB_USER"),System.getenv("MOTIONBOOK_DB_PASSWORD"));
         db=new JdbcTemplate(source);assertEquals(url.substring(url.lastIndexOf('/')+1),db.queryForObject("SELECT current_database()",String.class));
-        assertEquals(19,db.queryForObject("SELECT max(version::int) FROM flyway_schema_history WHERE success",Integer.class));
+        assertEquals(1,db.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE version = '19' AND success",Integer.class));
         actor=UUID.randomUUID();other=UUID.randomUUID();buyer=UUID.randomUUID();reference=UUID.randomUUID();second=UUID.randomUUID();third=UUID.randomUUID();single=UUID.randomUUID();bundle=UUID.randomUUID();
         for(UUID id:List.of(actor,other,buyer))db.update("INSERT INTO members(member_id,email,password_hash,role) VALUES (?,?,?,'USER')",id,id+"@product-write.invalid","fixture-only");
         db.update("INSERT INTO expert_qualifications(member_id,status,source) VALUES (?,'ACTIVE','LEGACY_ROLE')",actor);
@@ -68,11 +69,14 @@ class ProductWriteQualificationPostgresTest {
         context.registerBean(DataSourceTransactionManager.class,()->manager);
         context.registerBean(ExpertProductService.class,()->new ExpertProductService(repository,videos,gate));
         context.registerBean(CommerceService.class,()->new CommerceService(db,current,gate,repository));
-        context.registerBean(PurchaseService.class,()->new PurchaseService(repository,videos,gate));context.refresh();
+        context.registerBean(PurchaseService.class,()->new PurchaseService(repository,videos,gate));
+        context.registerBean(ExpertQualificationService.class, () -> new ExpertQualificationService(db));
+        context.refresh();
+        revocation = new RevocationApiFixture(db, current, context.getBean(ExpertQualificationService.class));
         singles=context.getBean(ExpertProductService.class);commerce=context.getBean(CommerceService.class);purchases=context.getBean(PurchaseService.class);
         tx=new TransactionTemplate(manager);pool=Executors.newFixedThreadPool(4);
     }
-    MockHttpServletRequest request(UUID id) {var r=new MockHttpServletRequest();var s=new MockHttpSession();s.setAttribute(CurrentMember.SESSION_MEMBER_ID,id);s.setAttribute("motionbook.auth.credentialVersion",0L);r.setSession(s);return r;}
+    MockHttpServletRequest request(UUID id) {var r=new MockHttpServletRequest();var s=new MockHttpSession();s.setAttribute(CurrentMember.SESSION_MEMBER_ID,id);s.setAttribute(CurrentMember.SESSION_CREDENTIAL_VERSION,0L);r.setSession(s);return r;}
     CommerceService.PackageRequest body() {return new CommerceService.PackageRequest("Changed package","fixture",4000,List.of(second,reference));}
     Object write(Operation op) {
         var r=request(actor);
@@ -95,7 +99,7 @@ class ProductWriteQualificationPostgresTest {
         return List.of("products","video_packages","product_videos","video_package_items","reference_videos").stream().map(table->db.queryForObject("SELECT coalesce(jsonb_agg(value ORDER BY value::text),'[]')::text FROM (SELECT to_jsonb(t) value FROM "+table+" t) rows",String.class)).toList();
     }
     static void await(CountDownLatch latch) {try{assertTrue(latch.await(8,TimeUnit.SECONDS));}catch(InterruptedException e){Thread.currentThread().interrupt();throw new AssertionError(e);}}
-    void revoke() {db.update("UPDATE expert_qualifications SET status='REVOKED' WHERE member_id=?",actor);}
+    void revoke() { revocation.revoke(actor); }
     void forbidden(Future<?> future) throws Exception {
         var error=assertThrows(ExecutionException.class,()->future.get(10,TimeUnit.SECONDS));
         assertInstanceOf(ApiException.class,error.getCause());
@@ -116,14 +120,19 @@ class ProductWriteQualificationPostgresTest {
     @ParameterizedTest @EnumSource(Operation.class)
     void revocationHoldingRowFirstBlocksAndRejectsWriter(Operation op) throws Exception {
         configure(op);var before=snapshot();
-        try(Connection connection=source.getConnection()){
-            connection.setAutoCommit(false);int pid;
-            try(var st=connection.createStatement();var rs=st.executeQuery("SELECT pg_backend_pid()")){rs.next();pid=rs.getInt(1);}
-            try(var st=connection.prepareStatement("UPDATE expert_qualifications SET status='REVOKED' WHERE member_id=?")){st.setObject(1,actor);st.executeUpdate();}
+        var ready=new CompletableFuture<Integer>();
+        var commit=new CountDownLatch(1);
+        var revoker=pool.submit(() -> tx.executeWithoutResult(transaction -> {
+            revoke();
+            ready.complete(db.queryForObject("SELECT pg_backend_pid()", Integer.class));
+            await(commit);
+        }));
+        try {
+            int pid=ready.get(8,TimeUnit.SECONDS);
             Future<?> writer=pool.submit(()->write(op));
-            try{blockedBy(pid);assertFalse(writer.isDone());connection.commit();forbidden(writer);assertEquals(before,snapshot());}
-            finally{connection.rollback();}
-        }
+            blockedBy(pid);assertFalse(writer.isDone());
+            commit.countDown();revoker.get(10,TimeUnit.SECONDS);forbidden(writer);assertEquals(before,snapshot());
+        } finally {commit.countDown();}
     }
     @ParameterizedTest @EnumSource(Operation.class)
     void writerHoldingQualificationFirstMakesRevocationWait(Operation op) throws Exception {
@@ -197,6 +206,7 @@ class ProductWriteQualificationPostgresTest {
         var ids=new HashSet<UUID>(List.of(single,bundle));ids.addAll(db.query("SELECT package_id FROM video_packages WHERE expert_id IN (?,?)",(rs,n)->rs.getObject(1,UUID.class),actor,other));
         ids.addAll(db.query("SELECT p.product_id FROM product_videos p JOIN reference_videos v USING(reference_id) WHERE v.expert_id IN (?,?)",(rs,n)->rs.getObject(1,UUID.class),actor,other));
         for(UUID id:ids){db.update("DELETE FROM purchases WHERE product_id=?",id);db.update("DELETE FROM product_videos WHERE product_id=?",id);db.update("DELETE FROM video_package_items WHERE package_id=?",id);db.update("DELETE FROM video_packages WHERE package_id=?",id);db.update("DELETE FROM products WHERE product_id=?",id);}
+        if (revocation != null) revocation.cleanup();
         db.update("DELETE FROM reference_videos WHERE reference_id IN (?,?,?)",reference,second,third);db.update("DELETE FROM expert_qualifications WHERE member_id IN (?,?)",actor,other);db.update("DELETE FROM members WHERE member_id IN (?,?,?)",actor,other,buyer);
     }
 }
