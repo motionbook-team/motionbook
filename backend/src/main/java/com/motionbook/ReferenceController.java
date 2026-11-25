@@ -42,6 +42,7 @@ public class ReferenceController {
     private final CommerceService commerce;
     private final ExpertActivityAccess expertActivity;
     private final ThumbnailStore thumbnailStore;
+    private final ReferenceRegistrationService registration;
 
     @Autowired
     public ReferenceController(
@@ -50,7 +51,7 @@ public class ReferenceController {
         PoseAnalysisService pose,
         ReferenceExerciseController exercises,
         ReferenceClassificationService classifications, CommerceService commerce, ExpertActivityAccess expertActivity,
-        ThumbnailStore thumbnailStore
+        ThumbnailStore thumbnailStore, ReferenceRegistrationService registration
     ) {
         this.catalog = catalog;
         this.files = files;
@@ -60,6 +61,15 @@ public class ReferenceController {
         this.commerce = commerce;
         this.expertActivity = expertActivity;
         this.thumbnailStore = thumbnailStore;
+        this.registration = registration;
+    }
+    ReferenceController(
+        VideoCatalog catalog, VideoFiles files, PoseAnalysisService pose,
+        ReferenceExerciseController exercises, ReferenceClassificationService classifications,
+        CommerceService commerce, ExpertActivityAccess expertActivity, ThumbnailStore thumbnailStore
+    ) {
+        this(catalog, files, pose, exercises, classifications, commerce, expertActivity,
+            thumbnailStore, null);
     }
     ReferenceController(VideoCatalog catalog, VideoFiles files, PoseAnalysisService pose,
         ReferenceExerciseController exercises, ReferenceClassificationService classifications) {
@@ -149,12 +159,20 @@ public class ReferenceController {
         );
 
         try {
-            catalog.save(entry);
-            classifications.register(id, rawName);
-            if (commerce != null && packageUpload) commerce.draftAfterUpload(id);
+            if (registration != null) {
+                registration.register(entry, rawName, packageUpload);
+            } else {
+                catalog.save(entry);
+                classifications.register(id, rawName);
+                if (commerce != null && packageUpload) commerce.draftAfterUpload(id);
+            }
         } catch (Exception error) {
-            catalog.delete(id);
-            files.delete(id, "references");
+            if (registration == null) catalog.delete(id);
+            try {
+                files.delete(id, "references");
+            } catch (IOException cleanupFailure) {
+                error.addSuppressed(cleanupFailure);
+            }
             if (error instanceof IOException io) throw io;
             throw error;
         }
