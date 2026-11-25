@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { useAuth } from "../context/authContext.js";
 import { exercises, formatPrice } from "../data/demoData.js";
 import { purchaseApi } from "../services/purchases.js";
 import styles from "./MockCheckoutPage.module.css";
+import { memberReturnPath } from "./memberNavigation.js";
 
 const demoVideo = {
   title: "측면 스쿼트 자세 가이드",
@@ -23,6 +24,7 @@ export function MockCheckoutCard({
   busy = false,
   error,
 }) {
+  const { pathname, search } = useLocation();
   const exercise = exercises.find(({ code }) => code === video?.exerciseId);
   const showContent = ["confirm", "success"].includes(phase);
   const titles = {
@@ -106,7 +108,12 @@ export function MockCheckoutCard({
         )}
         <div className={styles.actions}>
           {phase === "guest" && (
-            <Link className="button dark" to="/login" onClick={onLogin}>
+            <Link
+              className="button dark"
+              to="/login"
+              state={{ from: memberReturnPath(pathname + search) }}
+              onClick={onLogin}
+            >
               로그인
             </Link>
           )}

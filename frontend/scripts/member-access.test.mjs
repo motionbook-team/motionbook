@@ -7,6 +7,7 @@ import { createServer } from "vite";
 import {
   memberLinks,
   memberReturnPath,
+  loginCancelPath,
 } from "../src/pages/memberNavigation.js";
 
 test("login return path accepts only A private routes", () => {
@@ -31,6 +32,40 @@ test("login return path accepts only A private routes", () => {
     "javascript:alert(1)",
   ])
     assert.equal(memberReturnPath(path), "/account");
+});
+
+test("login returns to the original workout or product with only supported route parameters", () => {
+  const id = "00000000-0000-4000-8000-000000000001";
+  const job = "00000000-0000-4000-8000-000000000002";
+  for (const path of [
+    "/compare",
+    `/compare?referenceId=${id}&mode=PRECISION`,
+    `/compare?referenceId=${id}&mode=COMMON_COMPARISON&analysisId=${job}`,
+    `/videos/${id}`,
+    `/packages/${id}`,
+    `/checkout/${id}`,
+  ]) {
+    assert.equal(memberReturnPath(path), path);
+    assert.equal(loginCancelPath(path), path);
+  }
+  const report = `/report?analysisId=${job}`;
+  assert.equal(memberReturnPath(report), report);
+  assert.equal(loginCancelPath(report), "/");
+  for (const invalid of [
+    "https://example.invalid",
+    "//example.invalid",
+    "/%2Fexample.invalid",
+    `/videos/${id}#fragment`,
+    `/checkout/${id}?next=https://example.invalid`,
+    `/compare?referenceId=${id}&next=https://example.invalid`,
+    `/compare?referenceId=${id}&referenceId=${job}`,
+    `/compare?referenceId=${id}&mode=unexpected`,
+    `/compare?referenceId=${id}%0A`,
+    `/report?analysisId=${job}&extra=1`,
+  ]) {
+    assert.equal(memberReturnPath(invalid), "/account");
+    assert.equal(loginCancelPath(invalid), "/");
+  }
 });
 
 test("account links expose only the current role's A workspace", () => {
