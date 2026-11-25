@@ -28,6 +28,7 @@ class AnalysisHistoryControllerTest {
             when(auth.current(owner)).thenReturn(new MemberAuthService.MemberView(owner,"fixture@example.invalid",role));
             when(history.mine(owner,0,20)).thenReturn(new AnalysisHistoryResponse(List.of(new AnalysisHistoryResponse.Item(id,"SQUAT","PRECISION","QUEUED",Instant.parse("2026-11-20T12:00:00Z"),null,null)),0,20,false));
             var session=new MockHttpSession();session.setAttribute(CurrentMember.SESSION_MEMBER_ID,owner);
+            session.setAttribute("motionbook.auth.credentialVersion",0L);
             var mvc=MockMvcBuilders.standaloneSetup(new AnalysisHistoryController(new CurrentMember(auth),history)).build();
             mvc.perform(get("/api/analyses").session(session).param("userId",other.toString()))
                 .andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store"))
