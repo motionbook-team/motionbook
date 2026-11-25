@@ -39,7 +39,9 @@ test("account links expose only the current role's A workspace", () => {
       ({ to }) => to.startsWith("/admin") || to.startsWith("/expert"),
     ),
   );
-  assert.ok(memberLinks("EXPERT").some(({ to }) => to === "/expert/account"));
+  assert.ok(
+    memberLinks("EXPERT", true).some(({ to }) => to === "/expert/account"),
+  );
   assert.ok(!memberLinks("EXPERT").some(({ to }) => to.startsWith("/admin")));
   assert.ok(memberLinks("ADMIN").some(({ to }) => to === "/admin/members"));
 });
@@ -57,11 +59,20 @@ test("approved users keep member links and gain expert links without admin acces
   assert.ok(!paths.some((path) => path.startsWith("/admin")));
 });
 
+test("active administrators retain both expert and administrator links", () => {
+  const paths = memberLinks("ADMIN", true).map(({ to }) => to);
+  assert.ok(paths.includes("/expert/manage"));
+  assert.ok(paths.includes("/admin/members"));
+  assert.ok(paths.includes("/account/sales"));
+});
+
 test("members can reach read-only sales without expert activity permission", () => {
   for (const role of ["USER", "EXPERT", "ADMIN"]) {
-    assert.ok(
-      memberLinks(role, false).some(({ to }) => to === "/account/sales"),
-    );
+    const paths = memberLinks(role, false).map(({ to }) => to);
+    assert.ok(paths.includes("/account/sales"));
+    assert.ok(!paths.includes("/expert/manage"));
+    assert.ok(!paths.includes("/expert/account"));
+    if (role === "ADMIN") assert.ok(paths.includes("/admin/members"));
   }
 });
 

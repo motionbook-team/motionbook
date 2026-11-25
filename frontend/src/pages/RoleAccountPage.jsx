@@ -6,6 +6,7 @@ import {
   MemberLinks,
 } from "../components/members/MemberDetails.jsx";
 import styles from "./AuthPage.module.css";
+import useExpertAccess from "../components/members/useExpertAccess.js";
 
 export default function RoleAccountPage({ role }) {
   const { expire, refresh } = useAuth();
@@ -15,6 +16,7 @@ export default function RoleAccountPage({ role }) {
   const requestKey = role + ":" + attempt;
   const account = response?.key === requestKey ? response.member : null;
   const error = response?.key === requestKey ? response.error : null;
+  const expertAccess = useExpertAccess(expert ? null : account);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -59,7 +61,10 @@ export default function RoleAccountPage({ role }) {
         ) : account ? (
           <>
             <MemberDetails member={account} />
-            <MemberLinks role={account.role} expertAccess={expert} />
+            <MemberLinks
+              role={account.role}
+              expertAccess={expert || expertAccess.allowed}
+            />
           </>
         ) : (
           <p role="status">계정 정보를 불러오고 있습니다.</p>

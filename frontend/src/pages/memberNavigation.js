@@ -17,7 +17,7 @@ export function memberReturnPath(candidate) {
     : "/account";
 }
 
-export function memberLinks(role, expertAccess = role === "EXPERT") {
+export function memberLinks(role, expertAccess = false) {
   const links = [
     { to: "/library", label: "운동 영상 둘러보기" },
     { to: "/history", label: "내 분석 기록" },
@@ -34,7 +34,9 @@ export function memberLinks(role, expertAccess = role === "EXPERT") {
     return [
       { to: "/admin/account", label: "관리자 개인 페이지" },
       { to: "/admin/members", label: "회원 조회" },
-      { to: "/expert/manage", label: "영상·패키지 관리" },
+      ...(expertAccess
+        ? [{ to: "/expert/manage", label: "영상·패키지 관리" }]
+        : []),
       { to: "/admin", label: "영상 관리" },
       ...links,
     ];

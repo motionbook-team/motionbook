@@ -23,15 +23,23 @@ export const analysisApi = {
     apiRequest("/analyses/" + encodeURIComponent(analysisId) + "/result", {
       signal,
     }),
-  mine: ({ signal } = {}) => apiRequest("/analyses", { signal }),
+  mine: ({ page = 0, size = 20, signal } = {}) =>
+    apiRequest(
+      "/analyses?" +
+        new URLSearchParams({ page: String(page), size: String(size) }),
+      { signal },
+    ),
 };
 
 export const studioModelApi = {
   models: ({ signal } = {}) => apiRequest("/studio/models", { signal }),
   status: (analysisId, { signal } = {}) =>
-    apiRequest("/studio/model-analyses/" + encodeURIComponent(analysisId) + "/status", {
-      signal,
-    }),
+    apiRequest(
+      "/studio/model-analyses/" + encodeURIComponent(analysisId) + "/status",
+      {
+        signal,
+      },
+    ),
   submit: ({ exerciseId, video }) => {
     const form = new FormData();
     form.append("exerciseId", String(exerciseId));

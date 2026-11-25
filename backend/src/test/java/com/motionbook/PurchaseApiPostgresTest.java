@@ -380,6 +380,7 @@ class PurchaseApiPostgresTest {
     private static MockHttpSession session(UUID id) {
         var session = new MockHttpSession();
         session.setAttribute(CurrentMember.SESSION_MEMBER_ID, id);
+        session.setAttribute(CurrentMember.SESSION_CREDENTIAL_VERSION, 0L);
         return session;
     }
 

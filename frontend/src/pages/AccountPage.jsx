@@ -1,3 +1,4 @@
+import ProfileManagement from "../components/profile/ProfileManagement.jsx";
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { useAuth } from "../context/authContext.js";
@@ -10,7 +11,7 @@ import useExpertAccess from "../components/members/useExpertAccess.js";
 
 export default function AccountPage() {
   const { member, loading, error: sessionError, logout } = useAuth();
-  const expert = useExpertAccess(member?.role === "USER" ? member : null);
+  const expert = useExpertAccess(member);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const navigate = useNavigate();
@@ -45,10 +46,8 @@ export default function AccountPage() {
         <h1 id="account-title">내 계정</h1>
         <p className={styles.intro}>현재 로그인한 회원 정보입니다.</p>
         <MemberDetails member={member} />
-        <MemberLinks
-          role={member.role}
-          expertAccess={member.role === "USER" ? expert.allowed : undefined}
-        />
+        <MemberLinks role={member.role} expertAccess={expert.allowed} />
+        <ProfileManagement key={member.memberId} member={member} />
         {(error || sessionError) && (
           <p className={styles.error} role="alert">
             {error || sessionError}

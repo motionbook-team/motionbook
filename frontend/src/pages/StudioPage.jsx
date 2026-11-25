@@ -125,7 +125,7 @@ export default function StudioPage() {
       if (control.inFlight) return;
       control.inFlight = true;
       try {
-        const next = await analysisApi.status(run.analysisId);
+        const next = await studioModelApi.status(run.analysisId);
         if (control.cancelled || token !== activeRequest.current) return;
         setUploadResult((previous) =>
           previous?.analysisId === run.analysisId

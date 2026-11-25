@@ -53,10 +53,12 @@ class ReferenceControllerClassificationSeparationTest {
         when(files.save(eq(upload), any(UUID.class), eq("references")))
             .thenReturn(new VideoFiles.Saved(path, "package.mp4", 10.0));
         VideoCatalog.ReferenceVideo saved = controller.create(
-            upload, UUID.randomUUID(), null, "스쿼트", "패키지 강의", 0,
+            upload, UUID.randomUUID(), null, "스쿼트", "패키지 강의", 4900,
             null, null, null, null, "SIDE", true, null
         );
         assertEquals("DRAFT", saved.publicationStatus());
+        assertEquals("PACKAGE_ONLY", saved.accessMode());
+        assertEquals(0, saved.priceKrw());
         verify(pose).submit(saved.referenceId(), path);
     }
 
@@ -98,7 +100,7 @@ class ReferenceControllerClassificationSeparationTest {
         var ready = video(id, UUID.randomUUID(), "READY", false);
         when(catalog.require(id)).thenReturn(ready);
 
-        assertSame(ready, controller.get(id));
+        assertSame(ready, controller.get(id, null));
         verifyNoInteractions(classifications);
     }
 
@@ -109,7 +111,7 @@ class ReferenceControllerClassificationSeparationTest {
             video(id, UUID.randomUUID(), "PROCESSING", false)
         );
 
-        assertThrows(ApiException.class, () -> controller.get(id));
+        assertThrows(ApiException.class, () -> controller.get(id, null));
         verifyNoInteractions(classifications);
     }
 

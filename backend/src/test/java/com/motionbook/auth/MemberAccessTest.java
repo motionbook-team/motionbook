@@ -33,7 +33,8 @@ class MemberAccessTest {
         schema = "member_access_" + UUID.randomUUID().toString().replace("-", "");
         db.execute("CREATE SCHEMA \"" + schema + "\"");
         source.getConnection().setSchema(schema);
-        new ResourceDatabasePopulator(new ClassPathResource("db/migration/V5__create_members.sql")).execute(source);
+        new ResourceDatabasePopulator(new ClassPathResource("db/migration/V5__create_members.sql"),
+            new ClassPathResource("db/migration/V17__add_member_profile_and_credential_version.sql")).execute(source);
         // Minimal qualification fixture for this portable test. PostgreSQL tests apply the full V16.
         db.execute("CREATE TABLE expert_qualifications (member_id UUID PRIMARY KEY, status VARCHAR(16) NOT NULL)");
         var repository = new MemberRepository(db);
@@ -63,6 +64,7 @@ class MemberAccessTest {
     private MockHttpSession session(UUID memberId) {
         var session = new MockHttpSession();
         session.setAttribute(CurrentMember.SESSION_MEMBER_ID, memberId);
+        session.setAttribute(CurrentMember.SESSION_CREDENTIAL_VERSION, 0L);
         return session;
     }
 

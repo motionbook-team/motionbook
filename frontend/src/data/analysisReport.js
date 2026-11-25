@@ -43,22 +43,53 @@ const feedbackGroups = [
   { key: "tips", title: "다음 운동 팁" },
 ];
 
-function messagesFrom(value) {
-  return Array.isArray(value)
-    ? value.filter((message) => typeof message === "string" && message.trim())
-    : [];
+export function formatFeedbackMessages(value, stripRepetition = false) {
+  if (!Array.isArray(value)) return [];
+  const messages = value
+    .filter((message) => typeof message === "string")
+    .map((message) => {
+      const text = stripRepetition
+        ? message.trim().replace(/^\d+\s*회차\s*·\s*/, "")
+        : message.trim();
+      return text
+        .replace(
+          /^(전문가 비교 · (?:무릎 각도|상체 기울기|깊이|타이밍)) 유사도(?=\s)/,
+          "$1",
+        )
+        .replace(
+          /^(전문가 비교 · (?:무릎 각도|상체 기울기|깊이|타이밍)\s+)(\d+(?:\.\d+)?)점/,
+          (match, label, score) =>
+            Number.isFinite(Number(score))
+              ? `${label}${Math.round(Number(score))}점`
+              : match,
+        );
+    })
+    .filter(Boolean);
+  return [...new Set(messages)];
 }
+
+const messagesFrom = formatFeedbackMessages;
 
 export function getFeedbackSections(record, exerciseCode) {
   const feedback = record.feedback;
+  // Coaching normalization belongs to squat reports; keep other exercises' text intact.
+  const messagesForExercise =
+    exerciseCode === "SQUAT"
+      ? messagesFrom
+      : (value) =>
+          Array.isArray(value)
+            ? value.filter(
+                (message) => typeof message === "string" && message.trim(),
+              )
+            : [];
   const isExpert = (message) =>
     exerciseCode === "SQUAT" && message.startsWith("전문가 비교 ·");
   const grouped = feedbackGroups.map(({ key, title }) => ({
     key,
     title,
-    messages: messagesFrom(feedback?.[key]),
+    messages: messagesForExercise(feedback?.[key], key !== "tips"),
   }));
-  const common = messagesFrom(record.feedbackMessages);
+  const common = messagesForExercise(record.feedbackMessages, true);
   const expert =
     exerciseCode === "SQUAT"
       ? [
