@@ -10,6 +10,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class AdminMemberRepository {
     public record MemberSummary(UUID memberId, String email, String role, Instant createdAt) {}
+    public record MemberDetail(UUID memberId, String email, String role, Instant createdAt,
+                               String qualificationStatus) {}
     public record MemberPage(List<MemberSummary> items, long total, int page, int size) {}
     private final JdbcTemplate db;
     private final RowMapper<MemberSummary> mapper = (row, index) -> new MemberSummary(
@@ -35,8 +37,15 @@ public class AdminMemberRepository {
         return new MemberPage(items, total == null ? 0 : total, page, size);
     }
 
-    public Optional<MemberSummary> find(UUID id) {
-        return db.query("SELECT member_id, email, role, created_at FROM members WHERE member_id = ?",
-            mapper, id).stream().findFirst();
+    public Optional<MemberDetail> find(UUID id) {
+        return db.query("""
+            SELECT m.member_id, m.email, m.role, m.created_at,
+                   COALESCE(q.status, 'NONE') AS qualification_status
+            FROM members m LEFT JOIN expert_qualifications q ON q.member_id = m.member_id
+            WHERE m.member_id = ?
+            """, (row, index) -> new MemberDetail(
+                row.getObject("member_id", UUID.class), row.getString("email"),
+                row.getString("role"), row.getTimestamp("created_at").toInstant(),
+                row.getString("qualification_status")), id).stream().findFirst();
     }
 }

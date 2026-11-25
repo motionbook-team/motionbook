@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router";
 import { useAuth } from "../context/authContext.js";
 import { adminMemberApi } from "../services/adminMembers.js";
 import { MemberDetails } from "../components/members/MemberDetails.jsx";
+import { AdminQualificationPanel } from "../components/members/AdminQualificationPanel.jsx";
 import styles from "./AuthPage.module.css";
 
 export default function AdminMemberDetailPage() {
@@ -50,7 +51,10 @@ export default function AdminMemberDetailPage() {
             )}
           </div>
         ) : member ? (
-          <MemberDetails member={member} createdAt={member.createdAt} />
+          <>
+            <MemberDetails member={member} createdAt={member.createdAt} />
+            <AdminQualificationPanel key={member.memberId} member={member} />
+          </>
         ) : (
           <p role="status">회원 정보를 불러오고 있습니다.</p>
         )}
