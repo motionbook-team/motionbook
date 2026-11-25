@@ -2,26 +2,32 @@ import { Fragment, useEffect } from "react";
 import { Link, Navigate, useLocation } from "react-router";
 import { useAuth } from "../../context/authContext.js";
 import styles from "../../pages/AuthPage.module.css";
+import useExpertAccess from "./useExpertAccess.js";
 
 export default function MemberGate({ role, children }) {
   const { member, loading, error, refresh } = useAuth();
   const { pathname } = useLocation();
+  const expertRoute = role === "EXPERT";
+  const expert = useExpertAccess(expertRoute ? member : null);
   useEffect(() => {
     refresh();
   }, [pathname, refresh]);
-  if (loading)
+  if (loading || expert.loading)
     return (
       <main className="shell inner-page" role="status">
         회원 정보를 확인하고 있습니다.
       </main>
     );
-  if (error && !member)
+  if ((error && !member) || expert.error)
     return (
       <main className="shell inner-page">
         <section className={styles.panel}>
           <h1>연결을 확인해 주세요.</h1>
-          <p role="alert">{error}</p>
-          <button className="button dark" onClick={() => refresh()}>
+          <p role="alert">{expert.error || error}</p>
+          <button
+            className="button dark"
+            onClick={expert.error ? expert.retry : () => refresh()}
+          >
             다시 시도
           </button>
         </section>
@@ -29,7 +35,10 @@ export default function MemberGate({ role, children }) {
     );
   if (!member)
     return <Navigate to="/login" replace state={{ from: pathname }} />;
-  if (role && member.role !== role && member.role !== "ADMIN")
+  const allowed = expertRoute
+    ? expert.allowed
+    : !role || member.role === role || member.role === "ADMIN";
+  if (!allowed)
     return (
       <main className="shell inner-page">
         <section className={styles.panel}>

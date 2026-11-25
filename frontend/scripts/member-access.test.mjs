@@ -12,7 +12,9 @@ import {
 test("login return path accepts only A private routes", () => {
   for (const path of [
     "/account",
+    "/account/sales",
     "/expert/account",
+    "/expert/manage",
     "/admin/account",
     "/admin/members",
     "/admin/members/00000000-0000-4000-8000-000000000001",
@@ -37,9 +39,41 @@ test("account links expose only the current role's A workspace", () => {
       ({ to }) => to.startsWith("/admin") || to.startsWith("/expert"),
     ),
   );
-  assert.ok(memberLinks("EXPERT").some(({ to }) => to === "/expert/account"));
+  assert.ok(
+    memberLinks("EXPERT", true).some(({ to }) => to === "/expert/account"),
+  );
   assert.ok(!memberLinks("EXPERT").some(({ to }) => to.startsWith("/admin")));
   assert.ok(memberLinks("ADMIN").some(({ to }) => to === "/admin/members"));
+});
+
+test("approved users keep member links and gain expert links without admin access", () => {
+  const paths = memberLinks("USER", true).map(({ to }) => to);
+  for (const path of [
+    "/library",
+    "/history",
+    "/expert/account",
+    "/expert/manage",
+  ]) {
+    assert.ok(paths.includes(path));
+  }
+  assert.ok(!paths.some((path) => path.startsWith("/admin")));
+});
+
+test("active administrators retain both expert and administrator links", () => {
+  const paths = memberLinks("ADMIN", true).map(({ to }) => to);
+  assert.ok(paths.includes("/expert/manage"));
+  assert.ok(paths.includes("/admin/members"));
+  assert.ok(paths.includes("/account/sales"));
+});
+
+test("members can reach read-only sales without expert activity permission", () => {
+  for (const role of ["USER", "EXPERT", "ADMIN"]) {
+    const paths = memberLinks(role, false).map(({ to }) => to);
+    assert.ok(paths.includes("/account/sales"));
+    assert.ok(!paths.includes("/expert/manage"));
+    assert.ok(!paths.includes("/expert/account"));
+    if (role === "ADMIN") assert.ok(paths.includes("/admin/members"));
+  }
 });
 
 const vite = await createServer({
@@ -93,6 +127,15 @@ try {
         "ADMIN",
       ).includes("PRIVATE MEMBER CONTENT"),
     );
+  });
+
+  test("an expert role alone cannot render content before the server check", () => {
+    const html = render(
+      { member: { memberId: "expert", role: "EXPERT" } },
+      "EXPERT",
+    );
+    assert.ok(html.includes("회원 정보를 확인하고 있습니다."));
+    assert.ok(!html.includes("PRIVATE MEMBER CONTENT"));
   });
 } finally {
   await vite.close();
