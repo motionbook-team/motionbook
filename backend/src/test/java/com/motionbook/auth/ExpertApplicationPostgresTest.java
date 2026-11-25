@@ -69,9 +69,14 @@ class ExpertApplicationPostgresTest {
     @BeforeEach
     void createMembers() {
         assertEquals("motionbook_expert_application_test", db.queryForObject("SELECT current_database()", String.class));
-        assertEquals(3, db.queryForObject("""
-            SELECT count(*) FROM flyway_schema_history
-            WHERE success AND version IN ('17', '18', '19')
+        assertEquals(java.util.List.of("1", "2", "3", "4", "5", "6", "7", "8", "9",
+            "10", "11", "12", "13", "14", "15", "16", "17", "18"), db.queryForList("""
+            SELECT version FROM flyway_schema_history
+            WHERE success AND version IS NOT NULL
+            ORDER BY installed_rank LIMIT 18
+            """, String.class));
+        assertEquals(1, db.queryForObject("""
+            SELECT count(*) FROM flyway_schema_history WHERE version = '19' AND success
             """, Integer.class));
         mvc = MockMvcBuilders.webAppContextSetup(context).build();
         member(user, "USER");
@@ -316,6 +321,8 @@ class ExpertApplicationPostgresTest {
             .andExpect(status().isConflict());
         assertEquals("PACKAGE_ONLY", db.queryForObject(
             "SELECT access_mode FROM reference_videos WHERE reference_id = ?", String.class, video));
+        assertEquals(0, db.queryForObject(
+            "SELECT count(*) FROM product_videos WHERE reference_id = ?", Integer.class, video));
 
         UUID standalone = reference(user);
         db.update("UPDATE reference_videos SET price_krw=5500, access_mode='INDIVIDUAL', publication_status='PUBLISHED' WHERE reference_id=?", standalone);
