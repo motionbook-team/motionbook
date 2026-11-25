@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { analysisApi } from "../services/analyses.js";
+import { analysisApi, precisionAnalysisApi } from "../services/analyses.js";
 import {
   analysisStatusLabels,
   isAnalysisTerminal,
@@ -13,10 +13,23 @@ import styles from "./ComparePage.module.css";
 const MAX_FILE_BYTES = 200 * 1024 * 1024;
 const acceptedExtensions = /\.(mp4|mov|webm)$/i;
 
+// Exported for the precision eligibility contract test.
+// oxlint-disable-next-line react/only-export-components
+export function isUsablePrecisionReference(reference, accessible = undefined) {
+  return (
+    isUsableCommonReference(reference, accessible) &&
+    reference.exerciseId === "SQUAT"
+  );
+}
+
 export default function ComparePage() {
   const [params] = useSearchParams();
   const referenceId = params.get("referenceId");
   const navigate = useNavigate();
+  const [mode, setMode] = useState(
+    params.get("mode") === "PRECISION" ? "PRECISION" : "COMMON_COMPARISON",
+  );
+  const precision = mode === "PRECISION";
   const [referenceState, setReferenceState] = useState({
     loading: true,
     reference: null,
@@ -113,7 +126,9 @@ export default function ComparePage() {
   }, [run?.analysisId, run?.status, navigate]);
 
   const reference = referenceState.reference;
-  const usable = isUsableCommonReference(reference, referenceState.access);
+  const usable = precision
+    ? isUsablePrecisionReference(reference, referenceState.access)
+    : isUsableCommonReference(reference, referenceState.access);
   const processing =
     busy || Boolean(run?.analysisId && !isAnalysisTerminal(run.status));
 
@@ -133,7 +148,9 @@ export default function ComparePage() {
     setError("");
     setRun(null);
     try {
-      const receipt = await analysisApi.submit({
+      const receipt = await (
+        precision ? precisionAnalysisApi : analysisApi
+      ).submit({
         referenceId: reference.referenceId,
         video: file,
       });
@@ -144,7 +161,12 @@ export default function ComparePage() {
         isAnalysisTerminal(receipt.status) &&
         receipt.status !== "COMPLETED"
       ) {
-        setError("분석을 접수하지 못했습니다. 다시 시도해 주세요.");
+        setError(
+          receipt.errorMessage ||
+            (receipt.status === "NOT_COMPARABLE"
+              ? "영상의 자세를 신뢰할 수 있게 비교하지 못했습니다. 촬영 방향과 전신 노출을 확인해 주세요."
+              : "분석을 접수하지 못했습니다. 다시 시도해 주세요."),
+        );
       } else if (receipt.status === "COMPLETED") {
         navigate(
           "/report?analysisId=" + encodeURIComponent(receipt.analysisId),
@@ -161,10 +183,13 @@ export default function ComparePage() {
   return (
     <main className="shell inner-page">
       <div className="eyeline">LIBRARY / ANALYSIS</div>
-      <h1>전문가 영상과 내 동작 비교</h1>
+      <h1>
+        {precision ? "정밀 스쿼트 자세 분석" : "전문가 영상과 내 동작 비교"}
+      </h1>
       <p className="lead">
-        선택한 전문가 영상을 기준으로 공통 AI 비교 엔진이 움직임의 유사도를
-        분석합니다.
+        {precision
+          ? "선택한 스쿼트 기준 영상과 비교해 반복 횟수, 자세 점수와 피드백을 분석합니다. 기준 프로필이 준비되지 않은 영상은 분석을 시작할 수 없습니다."
+          : "선택한 전문가 영상을 기준으로 공통 AI 비교 엔진이 움직임의 유사도를 분석합니다."}
       </p>
       <div className={styles.layout}>
         <section className={styles.panel}>
@@ -191,8 +216,8 @@ export default function ComparePage() {
                 />
               ) : (
                 <p role="alert">
-                  현재 비교할 수 없는 영상입니다. 무료·공개·분석 준비 완료
-                  영상만 이용할 수 있습니다.
+                  현재 비교할 수 없는 영상입니다. 공개·분석 준비 완료 영상 중
+                  이용 권한이 있는 영상만 이용할 수 있습니다.
                 </p>
               )}
               <Link to={"/videos/" + encodeURIComponent(reference.referenceId)}>
@@ -207,6 +232,28 @@ export default function ComparePage() {
 
         <form className={styles.panel} onSubmit={submit}>
           <h2>02 · 내 운동 영상</h2>
+          <label htmlFor="compare-mode">분석 방식</label>
+          <select
+            id="compare-mode"
+            value={mode}
+            disabled={processing}
+            onChange={(event) => {
+              setMode(event.target.value);
+              setRun(null);
+              setError("");
+            }}
+          >
+            <option value="COMMON_COMPARISON">공통 AI 비교</option>
+            <option value="PRECISION">정밀 스쿼트 분석</option>
+          </select>
+          {precision &&
+            reference &&
+            !isUsablePrecisionReference(reference, referenceState.access) && (
+              <p role="alert" className={styles.error}>
+                정밀 분석은 공개·READY 스쿼트 기준 영상 중 이용 권한이 있는
+                영상만 이용할 수 있습니다.
+              </p>
+            )}
           <label htmlFor="compare-user-video">비교할 영상을 선택하세요.</label>
           <input
             id="compare-user-video"
@@ -232,7 +279,9 @@ export default function ComparePage() {
               ? "영상 업로드 중..."
               : processing
                 ? "분석 진행 중..."
-                : "공통 AI 비교 시작"}
+                : precision
+                  ? "정밀 스쿼트 분석 시작"
+                  : "공통 AI 비교 시작"}
           </button>
           {run && (
             <p role="status" aria-live="polite" className={styles.status}>
