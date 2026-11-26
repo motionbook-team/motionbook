@@ -1,0 +1,72 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { createServer } from "vite";
+
+const vite = await createServer({
+  server: { middlewareMode: true },
+  appType: "custom",
+  logLevel: "error",
+});
+
+try {
+  const { AdminQualificationPanel } = await vite.ssrLoadModule(
+    "/src/components/members/AdminQualificationPanel.jsx",
+  );
+  const { AuthContext } = await vite.ssrLoadModule(
+    "/src/context/authContext.js",
+  );
+  const { adminMemberApi } = await vite.ssrLoadModule(
+    "/src/services/adminMembers.js",
+  );
+
+  test("qualification controls are shown only for an active qualification", () => {
+    const render = (qualificationStatus, role) =>
+      renderToString(
+        createElement(
+          AuthContext.Provider,
+          { value: { expire() {}, refresh() {} } },
+          createElement(AdminQualificationPanel, {
+            member: { memberId: "fixture", role, qualificationStatus },
+          }),
+        ),
+      );
+    assert.match(render("ACTIVE", "USER"), /자격 취소 검토/);
+    assert.doesNotMatch(render("NONE", "EXPERT"), /자격 취소 검토/);
+    assert.doesNotMatch(render("REVOKED", "ADMIN"), /자격 취소 검토/);
+    assert.doesNotMatch(render(undefined, "USER"), /자격 취소 검토/);
+    assert.match(render("REVOKED", "ADMIN"), /자격 취소됨/);
+  });
+
+  test("revocation sends only the target and reason through the existing auth client", async () => {
+    const originalFetch = globalThis.fetch;
+    const memberId = "00000000-0000-4000-8000-000000000012";
+    const controller = new AbortController();
+    globalThis.fetch = async (url, request) => {
+      assert.equal(
+        url,
+        "/api/admin/expert-qualifications/" + memberId + "/revoke",
+      );
+      assert.equal(request.method, "POST");
+      assert.equal(request.credentials, "same-origin");
+      assert.equal(request.headers["X-MotionBook-Auth"], "1");
+      assert.equal(request.headers["Content-Type"], "application/json");
+      assert.deepEqual(JSON.parse(request.body), { reason: "검증 사유" });
+      assert.equal(request.signal, controller.signal);
+      return Response.json({ memberId, status: "REVOKED" });
+    };
+    try {
+      assert.deepEqual(
+        await adminMemberApi.revokeQualification(memberId, "검증 사유", {
+          signal: controller.signal,
+        }),
+        { memberId, status: "REVOKED" },
+      );
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+} finally {
+  await vite.close();
+}

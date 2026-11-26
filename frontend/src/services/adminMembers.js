@@ -8,4 +8,11 @@ export const adminMemberApi = {
     ),
   detail: (memberId, { signal } = {}) =>
     memberRequest("/admin/members/" + encodeURIComponent(memberId), { signal }),
+  revokeQualification: (memberId, reason, { signal } = {}) =>
+    memberRequest(
+      "/admin/expert-qualifications/" +
+        encodeURIComponent(memberId) +
+        "/revoke",
+      { method: "POST", body: { reason }, signal },
+    ),
 };

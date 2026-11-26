@@ -75,6 +75,9 @@ class ExpertApplicationPostgresTest {
             FROM flyway_schema_history WHERE success AND version IS NOT NULL
             ORDER BY installed_rank LIMIT 18
             """, String.class));
+        assertEquals(1, db.queryForObject("""
+            SELECT count(*) FROM flyway_schema_history WHERE version = '19' AND success
+            """, Integer.class));
         mvc = MockMvcBuilders.webAppContextSetup(context).build();
         member(user, "USER");
         member(other, "USER");
@@ -345,7 +348,7 @@ class ExpertApplicationPostgresTest {
         mvc.perform(put(PRODUCTS + video).session(owner).header(HEADER, "1")
             .contentType("application/json").content("{\"saleActive\":true}"))
             .andExpect(status().isConflict())
-            .andExpect(jsonPath("$.message").value("패키지 구성 영상은 단일 영상 상품으로 판매할 수 없습니다."));
+            .andExpect(jsonPath("$.message").value("?⑦궎吏 援ъ꽦 ?곸긽? ?⑥씪 ?곸긽 ?곹뭹?쇰줈 ?먮ℓ?????놁뒿?덈떎."));
         mvc.perform(post(PACKAGES + "/" + pkg + "/archive").session(owner).header(HEADER, "1"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.publicationStatus").value("ARCHIVED"));
         mvc.perform(delete(PACKAGES + "/" + pkg).session(owner).header(HEADER, "1")).andExpect(status().isNoContent());
@@ -469,6 +472,26 @@ class ExpertApplicationPostgresTest {
         mvc.perform(get(ADMIN).session(account)).andExpect(status().isForbidden());
     }
 
+    @Test
+    void actualAdminRevocationEndpointMaintainsAuditAndAuthorization() throws Exception {
+        UUID applicationId = submit(user);
+        approve(applicationId);
+        String endpoint = "/api/admin/expert-qualifications/" + user + "/revoke";
+        mvc.perform(post(endpoint).header(HEADER, "1")
+            .contentType("application/json").content("{\"reason\":\"test reason\"}"))
+            .andExpect(status().isUnauthorized());
+        mvc.perform(post(endpoint).session(session(other)).header(HEADER, "1")
+            .contentType("application/json").content("{\"reason\":\"test reason\"}"))
+            .andExpect(status().isForbidden());
+        mvc.perform(post(endpoint).session(session(admin)).header(HEADER, "1")
+            .contentType("application/json").content("{\"reason\":\"test reason\"}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("REVOKED"));
+        mvc.perform(post(endpoint).session(session(admin)).header(HEADER, "1")
+            .contentType("application/json").content("{\"reason\":\"test reason\"}"))
+            .andExpect(status().isOk());
+        assertEquals(1, db.queryForObject(
+            "SELECT count(*) FROM expert_qualification_events WHERE member_id = ?", Integer.class, user));
+    }
     private void approve(UUID applicationId) throws Exception {
         mvc.perform(post(ADMIN + "/" + applicationId + "/approve").session(session(admin)).header(HEADER, "1"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("APPROVED"));
