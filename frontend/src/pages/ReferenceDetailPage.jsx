@@ -31,6 +31,7 @@ export default function ReferenceDetailPage() {
   const { member } = useAuth();
   const login = useLoginReturn();
   const [access, setAccess] = useState(null);
+  const [productSale, setProductSale] = useState(null);
   const [purchaseNotice, setPurchaseNotice] = useState("");
   const [video, setVideo] = useState(null);
   const [feedback, setFeedback] = useState(blank);
@@ -56,8 +57,13 @@ export default function ReferenceDetailPage() {
       referenceApi.feedback.get(id),
       commerceApi.accessVideo(id),
     ])
-      .then(([item, result, rights]) => {
+      .then(async ([item, result, rights]) => {
+        let sale = null;
+        if (member?.memberId === item.expertId) {
+          sale = await commerceApi.productSaleStatus(id).catch(() => null);
+        }
         if (!alive) return;
+        setProductSale(sale);
         setAccess(rights);
         setVideo(item);
         setFeedback(result);
@@ -73,7 +79,7 @@ export default function ReferenceDetailPage() {
     return () => {
       alive = false;
     };
-  }, [id]);
+  }, [id, member?.memberId]);
 
   async function act(callback) {
     if (busy) return;
@@ -110,6 +116,20 @@ export default function ReferenceDetailPage() {
 
   const free = access?.free === true;
   const canView = access?.accessible === true;
+  const packageOnly =
+    video.accessMode === "PACKAGE_ONLY" ||
+    (access?.packageIds?.length > 0 && !access?.individuallyPurchasable);
+  const saleLabel = free
+    ? "바로 이용 가능"
+    : packageOnly
+      ? "패키지 전용"
+      : access?.individuallyPurchasable
+        ? "유료 · 판매 중"
+        : productSale?.status === "UNREGISTERED"
+          ? "판매 미등록"
+          : productSale?.status === "STOPPED"
+            ? "판매 중지"
+            : "현재 구매 불가 (판매 미등록·중지 또는 판매 조건 미충족)";
   const comparable = isUsableCommonReference(video, canView);
   const seconds = Math.round(video.durationSeconds || 0);
   const duration =
@@ -327,11 +347,14 @@ export default function ReferenceDetailPage() {
               <strong>
                 {free
                   ? "무료"
-                  : access?.individuallyPurchasable
-                    ? video.priceKrw.toLocaleString("ko-KR") + "원"
-                    : "패키지 전용"}
+                  : packageOnly
+                    ? "패키지 전용"
+                    : video.priceKrw.toLocaleString("ko-KR") + "원"}
               </strong>
-              <span>{free ? "바로 이용 가능" : "유료 콘텐츠"}</span>
+              <span>{saleLabel}</span>
+              {canView && !free && (
+                <p>기존 이용 권한으로 시청·비교 분석을 이용할 수 있습니다.</p>
+              )}
             </div>
             <p>
               전문가 영상 시청과 해당 영상을 기준으로 한 AI 비교 분석
@@ -347,7 +370,11 @@ export default function ReferenceDetailPage() {
                 ? "이 영상과 내 동작 비교하기 ↗"
                 : free
                   ? "기준 영상 분석 준비 중"
-                  : "구매 기능 준비 중"}
+                  : canView
+                    ? "기준 영상 분석 준비 중"
+                    : packageOnly
+                      ? "패키지 이용권 필요"
+                      : "구매 후 이용 가능"}
             </button>
             {!canView && !free && access?.individuallyPurchasable === false && (
               <p>현재 개별 구매할 수 없는 영상입니다.</p>

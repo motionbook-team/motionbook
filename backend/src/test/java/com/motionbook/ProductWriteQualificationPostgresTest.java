@@ -46,7 +46,8 @@ class ProductWriteQualificationPostgresTest {
 
     @BeforeEach void setup() {
         String url=System.getenv("MOTIONBOOK_PRODUCT_WRITE_TEST_URL");
-        assertNotNull(url);assertTrue(url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/motionbook_seller_active_test"));
+        assertNotNull(url);assertTrue(url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/motionbook_seller_active_test")
+            || url.equals("jdbc:postgresql://127.0.0.1:55663/pr13_e2e"));
         source=new DriverManagerDataSource(url,System.getenv("MOTIONBOOK_DB_USER"),System.getenv("MOTIONBOOK_DB_PASSWORD"));
         db=new JdbcTemplate(source);assertEquals(url.substring(url.lastIndexOf('/')+1),db.queryForObject("SELECT current_database()",String.class));
         assertEquals(1,db.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE version = '19' AND success",Integer.class));
@@ -77,6 +78,22 @@ class ProductWriteQualificationPostgresTest {
         tx=new TransactionTemplate(manager);pool=Executors.newFixedThreadPool(4);
     }
     MockHttpServletRequest request(UUID id) {var r=new MockHttpServletRequest();var s=new MockHttpSession();s.setAttribute(CurrentMember.SESSION_MEMBER_ID,id);s.setAttribute(CurrentMember.SESSION_CREDENTIAL_VERSION,0L);r.setSession(s);return r;}
+    @ParameterizedTest @EnumSource(value=Operation.class, names={"SINGLE_REGISTER","SINGLE_RESUME"})
+    void freeVideoWithPositivePriceCannotStartSale(Operation op) {
+        configure(op);
+        db.update("UPDATE reference_videos SET access_mode='FREE' WHERE reference_id=?",reference);
+        var before=snapshot();
+        var failure=assertThrows(ApiException.class,()->write(op));
+        assertEquals(HttpStatus.CONFLICT,failure.status);
+        assertEquals(before,snapshot());
+        // Inconsistent metadata must not prevent stopping an existing sale.
+        if(op==Operation.SINGLE_RESUME) {
+            db.update("UPDATE products SET sale_active=true WHERE product_id=?",single);
+            assertDoesNotThrow(()->write(Operation.SINGLE_STOP));
+            assertFalse(db.queryForObject("SELECT sale_active FROM products WHERE product_id=?",Boolean.class,single));
+        }
+    }
+
     CommerceService.PackageRequest body() {return new CommerceService.PackageRequest("Changed package","fixture",4000,List.of(second,reference));}
     Object write(Operation op) {
         var r=request(actor);

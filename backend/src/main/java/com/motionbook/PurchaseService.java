@@ -124,7 +124,8 @@ class PurchaseService {
 
     static boolean isPurchasable(VideoCatalog.ReferenceVideo video) {
         return !video.hidden() && "READY".equals(video.processingStatus())
-            && "PUBLISHED".equals(video.publicationStatus()) && video.priceKrw() > 0;
+            && "PUBLISHED".equals(video.publicationStatus()) && video.priceKrw() > 0
+            && ("INDIVIDUAL".equals(video.accessMode()) || "BOTH".equals(video.accessMode()));
     }
 
     public List<PurchaseResponse> history(UUID memberId) {

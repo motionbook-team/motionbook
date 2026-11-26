@@ -63,6 +63,9 @@ const { default: Package } = await vite.ssrLoadModule(
 const { default: Reference } = await vite.ssrLoadModule(
   "/src/pages/ReferenceDetailPage.jsx",
 );
+const { default: ReferenceCards } = await vite.ssrLoadModule(
+  "/src/components/videos/ReferenceCards.jsx",
+);
 const { default: Checkout } = await vite.ssrLoadModule(
   "/src/pages/MockCheckoutPage.jsx",
 );
@@ -98,6 +101,137 @@ const item = {
   ],
 };
 const conflict = () => Object.assign(new Error("conflict"), { status: 409 });
+
+test("reference card prices follow the existing free and package decisions", () => {
+  for (const [fields, price] of [
+    [{ accessMode: "FREE", priceKrw: 0 }, "무료"],
+    [{ accessMode: "FREE", priceKrw: 9998 }, "무료"],
+    [{ accessMode: "INDIVIDUAL", priceKrw: 0 }, "0원"],
+    [{ accessMode: "BOTH", priceKrw: 0 }, "0원"],
+    [{ accessMode: "BOTH", priceKrw: 9998 }, "9,998원"],
+    [{ accessMode: "INDIVIDUAL", priceKrw: 9998 }, "9,998원"],
+    [{ accessMode: "PACKAGE_ONLY", priceKrw: 0 }, "패키지 전용"],
+    [{ packageId: "package", priceKrw: 30000, videos: [] }, "30,000원"],
+  ]) {
+    const view = ReferenceCards({
+      items: [{ referenceId: "reference", title: "Video", ...fields }],
+    });
+    assert.ok(
+      nodes(view).some((n) => n.type === "strong" && text(n) === price),
+    );
+  }
+});
+
+test("reference detail separates sale states without removing existing access", async () => {
+  for (const [
+    owner,
+    mode,
+    purchasable,
+    status,
+    accessible,
+    expected,
+    price = 9998,
+  ] of [
+    [false, "FREE", false, null, true, "바로 이용 가능"],
+    [false, "FREE", false, null, true, "바로 이용 가능", 0],
+    [
+      false,
+      "INDIVIDUAL",
+      false,
+      null,
+      false,
+      "현재 구매 불가 (판매 미등록·중지 또는 판매 조건 미충족)",
+      0,
+    ],
+    [
+      false,
+      "BOTH",
+      false,
+      null,
+      false,
+      "현재 구매 불가 (판매 미등록·중지 또는 판매 조건 미충족)",
+      0,
+    ],
+    [false, "BOTH", true, null, false, "유료 · 판매 중"],
+    [false, "INDIVIDUAL", true, null, false, "유료 · 판매 중"],
+    [true, "INDIVIDUAL", false, "UNREGISTERED", false, "판매 미등록"],
+    [true, "INDIVIDUAL", false, "STOPPED", true, "판매 중지"],
+    [false, "PACKAGE_ONLY", false, null, true, "패키지 전용"],
+    [
+      false,
+      "INDIVIDUAL",
+      false,
+      null,
+      false,
+      "현재 구매 불가 (판매 미등록·중지 또는 판매 조건 미충족)",
+    ],
+  ]) {
+    hooks.reset();
+    referenceApi.get = async () => ({
+      referenceId: "reference",
+      expertId: owner ? "buyer" : "seller",
+      title: "Video",
+      exerciseId: "SQUAT",
+      processingStatus: "READY",
+      accessMode: mode,
+      priceKrw: price,
+    });
+    referenceApi.feedback.get = async () => ({
+      reviews: [],
+      comments: [],
+      likes: 0,
+      myReview: {},
+    });
+    let saleReads = 0;
+    commerceApi.productSaleStatus = async () => {
+      saleReads++;
+      return { status };
+    };
+    commerceApi.accessVideo = async () => ({
+      accessible,
+      free: mode === "FREE",
+      individuallyPurchasable: purchasable,
+      packageIds: mode === "PACKAGE_ONLY" ? ["package"] : [],
+    });
+    hooks.render(Reference);
+    await hooks.settle();
+    const view = hooks.render(Reference);
+    assert.ok(
+      nodes(view).some((n) => n.type === "span" && text(n) === expected),
+      expected,
+    );
+    assert.equal(saleReads, owner ? 1 : 0);
+    if (["INDIVIDUAL", "BOTH"].includes(mode)) {
+      const expectedPrice = price.toLocaleString("ko-KR") + "원";
+      assert.ok(text(view).includes(expectedPrice));
+      const card = ReferenceCards({
+        items: [
+          {
+            referenceId: "reference",
+            title: "Video",
+            accessMode: mode,
+            priceKrw: price,
+          },
+        ],
+      });
+      assert.ok(
+        nodes(card).some(
+          (n) => n.type === "strong" && text(n) === expectedPrice,
+        ),
+      );
+    }
+    if (accessible)
+      assert.equal(
+        button(view, "이 영상과 내 동작 비교하기 ↗").props.disabled,
+        false,
+      );
+    if (!purchasable)
+      assert.equal(
+        button(view, "개별 영상 테스트 구매 (실제 결제 없음)"),
+        undefined,
+      );
+  }
+});
 
 test("package purchase flag is fail closed while existing ownership still permits comparison", async () => {
   for (const purchasable of [true, false, undefined]) {

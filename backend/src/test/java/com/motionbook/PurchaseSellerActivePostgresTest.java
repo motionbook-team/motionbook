@@ -45,7 +45,8 @@ class PurchaseSellerActivePostgresTest {
     void prepare() {
         String url = System.getenv("MOTIONBOOK_SELLER_PG_TEST_URL");
         assertNotNull(url);
-        assertTrue(url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/motionbook_seller_active_test"));
+        assertTrue(url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/motionbook_seller_active_test")
+            || url.equals("jdbc:postgresql://127.0.0.1:55663/pr13_e2e"));
         assertFalse(url.contains(":55433/"));
         source = new DriverManagerDataSource(url, System.getenv("MOTIONBOOK_DB_USER"),
             System.getenv("MOTIONBOOK_DB_PASSWORD"));
@@ -116,6 +117,32 @@ class PurchaseSellerActivePostgresTest {
         session.setAttribute(CurrentMember.SESSION_CREDENTIAL_VERSION, 0L);
         r.setSession(session);
         return r;
+    }
+
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"FREE,5000", "INDIVIDUAL,0", "BOTH,0"})
+    void inconsistentStandaloneOfferCannotBePurchased(String mode, int price) {
+        db.update("UPDATE reference_videos SET access_mode=?,price_krw=? WHERE reference_id=?",mode,price,reference);
+        denied(false);
+        assertFalse(commerce.access(reference,request(buyer)).individuallyPurchasable());
+        assertEquals(HttpStatus.NOT_FOUND,assertThrows(ApiException.class,
+            ()->purchases.lookupByReference(reference)).status);
+    }
+
+    @Test
+    void existingPurchaseSurvivesInconsistentModeAndStillRefunds() {
+        var original=buy(false).purchase();
+        db.update("UPDATE reference_videos SET access_mode='FREE' WHERE reference_id=?",reference);
+        var retry=buy(false);
+        assertFalse(retry.created());
+        assertEquals(original.purchaseId(),retry.purchase().purchaseId());
+        assertEquals(1,count(single));
+        assertTrue(purchases.entitled(buyer,reference));
+        assertEquals(1,purchases.history(buyer).size());
+        assertEquals("REFUNDED",purchases.refund(buyer,original.purchaseId(),"ACCIDENTAL_PURCHASE",null).status());
+        assertFalse(purchases.entitled(buyer,reference));
+        assertEquals(HttpStatus.CONFLICT,assertThrows(ApiException.class,()->buy(false)).status);
+        assertEquals(1,count(single));
     }
 
     private void denied(boolean pack) {
