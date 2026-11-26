@@ -1,3 +1,4 @@
+import { refreshPurchaseConflict } from "../services/purchaseAvailability.js";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { useAuth } from "../context/authContext.js";
@@ -183,14 +184,16 @@ function LiveCheckout({ referenceId, returnTo }) {
 
   if (!lookup)
     return <MockCheckoutCard live phase="loading" returnTo={returnTo} />;
-  if (lookup.failure) {
-    const { status } = lookup.failure;
+  if (lookup.failure || error?.status === 409) {
+    const status = lookup.failure?.status;
     const message =
-      status === 404
-        ? "현재 구매할 수 있는 상품이 없습니다."
-        : status === 409
-          ? "상품 설정에 문제가 있습니다. 관리자에게 문의해 주세요."
-          : "상품 정보를 불러오지 못했습니다. 다시 접속해 주세요.";
+      error?.status === 409
+        ? error.message
+        : status === 404
+          ? "현재 구매할 수 있는 상품이 없습니다."
+          : status === 409
+            ? "상품 설정에 문제가 있습니다. 관리자에게 문의해 주세요."
+            : "상품 정보를 불러오지 못했습니다. 다시 접속해 주세요.";
     return (
       <MockCheckoutCard
         live
@@ -209,7 +212,17 @@ function LiveCheckout({ referenceId, returnTo }) {
     try {
       setPurchase(await purchaseApi.buy(lookup.product.productId));
     } catch (failure) {
-      setError(failure);
+      if (failure.status === 409) {
+        const refreshed = await refreshPurchaseConflict(failure, () =>
+          purchaseApi.product(referenceId),
+        );
+        setLookup(
+          refreshed.data
+            ? { product: refreshed.data }
+            : { failure: { status: 404 } },
+        );
+        setError({ status: 409, message: refreshed.message });
+      } else setError(failure);
     } finally {
       pending.current = false;
       setBusy(false);

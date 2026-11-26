@@ -1,3 +1,4 @@
+import { refreshPurchaseConflict } from "../services/purchaseAvailability.js";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { referenceApi } from "../services/references.js";
@@ -348,6 +349,9 @@ export default function ReferenceDetailPage() {
                   ? "기준 영상 분석 준비 중"
                   : "구매 기능 준비 중"}
             </button>
+            {!canView && !free && access?.individuallyPurchasable === false && (
+              <p>현재 개별 구매할 수 없는 영상입니다.</p>
+            )}
             {!canView && access?.individuallyPurchasable && (
               <button
                 type="button"
@@ -367,8 +371,18 @@ export default function ReferenceDetailPage() {
                       "테스트 구매 완료: 시청 및 자세 비교 이용 가능",
                     );
                   } catch (e) {
-                    if (e.status === 401) login({ expired: true });
-                    else setActionError(e.message);
+                    if (e.status === 401) {
+                      login({ expired: true });
+                    } else if (e.status === 409) {
+                      setAccess(null);
+                      const refreshed = await refreshPurchaseConflict(e, () =>
+                        commerceApi.accessVideo(id),
+                      );
+                      setAccess(refreshed.data);
+                      setActionError(refreshed.message);
+                    } else {
+                      setActionError(e.message);
+                    }
                   } finally {
                     setBusy(false);
                   }
