@@ -22,7 +22,7 @@ const memberIdPattern =
   "[a-f\\d]{8}-[a-f\\d]{4}-[a-f\\d]{4}-[a-f\\d]{4}-[a-f\\d]{12}";
 const memberId = new RegExp("^" + memberIdPattern + "$", "i");
 const detailPath = new RegExp(
-  "^/(?:admin/(?:members|expert-applications)|videos|packages|checkout)/" +
+  "^/(?:admin/(?:members|expert-applications)|videos|packages|checkout|payments/kakaopay)/" +
     memberIdPattern +
     "$",
   "i",
@@ -46,6 +46,23 @@ export function memberReturnPath(candidate) {
   }
   if (!query) return "/account";
   const params = new URLSearchParams(query);
+  if (
+    new RegExp("^/payments/kakaopay/" + memberIdPattern + "$", "i").test(path)
+  ) {
+    const keys = [...params.keys()];
+    const result = params.get("result");
+    if (
+      new Set(keys).size !== keys.length ||
+      keys.some((key) => !["state", "result", "pg_token"].includes(key)) ||
+      !isLoginReturnId(params.get("state")) ||
+      !["success", "cancel", "fail"].includes(result) ||
+      (result === "success"
+        ? !/^[^\u0000-\u0020\u007f]{1,1000}$/.test(params.get("pg_token") || "")
+        : params.has("pg_token"))
+    )
+      return "/account";
+    return path + "?" + params.toString();
+  }
   const tab = params.get("tab");
   if (
     params.size === 1 &&

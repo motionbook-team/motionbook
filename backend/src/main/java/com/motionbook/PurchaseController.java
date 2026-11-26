@@ -22,10 +22,17 @@ public class PurchaseController {
 
     private final CurrentMember members;
     private final PurchaseService purchases;
+    private final KakaoPaymentService payments;
 
     PurchaseController(CurrentMember members, PurchaseService purchases) {
+        this(members,purchases,null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    PurchaseController(CurrentMember members, PurchaseService purchases, KakaoPaymentService payments) {
         this.members = members;
         this.purchases = purchases;
+        this.payments = payments;
     }
 
     @PostMapping("/purchases")
@@ -52,8 +59,13 @@ public class PurchaseController {
     @PostMapping("/purchases/{purchaseId}/refund")
     public PurchaseResponse refund(@PathVariable UUID purchaseId, @RequestBody RefundRequest body,
                                    HttpServletRequest request) {
-        return purchases.refund(members.require(request).memberId(), purchaseId,
-            body.refundReason(), body.refundDetail());
+        UUID member=members.require(request).memberId();
+        if (payments!=null && (!"1".equals(request.getHeader("X-MotionBook-Auth"))
+            || "cross-site".equals(request.getHeader("Sec-Fetch-Site"))))
+            throw new ApiException(HttpStatus.FORBIDDEN,"허용되지 않은 변경 요청입니다.");
+        return payments==null
+            ? purchases.refund(member,purchaseId,body.refundReason(),body.refundDetail())
+            : payments.refund(member,purchaseId,body.refundReason(),body.refundDetail());
     }
 
     @GetMapping("/references/{referenceId}/entitlement")

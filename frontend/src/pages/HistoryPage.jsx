@@ -91,6 +91,7 @@ function HistoryRecords({ records, onBrowse }) {
 
 export function PurchaseEntry({ item, onRefund }) {
   const [refundOpen, setRefundOpen] = useState(false);
+  const [paymentOrderId, setPaymentOrderId] = useState(null);
   const [reason, setReason] = useState("");
   const [detail, setDetail] = useState("");
   const [actionError, setActionError] = useState("");
@@ -121,6 +122,7 @@ export function PurchaseEntry({ item, onRefund }) {
       setRefundOpen(false);
     } catch (failure) {
       setActionError(failure.message);
+      setPaymentOrderId(failure.paymentOrderId || null);
     } finally {
       pending.current = false;
       setBusy(false);
@@ -219,6 +221,11 @@ export function PurchaseEntry({ item, onRefund }) {
             <p role="alert" className={styles.refundError}>
               {actionError}
             </p>
+          )}
+          {paymentOrderId && (
+            <Link to={"/payments/kakaopay/" + paymentOrderId}>
+              카카오페이 환불 상태 확인·복구
+            </Link>
           )}
           <div className={styles.refundFormActions}>
             <button

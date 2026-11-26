@@ -1,4 +1,5 @@
 import { apiRequest } from "./apiClient.js";
+import { kakaoPaymentApi } from "./kakaoPayments.js";
 
 export const purchaseApi = {
   product: (referenceId, { signal } = {}) =>
@@ -8,11 +9,22 @@ export const purchaseApi = {
   buy: (productId) =>
     apiRequest("/purchases", { method: "POST", body: { productId } }),
   history: ({ signal } = {}) => apiRequest("/purchases/me", { signal }),
-  refund: (purchaseId, body) =>
-    apiRequest("/purchases/" + encodeURIComponent(purchaseId) + "/refund", {
-      method: "POST",
-      body,
-    }),
+  refund: async (purchaseId, body) => {
+    try {
+      return await apiRequest(
+        "/purchases/" + encodeURIComponent(purchaseId) + "/refund",
+        { method: "POST", body },
+      );
+    } catch (error) {
+      if (error.status === 409) {
+        const order = await kakaoPaymentApi
+          .forPurchase(purchaseId)
+          .catch(() => null);
+        if (order) error.paymentOrderId = order.orderId;
+      }
+      throw error;
+    }
+  },
 };
 
 export const refundReasons = {

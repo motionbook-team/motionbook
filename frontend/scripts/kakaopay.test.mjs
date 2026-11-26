@@ -1,0 +1,274 @@
+import assert from "node:assert/strict";
+import { after, test } from "node:test";
+import { createServer } from "vite";
+import { memberReturnPath } from "../src/pages/memberNavigation.js";
+import { kakaoPaymentHashReturn } from "../src/services/kakaoPaymentReturn.js";
+
+const uuid = "00000000-0000-4000-8000-000000000021";
+const id = "virtual:kakaopay-hooks";
+const source = `
+let slots=[], cursor=0, effects=[], member={memberId:'buyer'}, search='';
+export const routes=[];
+export function reset(query='',signedIn=true){slots=[];cursor=0;effects=[];member=signedIn?{memberId:'buyer'}:null;search=query;routes.length=0;}
+export function render(Component,props={}){cursor=0;return Component(props);}
+export function useState(initial){const n=cursor++;if(!(n in slots))slots[n]=initial;return [slots[n],v=>{slots[n]=typeof v==='function'?v(slots[n]):v;}];}
+export function useRef(initial){const n=cursor++;if(!(n in slots))slots[n]={current:initial};return slots[n];}
+export function useEffect(effect){const n=cursor++;if(!(n in slots)){slots[n]=true;effects.push(effect);}}
+export function useCallback(fn){return fn;}
+export async function settle(){for(const effect of effects.splice(0))effect();await new Promise(resolve=>setImmediate(resolve));}
+export function useAuth(){return {member,loading:false,expire(){}};}
+export function useNavigate(){return (...args)=>routes.push(args);}
+export function useLocation(){return {pathname:'/payments/kakaopay/${uuid}',search};}
+export function useParams(){return {orderId:'${uuid}'};}
+export function Link(){return null;}
+`;
+const vite = await createServer({
+  server: { middlewareMode: true, ws: false },
+  appType: "custom",
+  logLevel: "error",
+  plugins: [
+    {
+      name: "kakaopay-component-hooks",
+      enforce: "pre",
+      resolveId(value) {
+        if (value === id) return "\0" + id;
+      },
+      load(value) {
+        if (value === "\0" + id) return source;
+      },
+      transform(code, path) {
+        if (
+          /\/(KakaoPayButton\.jsx|KakaoPaymentPage\.jsx|useLoginReturn\.js)$/.test(
+            path.replaceAll("\\", "/"),
+          )
+        )
+          return code.replace(
+            /from "(?:react|react-router|(?:\.\.\/)+context\/authContext\.js)"/g,
+            `from "${id}"`,
+          );
+      },
+    },
+  ],
+});
+after(() => vite.close());
+const hooks = await vite.ssrLoadModule(id);
+const { default: Button } = await vite.ssrLoadModule(
+  "/src/components/videos/KakaoPayButton.jsx",
+);
+const { default: Page } = await vite.ssrLoadModule(
+  "/src/pages/KakaoPaymentPage.jsx",
+);
+const { kakaoPaymentApi: api } = await vite.ssrLoadModule(
+  "/src/services/kakaoPayments.js",
+);
+const { purchaseApi } = await vite.ssrLoadModule("/src/services/purchases.js");
+function nodes(root) {
+  if (Array.isArray(root)) return root.flatMap(nodes);
+  if (!root || typeof root !== "object") return [];
+  return [root, ...nodes(root.props?.children)];
+}
+function text(root) {
+  if (Array.isArray(root)) return root.map(text).join("");
+  if (root == null || typeof root === "boolean") return "";
+  return typeof root === "object" ? text(root.props?.children) : String(root);
+}
+
+test("payment API forwards identity cookies and mutation headers without accepting a client amount", async () => {
+  const originalFetch = globalThis.fetch;
+  const seen = [];
+  globalThis.fetch = async (url, request) => {
+    seen.push({ url, request });
+    return Response.json({ orderId: uuid });
+  };
+  try {
+    await api.ready("product", "SINGLE");
+    await api.approve(uuid, uuid, "fixture-token");
+    await api.get(uuid);
+    await api.reconcile(uuid);
+    await api.abandon(uuid, uuid);
+    assert.deepEqual(JSON.parse(seen[0].request.body), {
+      productId: "product",
+      productType: "SINGLE",
+    });
+    assert.ok(seen[0].url.endsWith("/payments/kakaopay/orders"));
+    for (const { request } of seen) {
+      assert.equal(request.credentials, "same-origin");
+      assert.equal(request.headers.Authorization, undefined);
+      if (request.method !== "GET")
+        assert.equal(request.headers["X-MotionBook-Auth"], "1");
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("test payment button is hidden without settings and both product types use server quotes", async () => {
+  const realWindow = globalThis.window;
+  const redirected = [];
+  globalThis.window = { location: { assign: (url) => redirected.push(url) } };
+  try {
+    hooks.reset();
+    api.config = async () => ({ enabled: false });
+    hooks.render(Button);
+    await hooks.settle();
+    assert.equal(hooks.render(Button), null);
+    for (const pack of [false, true]) {
+      hooks.reset();
+      let reads = 0,
+        starts = 0;
+      api.config = async () => ({ enabled: true });
+      purchaseApi.product = async (reference) => {
+        reads++;
+        assert.equal(reference, "reference");
+        return { productId: "single" };
+      };
+      api.ready = async (product, type) => {
+        starts++;
+        assert.equal(product, pack ? "package" : "single");
+        assert.equal(type, pack ? "PACKAGE" : "SINGLE");
+        return {
+          status: "READY",
+          redirectUrl: "https://online-pay.kakao.com/test",
+        };
+      };
+      const props = pack
+        ? { packageId: "package" }
+        : { referenceId: "reference" };
+      hooks.render(Button, props);
+      await hooks.settle();
+      const button = nodes(hooks.render(Button, props)).find(
+        (n) => n.type === "button",
+      );
+      await Promise.all([button.props.onClick(), button.props.onClick()]);
+      assert.equal(starts, 1);
+      assert.equal(reads, pack ? 0 : 1);
+    }
+    assert.equal(redirected.length, 2);
+  } finally {
+    globalThis.window = realWindow;
+  }
+});
+
+test("callback approves only success and fail/cancel do not grant access", async () => {
+  for (const result of ["success", "fail", "cancel"]) {
+    const query =
+      `?state=${uuid}&result=${result}` +
+      (result === "success" ? "&pg_token=fixture-token" : "");
+    hooks.reset(query);
+    let approvals = 0,
+      abandons = 0;
+    api.approve = async (order, state, token) => {
+      approvals++;
+      assert.equal(order, uuid);
+      assert.equal(state, uuid);
+      assert.equal(token, "fixture-token");
+      return { status: "COMPLETED", amountKrw: 9998 };
+    };
+    api.abandon = async () => {
+      abandons++;
+      return { status: "FAILED", amountKrw: 9998 };
+    };
+    hooks.render(Page);
+    await hooks.settle();
+    const view = hooks.render(Page);
+    assert.equal(approvals, result === "success" ? 1 : 0);
+    assert.equal(abandons, result === "success" ? 0 : 1);
+    assert.match(
+      text(view),
+      result === "success" ? /구매 완료/ : /결제가 완료되지/,
+    );
+  }
+});
+
+test("uncertain payment and refund states can be reconciled without a second approval", async () => {
+  hooks.reset();
+  let reconciles = 0;
+  api.get = async () => ({ status: "RECOVERY_REQUIRED", amountKrw: 9998 });
+  api.reconcile = async () => {
+    reconciles++;
+    return { status: "CANCELED", amountKrw: 9998 };
+  };
+  hooks.render(Page);
+  await hooks.settle();
+  const view = hooks.render(Page);
+  assert.match(text(view), /추가 결제를 진행하지/);
+  await nodes(view)
+    .find((n) => n.type === "button")
+    .props.onClick();
+  assert.equal(reconciles, 1);
+  assert.match(text(hooks.render(Page)), /전액 취소 완료/);
+});
+
+test("payment callback login returns accept only the fixed route and expected parameters", () => {
+  const path = `/payments/kakaopay/${uuid}`;
+  const query = `state=${uuid}&result=success&pg_token=fixture-token`;
+  assert.equal(memberReturnPath(path), path);
+  assert.equal(memberReturnPath(path + "?" + query), path + "?" + query);
+  for (const candidate of [
+    path + "?" + query + "&next=https://example.com",
+    path + "?" + query + "&pg_token=other",
+    "https://example.com" + path,
+    path + `?state=bad&result=cancel`,
+  ])
+    assert.equal(memberReturnPath(candidate), "/account");
+});
+
+test("ordinary success, fail and cancel callbacks enter HashRouter without losing parameters", () => {
+  for (const result of ["success", "fail", "cancel"]) {
+    const query = new URLSearchParams({ state: uuid, result });
+    if (result === "success")
+      query.set("pg_token", "opaque+token/with=encoding");
+    const incoming = new URL(
+      `http://127.0.0.1:5182/payments/kakaopay/${uuid}?${query}`,
+    );
+    const normalized = kakaoPaymentHashReturn(incoming);
+    const url = new URL(normalized, incoming.origin);
+    assert.equal(url.pathname, "/");
+    assert.equal(url.search, "");
+    const route = url.hash.slice(1);
+    assert.equal(route.split("?")[0], `/payments/kakaopay/${uuid}`);
+    assert.equal(memberReturnPath(route), route); // The same route survives a login round-trip.
+    const params = new URLSearchParams(route.split("?")[1]);
+    assert.equal(params.get("state"), uuid);
+    assert.equal(params.get("result"), result);
+    assert.equal(
+      params.get("pg_token"),
+      result === "success" ? "opaque+token/with=encoding" : null,
+    );
+    assert.equal(kakaoPaymentHashReturn(url), null); // Reloading never rewrites an existing hash.
+  }
+});
+
+test("callback normalization never rewrites other routes, conflicting hashes or malformed returns", () => {
+  for (const url of [
+    "http://127.0.0.1:5182/library",
+    `http://127.0.0.1:5182/payments/kakaopay/${uuid}?state=${uuid}&result=success`,
+    `http://127.0.0.1:5182/payments/kakaopay/${uuid}?state=${uuid}&result=cancel&next=https://example.com`,
+    `http://127.0.0.1:5182/payments/kakaopay/${uuid}?state=${uuid}&result=cancel&state=${uuid}`,
+    `http://127.0.0.1:5182/payments/kakaopay/${uuid}?state=${uuid}&result=cancel#/library`,
+  ])
+    assert.equal(kakaoPaymentHashReturn(new URL(url)), null);
+});
+
+test("normalized callbacks deliver the same opaque token and order on repeated returns", async () => {
+  const incoming = new URL(
+    `http://127.0.0.1:5182/payments/kakaopay/${uuid}?state=${uuid}&result=success&pg_token=opaque%2Btoken%2Fwith%3Dencoding`,
+  );
+  const route = kakaoPaymentHashReturn(incoming).slice(2);
+  const query = route.slice(route.indexOf("?"));
+  let approvals = 0;
+  api.approve = async (order, state, token) => {
+    approvals++;
+    assert.equal(order, uuid);
+    assert.equal(state, uuid);
+    assert.equal(token, "opaque+token/with=encoding");
+    return { status: "COMPLETED", amountKrw: 1000 };
+  };
+  for (let repeat = 0; repeat < 2; repeat++) {
+    hooks.reset(query);
+    hooks.render(Page);
+    await hooks.settle();
+    assert.match(text(hooks.render(Page)), /구매 완료/);
+  }
+  assert.equal(approvals, 2); // Backend idempotency must return the same purchase; no client-only claim.
+});
