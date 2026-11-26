@@ -57,7 +57,15 @@ test("학습실·기록 메뉴를 마이페이지에 모으고 나머지 헤더�
     const { AppContext } = await vite.ssrLoadModule(
       "/src/context/appContext.js",
     );
-    const render = (Component, member = null, role = "user") =>
+    const { ExpertQualificationContext } = await vite.ssrLoadModule(
+      "/src/context/expertQualificationContext.js",
+    );
+    const render = (
+      Component,
+      member = null,
+      role = "user",
+      qualificationStatus = "NONE",
+    ) =>
       renderToStaticMarkup(
         createElement(
           MemoryRouter,
@@ -68,22 +76,25 @@ test("학습실·기록 메뉴를 마이페이지에 모으고 나머지 헤더�
             createElement(
               AuthContext.Provider,
               { value: { member, loading: false } },
-              createElement(Component),
+              createElement(
+                ExpertQualificationContext.Provider,
+                { value: { summary: { qualificationStatus } } },
+                createElement(Component),
+              ),
             ),
           ),
         ),
       );
     const page = render(MyPage);
     for (const [path, label] of [
-      ["/my-learning", "내 학습실"],
       ["/history", "내 운동 기록"],
       ["/history?tab=learning", "구매 내역"],
-      ["/account", "내 정보 관리"],
+      ["/login", "로그인"],
     ]) {
       assert.ok(page.includes(`href="${path}"`));
       assert.ok(page.includes(label));
     }
-    assert.equal((page.match(/<li/g) ?? []).length, 4);
+    assert.equal((page.match(/<li/g) ?? []).length, 2);
     assert.match(page, /aria-labelledby="mypage-activity"/);
     assert.doesNotMatch(page, /href="\/expert\/manage/);
     const memberPage = render(MyPage, {
@@ -94,6 +105,11 @@ test("학습실·기록 메뉴를 마이페이지에 모으고 나머지 헤더�
     });
     assert.match(memberPage, /운동 회원/);
     assert.match(memberPage, /src="\/api\/auth\/me\/profile-image"/);
+    assert.equal(
+      (memberPage.match(/href="\/history\?tab=learning"/g) ?? []).length,
+      1,
+    );
+    assert.doesNotMatch(memberPage, /href="\/my-learning"/);
     assert.doesNotMatch(memberPage, /href="\/admin\/members"/);
     const adminPage = render(MyPage, { memberId: "admin", role: "ADMIN" });
     assert.match(adminPage, /href="\/admin\/members"/);
@@ -115,8 +131,21 @@ test("학습실·기록 메뉴를 마이페이지에 모으고 나머지 헤더�
       assert.ok(header.includes(member ? "내 계정" : "로그인하기"));
     }
     assert.match(
-      render(Header, { memberId: "expert", role: "EXPERT" }, "expert"),
+      render(Header, { memberId: "expert", role: "USER" }, "expert", "ACTIVE"),
       /전문가 개인 페이지/,
+    );
+    assert.doesNotMatch(
+      render(
+        Header,
+        { memberId: "expert", role: "EXPERT" },
+        "expert",
+        "REVOKED",
+      ),
+      /전문가 개인 페이지/,
+    );
+    assert.doesNotMatch(
+      render(Header, { memberId: "admin", role: "ADMIN" }, "admin"),
+      /전문가 콘텐츠 센터/,
     );
     assert.match(
       render(Header, { memberId: "admin", role: "ADMIN" }, "admin"),

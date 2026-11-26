@@ -6,7 +6,7 @@ import {
   MemberLinks,
 } from "../components/members/MemberDetails.jsx";
 import styles from "./AuthPage.module.css";
-import useExpertAccess from "../components/members/useExpertAccess.js";
+import { useExpertQualification } from "../context/expertQualificationContext.js";
 
 export default function RoleAccountPage({ role }) {
   const { expire, refresh } = useAuth();
@@ -16,7 +16,8 @@ export default function RoleAccountPage({ role }) {
   const requestKey = role + ":" + attempt;
   const account = response?.key === requestKey ? response.member : null;
   const error = response?.key === requestKey ? response.error : null;
-  const expertAccess = useExpertAccess(expert ? null : account);
+  const { summary } = useExpertQualification();
+  const qualification = summary?.qualificationStatus;
 
   useEffect(() => {
     const abort = new AbortController();
@@ -63,7 +64,12 @@ export default function RoleAccountPage({ role }) {
             <MemberDetails member={account} />
             <MemberLinks
               role={account.role}
-              expertAccess={expert || expertAccess.allowed}
+              expertAccess={expert || qualification === "ACTIVE"}
+              salesAccess={
+                expert ||
+                qualification === "ACTIVE" ||
+                qualification === "REVOKED"
+              }
             />
           </>
         ) : (

@@ -49,7 +49,7 @@ export default function AdminMembersPage() {
         <div className="eyeline">MEMBER DIRECTORY</div>
         <h1>회원 조회</h1>
         <p className={styles.intro}>
-          회원 정보를 검색하고 상세 내용을 확인할 수 있습니다.
+          이메일을 선택하면 회원 상세를 확인할 수 있습니다.
         </p>
         <form className={styles.filters} onSubmit={search}>
           <label>
@@ -116,27 +116,27 @@ export default function AdminMembersPage() {
                     <tr>
                       <th scope="col">이메일</th>
                       <th scope="col">회원 유형</th>
-                      <th scope="col">가입 시각</th>
-                      <th scope="col">상세</th>
+                      <th scope="col" className={styles.joined}>
+                        가입 시각
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
                     {result.items.map((member) => (
                       <tr key={member.memberId}>
-                        <td>{member.email}</td>
-                        <td>{memberRoleNames[member.role] || member.role}</td>
-                        <td>
-                          <time dateTime={member.createdAt}>
-                            {new Date(member.createdAt).toLocaleString("ko-KR")}
-                          </time>
-                        </td>
                         <td>
                           <Link
                             to={"/admin/members/" + member.memberId}
                             aria-label={member.email + " 상세 보기"}
                           >
-                            보기 ↗
+                            {member.email} <span aria-hidden="true">↗</span>
                           </Link>
+                        </td>
+                        <td>{memberRoleNames[member.role] || member.role}</td>
+                        <td className={styles.joined}>
+                          <time dateTime={member.createdAt}>
+                            {new Date(member.createdAt).toLocaleString("ko-KR")}
+                          </time>
                         </td>
                       </tr>
                     ))}

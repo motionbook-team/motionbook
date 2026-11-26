@@ -67,8 +67,33 @@
 }
 .tableWrap a {
   color: var(--forest);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   text-decoration: underline;
+}
+.applicationList {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+}
+.applicationList li {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.applicationList a {
+  color: var(--forest);
+  font-weight: 700;
+}
+.reviewActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.reviewActions p {
+  flex-basis: 100%;
 }
 .pagination {
   display: flex;
@@ -103,8 +128,16 @@
   .filters label {
     width: 100%;
   }
+  .tableWrap td:first-child {
+    min-width: 0;
+  }
+  .tableWrap .joined {
+    display: none;
+  }
 }
 
 /* MotionBook shared radius: explicit component classes. */
-:where(.panel) { border-radius: var(--radius-surface); }
+:where(.panel) {
+  border-radius: var(--radius-surface);
+}
 /* end shared radius */

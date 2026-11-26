@@ -57,6 +57,10 @@ a.card:hover {
   object-fit: cover;
 }
 
+.avatar span {
+  font-size: 1.5rem;
+}
+
 .identity {
   display: grid;
   gap: 4px;

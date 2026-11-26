@@ -8,6 +8,7 @@ import {
   memberLinks,
   memberReturnPath,
   loginCancelPath,
+  memberWorkspaces,
 } from "../src/pages/memberNavigation.js";
 
 test("login return path accepts only A private routes", () => {
@@ -19,7 +20,10 @@ test("login return path accepts only A private routes", () => {
     "/expert/account",
     "/expert/manage",
     "/admin/account",
+    "/admin",
     "/admin/members",
+    "/admin/expert-applications",
+    "/admin/expert-applications/00000000-0000-4000-8000-000000000001",
     "/admin/members/00000000-0000-4000-8000-000000000001",
   ])
     assert.equal(memberReturnPath(path), path);
@@ -28,7 +32,6 @@ test("login return path accepts only A private routes", () => {
     "https://example.com",
     "//example.com",
     "/\\example.com",
-    "/admin",
     "/account?next=https://example.com",
     {},
     "javascript:alert(1)",
@@ -46,6 +49,7 @@ test("login returns to the original workout or product with only supported route
     `/videos/${id}`,
     `/packages/${id}`,
     `/checkout/${id}`,
+    "/history?tab=learning",
   ]) {
     assert.equal(memberReturnPath(path), path);
     assert.equal(loginCancelPath(path), path);
@@ -53,6 +57,10 @@ test("login returns to the original workout or product with only supported route
   const report = `/report?analysisId=${job}`;
   assert.equal(memberReturnPath(report), report);
   assert.equal(loginCancelPath(report), "/");
+  assert.equal(
+    memberReturnPath("/expert/manage?tab=videos"),
+    "/expert/manage?tab=videos",
+  );
   for (const invalid of [
     "https://example.invalid",
     "//example.invalid",
@@ -64,6 +72,9 @@ test("login returns to the original workout or product with only supported route
     `/compare?referenceId=${id}&mode=unexpected`,
     `/compare?referenceId=${id}%0A`,
     `/report?analysisId=${job}&extra=1`,
+    "/history?tab=learning&demo=records",
+    "/history?tab=learning&tab=analysis",
+    "/expert/manage?tab=unexpected",
   ]) {
     assert.equal(memberReturnPath(invalid), "/account");
     assert.equal(loginCancelPath(invalid), "/");
@@ -103,14 +114,27 @@ test("active administrators retain both expert and administrator links", () => {
   assert.ok(paths.includes("/account/sales"));
 });
 
-test("members can reach read-only sales without expert activity permission", () => {
+test("revoked members retain only read-only sales in their expert navigation", () => {
   for (const role of ["USER", "EXPERT", "ADMIN"]) {
-    const paths = memberLinks(role, false).map(({ to }) => to);
+    assert.ok(!memberLinks(role).some(({ to }) => to === "/account/sales"));
+    const paths = memberLinks(role, false, true).map(({ to }) => to);
     assert.ok(paths.includes("/account/sales"));
     assert.ok(!paths.includes("/expert/manage"));
     assert.ok(!paths.includes("/expert/account"));
     if (role === "ADMIN") assert.ok(paths.includes("/admin/members"));
   }
+});
+
+test("workspace navigation keeps the administrator role separate from active expert qualification", () => {
+  assert.deepEqual(memberWorkspaces("USER", "ACTIVE"), ["user", "expert"]);
+  assert.deepEqual(memberWorkspaces("EXPERT", "REVOKED"), ["user"]);
+  assert.deepEqual(memberWorkspaces("EXPERT", "NONE"), ["user"]);
+  assert.deepEqual(memberWorkspaces("ADMIN", "NONE"), ["user", "admin"]);
+  assert.deepEqual(memberWorkspaces("ADMIN", "ACTIVE"), [
+    "user",
+    "expert",
+    "admin",
+  ]);
 });
 
 const vite = await createServer({

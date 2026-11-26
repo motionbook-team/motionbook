@@ -54,7 +54,7 @@ export default function ContentStudioHero() {
       </div>
       <div className={styles.heroMetrics} aria-label="콘텐츠 현황">
         <div>
-          <span>전체 컨텐츠</span>
+          <span>전체 콘텐츠</span>
           <strong>{contentCount.toString().padStart(2, "0")}</strong>
           <small>등록된 콘텐츠</small>
         </div>

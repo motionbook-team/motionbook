@@ -360,8 +360,18 @@ export default function HistoryPage() {
         <div className="empty">
           <h2>로그인이 필요합니다.</h2>
           {error && <p role="alert">{error}</p>}
-          <p>로그인하면 운동 기록을 확인할 수 있습니다.</p>
-          <Link className="button dark" to="/login">
+          <p>
+            {tab === "learning"
+              ? "로그인하면 구매한 콘텐츠를 확인할 수 있습니다."
+              : "로그인하면 운동 기록을 확인할 수 있습니다."}
+          </p>
+          <Link
+            className="button dark"
+            to="/login"
+            state={{
+              from: tab === "analysis" ? "/history" : "/history?tab=" + tab,
+            }}
+          >
             로그인 ↗
           </Link>
         </div>

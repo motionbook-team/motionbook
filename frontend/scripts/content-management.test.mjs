@@ -82,7 +82,7 @@ try {
     assert.match(html, /촬영 방향/);
   });
 
-  test("내 컨텐츠 메뉴에서 등록된 컨텐츠와 패키지를 구분해 표시", () => {
+  test("내 콘텐츠 메뉴에서 등록된 콘텐츠와 패키지를 구분해 표시", () => {
     const html = renderToString(
       createElement(
         AuthContext.Provider,
@@ -90,8 +90,8 @@ try {
         createElement(MyContentsPage),
       ),
     );
-    assert.match(html, /등록된 컨텐츠 목록/);
-    assert.match(html, /등록된 컨텐츠/);
+    assert.match(html, /등록된 콘텐츠 목록/);
+    assert.match(html, /등록된 콘텐츠/);
     assert.doesNotMatch(html, /단일 상품 목록/);
   });
 } finally {

@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useApp } from "../../context/appContext.js";
 import { useAuth } from "../../context/authContext.js";
+import { useExpertQualification } from "../../context/expertQualificationContext.js";
+import {
+  expertApplicationsPath,
+  memberWorkspaces,
+} from "../../pages/memberNavigation.js";
 import { isLocalPreviewHost } from "./devPreviewHost.js";
 import "./DevPreviewDock.css";
 
@@ -22,8 +27,8 @@ const groups = {
     label: "전문가",
     entry: "/expert/manage",
     pages: [
-      { label: "전문가 개인 페이지", to: "/expert/account", restricted: true },
-      { label: "영상 관리", to: "/expert/manage" },
+      { label: "전문가 개인 페이지", to: "/expert/account" },
+      { label: "전문가 콘텐츠 센터", to: "/expert/manage" },
       { label: "전문가 찾기", to: "/experts" },
       { label: "라이브러리", to: "/library" },
     ],
@@ -32,9 +37,10 @@ const groups = {
     label: "운영자",
     entry: "/admin",
     pages: [
-      { label: "관리자 개인 페이지", to: "/admin/account", restricted: true },
-      { label: "회원 조회", to: "/admin/members", restricted: true },
-      { label: "영상 관리", to: "/admin" },
+      { label: "관리자 개인 페이지", to: "/admin/account" },
+      { label: "회원 조회", to: "/admin/members" },
+      { label: "전문가 신청 심사", to: expertApplicationsPath },
+      { label: "운영 관리", to: "/admin" },
     ],
   },
 };
@@ -42,6 +48,7 @@ const groups = {
 export default function DevPreviewDock() {
   const { role, SetRole } = useApp();
   const { member } = useAuth();
+  const { summary } = useExpertQualification();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const dockRef = useRef(null);
@@ -66,10 +73,10 @@ export default function DevPreviewDock() {
 
   if (!isLocalPreviewHost()) return null;
 
-  const roleLevels = { USER: 0, EXPERT: 1, ADMIN: 2 };
-  const allowed = Object.entries(groups).slice(
-    0, (roleLevels[member?.role] ?? 0) + 1,
-  );
+  const allowed = memberWorkspaces(
+    member?.role,
+    summary?.qualificationStatus,
+  ).map((key) => [key, groups[key]]);
   const selected = allowed.some(([key]) => key === role) ? role : "user";
   const current = groups[selected];
 
@@ -136,12 +143,7 @@ export default function DevPreviewDock() {
                   setOpen(false);
                 }}
               >
-                <span>
-                  {page.label}
-                  {page.restricted && member?.role !== selected.toUpperCase()
-                    ? " · 권한 필요"
-                    : ""}
-                </span>
+                <span>{page.label}</span>
                 <span aria-hidden="true">↗</span>
               </Link>
             ))}

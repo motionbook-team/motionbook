@@ -3,12 +3,17 @@ import StatusView from "./components/errors/StatusView.jsx";
 import PageErrorBoundary from "./components/errors/PageErrorBoundary.jsx";
 import { AppProvider } from "./context/AppContext.jsx";
 import AuthProvider from "./context/AuthProvider.jsx";
+import ExpertQualificationProvider from "./context/ExpertQualificationProvider.jsx";
 import AuthPage from "./pages/AuthPage.jsx";
 import AccountPage from "./pages/AccountPage.jsx";
 import MemberGate from "./components/members/MemberGate.jsx";
 import RoleAccountPage from "./pages/RoleAccountPage.jsx";
 import AdminMembersPage from "./pages/AdminMembersPage.jsx";
 import AdminMemberDetailPage from "./pages/AdminMemberDetailPage.jsx";
+import {
+  AdminExpertApplicationDetailPage,
+  AdminExpertApplicationsPage,
+} from "./pages/AdminExpertApplicationsPage.jsx";
 import SiteHeader from "./components/layout/SiteHeader.jsx";
 import DevPreviewDock from "./components/layout/DevPreviewDock.jsx";
 import SiteFooter from "./components/layout/SiteFooter.jsx";
@@ -27,7 +32,10 @@ import PackageDetailPage from "./pages/PackageDetailPage.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
 import HistoryPage from "./pages/HistoryPage.jsx";
 import MyPage from "./pages/MyPage.jsx";
-import { expertProfileEditorPath } from "./pages/memberNavigation.js";
+import {
+  expertApplicationsPath,
+  expertProfileEditorPath,
+} from "./pages/memberNavigation.js";
 import MockCheckoutPage from "./pages/MockCheckoutPage.jsx";
 import "./App.css";
 import "./CameraUpload.css";
@@ -42,123 +50,151 @@ export default function App() {
   return (
     <AppProvider>
       <AuthProvider>
-        <SiteHeader />
-        <DevPreviewDock />
-        <PageErrorBoundary key={location.pathname}>
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route
-              path="/login"
-              element={<AuthPage key="login" mode="login" />}
-            />
-            <Route
-              path="/signup"
-              element={<AuthPage key="signup" mode="signup" />}
-            />
-            <Route
-              path="/account"
-              element={
-                <MemberGate>
-                  <AccountPage />
-                </MemberGate>
-              }
-            />
-            <Route
-              path="/account/sales"
-              element={
-                <MemberGate>
-                  <main className="shell commerce-page" aria-label="판매 내역">
-                    <SalesPanel />
-                  </main>
-                </MemberGate>
-              }
-            />
-            <Route
-              path="/expert/account"
-              element={
-                <MemberGate role="EXPERT">
-                  <RoleAccountPage role="EXPERT" />
-                </MemberGate>
-              }
-            />
-            <Route
-              path="/admin/account"
-              element={
-                <MemberGate role="ADMIN">
-                  <RoleAccountPage role="ADMIN" />
-                </MemberGate>
-              }
-            />
-            <Route
-              path="/admin/members"
-              element={
-                <MemberGate role="ADMIN">
-                  <AdminMembersPage />
-                </MemberGate>
-              }
-            />
-            <Route
-              path="/admin/members/:memberId"
-              element={
-                <MemberGate role="ADMIN">
-                  <AdminMemberDetailPage />
-                </MemberGate>
-              }
-            />
-            <Route path="/library" element={<LibraryPage />} />
-            <Route path="/videos/:id" element={<ReferenceDetailPage />} />
-            <Route
-              path="/compare"
-              element={<ComparePage key={location.search} />}
-            />
-            <Route
-              path="/exercises/:exerciseId"
-              element={<ExerciseDetailPage />}
-            />
-            <Route path="/studio" element={<StudioPage />} />
-            <Route
-              path="/precision"
-              element={<Navigate to="/studio" replace />}
-            />
-            <Route path="/report" element={<ReportPage />} />
-            <Route path="/experts" element={<ExpertsPage />} />
-            <Route path="/experts/:expertId" element={<ExpertDetailPage />} />
-            <Route
-              path="/expert/manage"
-              element={
-                <MemberGate role="EXPERT">
-                  <ExpertManagePage />
-                </MemberGate>
-              }
-            />
-            <Route
-              path={expertProfileEditorPath}
-              element={
-                <MemberGate role="EXPERT">
-                  <ExpertManagePage initialSection="profile" />
-                </MemberGate>
-              }
-            />
-            <Route path="/packages/:id" element={<PackageDetailPage />} />
-            <Route
-              path="/my-learning"
-              element={
-                <MemberGate>
-                  <Navigate to="/history?tab=learning" replace />
-                </MemberGate>
-              }
-            />
-            <Route path="/admin" element={<AdminPage />} />
-            <Route path="/history" element={<HistoryPage />} />
-            <Route path="/mypage" element={<MyPage />} />
-            <Route
-              path="/checkout/:referenceId"
-              element={<MockCheckoutPage />}
-            />
-            <Route path="*" element={<StatusView status={404} />} />
-          </Routes>
-        </PageErrorBoundary>
-        <SiteFooter />
+        <ExpertQualificationProvider>
+          <SiteHeader />
+          <DevPreviewDock />
+          <PageErrorBoundary key={location.pathname}>
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route
+                path="/login"
+                element={<AuthPage key="login" mode="login" />}
+              />
+              <Route
+                path="/signup"
+                element={<AuthPage key="signup" mode="signup" />}
+              />
+              <Route
+                path="/account"
+                element={
+                  <MemberGate>
+                    <AccountPage />
+                  </MemberGate>
+                }
+              />
+              <Route
+                path="/account/sales"
+                element={
+                  <MemberGate>
+                    <main
+                      className="shell commerce-page"
+                      aria-label="판매 내역"
+                    >
+                      <SalesPanel />
+                    </main>
+                  </MemberGate>
+                }
+              />
+              <Route
+                path="/expert/account"
+                element={
+                  <MemberGate role="EXPERT">
+                    <RoleAccountPage role="EXPERT" />
+                  </MemberGate>
+                }
+              />
+              <Route
+                path="/admin/account"
+                element={
+                  <MemberGate role="ADMIN">
+                    <RoleAccountPage role="ADMIN" />
+                  </MemberGate>
+                }
+              />
+              <Route
+                path="/admin/members"
+                element={
+                  <MemberGate role="ADMIN">
+                    <AdminMembersPage />
+                  </MemberGate>
+                }
+              />
+              <Route
+                path="/admin/members/:memberId"
+                element={
+                  <MemberGate role="ADMIN">
+                    <AdminMemberDetailPage />
+                  </MemberGate>
+                }
+              />
+              <Route
+                path={expertApplicationsPath}
+                element={
+                  <MemberGate role="ADMIN">
+                    <AdminExpertApplicationsPage />
+                  </MemberGate>
+                }
+              />
+              <Route
+                path={expertApplicationsPath + "/:applicationId"}
+                element={
+                  <MemberGate role="ADMIN">
+                    <AdminExpertApplicationDetailPage />
+                  </MemberGate>
+                }
+              />
+              <Route path="/library" element={<LibraryPage />} />
+              <Route path="/videos/:id" element={<ReferenceDetailPage />} />
+              <Route
+                path="/compare"
+                element={<ComparePage key={location.search} />}
+              />
+              <Route
+                path="/exercises/:exerciseId"
+                element={<ExerciseDetailPage />}
+              />
+              <Route path="/studio" element={<StudioPage />} />
+              <Route
+                path="/precision"
+                element={<Navigate to="/studio" replace />}
+              />
+              <Route path="/report" element={<ReportPage />} />
+              <Route path="/experts" element={<ExpertsPage />} />
+              <Route path="/experts/:expertId" element={<ExpertDetailPage />} />
+              <Route
+                path="/expert/manage"
+                element={
+                  <MemberGate role="EXPERT">
+                    <ExpertManagePage />
+                  </MemberGate>
+                }
+              />
+              <Route
+                path={expertProfileEditorPath}
+                element={
+                  <MemberGate role="EXPERT">
+                    <ExpertManagePage initialSection="profile" />
+                  </MemberGate>
+                }
+              />
+              <Route path="/packages/:id" element={<PackageDetailPage />} />
+              <Route
+                path="/my-learning"
+                element={
+                  <MemberGate>
+                    <Navigate to="/history?tab=learning" replace />
+                  </MemberGate>
+                }
+              />
+              <Route
+                path="/admin"
+                element={
+                  <MemberGate role="ADMIN">
+                    <AdminPage />
+                  </MemberGate>
+                }
+              />
+              <Route path="/history" element={<HistoryPage />} />
+              <Route path="/mypage" element={<MyPage />} />
+              <Route
+                path="/checkout/:referenceId"
+                element={<MockCheckoutPage />}
+              />
+              <Route path="*" element={<StatusView status={404} />} />
+            </Routes>
+          </PageErrorBoundary>
+          <SiteFooter />
+        </ExpertQualificationProvider>
       </AuthProvider>
     </AppProvider>
   );

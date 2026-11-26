@@ -44,11 +44,11 @@ export default function ExpertsPage() {
         <div className="expert-profile-grid">
           {items.map((expert) => (
             <Link
-              className="expert-profile-card"
+              className={"expert-profile-card " + styles.profileCard}
               key={expert.expertId}
               to={"/experts/" + expert.expertId}
             >
-              <div className="expert-profile-photo">
+              <div className={"expert-profile-photo " + styles.profilePhoto}>
                 <ExpertPhoto
                   name={expert.displayName}
                   url={expert.profileImageUrl}

@@ -6,7 +6,7 @@ import useExpertAccess from "./useExpertAccess.js";
 
 export default function MemberGate({ role, children }) {
   const { member, loading, error, refresh } = useAuth();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const expertRoute = role === "EXPERT";
   const expert = useExpertAccess(expertRoute ? member : null);
   useEffect(() => {
@@ -34,7 +34,7 @@ export default function MemberGate({ role, children }) {
       </main>
     );
   if (!member)
-    return <Navigate to="/login" replace state={{ from: pathname }} />;
+    return <Navigate to="/login" replace state={{ from: pathname + search }} />;
   const allowed = expertRoute
     ? expert.allowed
     : !role || member.role === role || member.role === "ADMIN";
@@ -43,9 +43,16 @@ export default function MemberGate({ role, children }) {
       <main className="shell inner-page">
         <section className={styles.panel}>
           <h1>접근 권한이 없습니다.</h1>
-          <p>현재 계정으로는 이 페이지를 이용할 수 없습니다.</p>
-          <Link className="button dark" to="/account">
-            내 계정으로 이동
+          <p>
+            {expertRoute
+              ? "활동 가능 상태의 전문가만 이 페이지를 이용할 수 있습니다."
+              : "관리자 계정으로 로그인해야 이 페이지를 이용할 수 있습니다."}
+          </p>
+          <Link
+            className="button dark"
+            to={expertRoute ? "/mypage" : "/account"}
+          >
+            {expertRoute ? "마이페이지에서 자격 확인" : "내 계정으로 이동"}
           </Link>
         </section>
       </main>
