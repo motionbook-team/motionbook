@@ -4,8 +4,7 @@ import ScrollingTitle from "./ScrollingTitle.jsx";
 import { cardTilt } from "./cardTilt.js";
 import styles from "./ReferenceCards.module.css";
 
-const formatPrice = (price) =>
-  Number(price) === 0 ? "무료" : Number(price).toLocaleString("ko-KR") + "원";
+const formatPrice = (price) => Number(price).toLocaleString("ko-KR") + "원";
 
 const formatDuration = (seconds) => {
   const n = Math.max(0, Math.round(Number(seconds) || 0));

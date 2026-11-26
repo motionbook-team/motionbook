@@ -22,6 +22,7 @@ class KakaoPaymentPostgresTest {
     static DriverManagerDataSource source;
     JdbcTemplate db; PurchaseRepository repository; PurchaseService purchases; KakaoPaymentService service;
     UUID seller,buyer,other,ref,single,bundle,packageRef; FakeGateway gateway;
+    RevocationApiFixture revocation;
     static class FakeGateway implements KakaoPayGateway {
         UUID order,member,state; int amount; String status="READY"; int canceled;
         final AtomicInteger approvals=new AtomicInteger(),cancels=new AtomicInteger();
@@ -60,12 +61,47 @@ class KakaoPaymentPostgresTest {
     KakaoPaymentService.View ready(boolean pack){return service.ready(buyer,pack?bundle:single,pack?"PACKAGE":"SINGLE");}
     KakaoPaymentService.View approve(UUID id){return service.approve(buyer,id,gateway.state,"fixture-token");}
     void expireLease(UUID id){db.update("UPDATE payment_orders SET lease_until=now()-interval '1 second' WHERE order_id=?",id);}
+    void revokeSellerViaAdminApi() {
+        if(revocation==null) {
+            var current=new CurrentMember(new MemberAuthService(new MemberRepository(db)));
+            var manager=new DataSourceTransactionManager(source);
+            var apiService=new ExpertQualificationService(db) {
+                @Override public Qualification revoke(UUID member, UUID actor, String reason) {
+                    return new org.springframework.transaction.support.TransactionTemplate(manager)
+                        .execute(status->super.revoke(member,actor,reason));
+                }
+            };
+            revocation=new RevocationApiFixture(db,current,apiService);
+        }
+        revocation.revoke(seller);
+    }
+    @ParameterizedTest @ValueSource(booleans={false,true})
+    void revocationAfterReadyBlocksApprovalAndEntitlement(boolean pack) {
+        var order=ready(pack);revokeSellerViaAdminApi();
+        assertThrows(ApiException.class,()->approve(order.orderId()));
+        assertEquals("FAILED",service.get(buyer,order.orderId()).status());
+        assertEquals(0,gateway.approvals.get());assertEquals(0,gateway.cancels.get());
+        assertFalse(purchases.entitled(buyer,pack?packageRef:ref));
+        assertTrue(purchases.history(buyer).isEmpty());
+    }
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"false,false","false,true","true,false","true,true"})
+    void revocationDuringApprovalCompensatesAndRecoversLostCancellation(boolean pack,boolean loseCancel) {
+        var order=ready(pack);gateway.duringApproval=this::revokeSellerViaAdminApi;gateway.loseCancel=loseCancel;
+        var result=approve(order.orderId());
+        assertEquals(loseCancel?"RECOVERY_REQUIRED":"CANCELED",result.status());
+        assertFalse(purchases.entitled(buyer,pack?packageRef:ref));assertTrue(purchases.history(buyer).isEmpty());
+        if(loseCancel){expireLease(order.orderId());assertEquals("CANCELED",service.reconcile(buyer,order.orderId()).status());}
+        assertEquals("CANCELED",approve(order.orderId()).status());
+        assertEquals(1,gateway.approvals.get());assertEquals(1,gateway.cancels.get());
+    }
     @ParameterizedTest @ValueSource(booleans={false,true}) void successDuplicateApprovalAndFullRefund(boolean pack) {
         var order=ready(pack);assertEquals(order.orderId(),ready(pack).orderId());
         var paid=approve(order.orderId());assertEquals("COMPLETED",paid.status());
         assertEquals(paid.purchaseId(),approve(order.orderId()).purchaseId());assertEquals(1,gateway.approvals.get());
         assertTrue(purchases.entitled(buyer,pack?packageRef:ref));
-        db.update("UPDATE expert_qualifications SET status='REVOKED' WHERE member_id=?",seller);
+        revokeSellerViaAdminApi();
+        assertTrue(purchases.entitled(buyer,pack?packageRef:ref));
         assertEquals("REFUNDED",service.refund(buyer,paid.purchaseId(),"ACCIDENTAL_PURCHASE",null).status());
         service.refund(buyer,paid.purchaseId(),"ACCIDENTAL_PURCHASE",null);assertEquals(1,gateway.cancels.get());
         assertFalse(purchases.entitled(buyer,pack?packageRef:ref));assertEquals(1,purchases.history(buyer).size());
@@ -178,6 +214,7 @@ class KakaoPaymentPostgresTest {
         db.update("DELETE FROM video_packages WHERE package_id=?",bundle);
         db.update("DELETE FROM products WHERE product_id IN (?,?)",single,bundle);
         db.update("DELETE FROM reference_videos WHERE reference_id IN (?,?)",ref,packageRef);
+        if(revocation!=null)revocation.cleanup();
         db.update("DELETE FROM expert_qualifications WHERE member_id=?",seller);
         db.update("DELETE FROM members WHERE member_id IN (?,?,?)",seller,buyer,other);
     }
