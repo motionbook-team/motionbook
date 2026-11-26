@@ -94,7 +94,9 @@ export default function ReferenceCards({ items, libraryStyle = false, carousel =
                 <strong>
                   {!isPackage && item.accessMode === "PACKAGE_ONLY"
                     ? "패키지 전용"
-                    : formatPrice(item.priceKrw)}
+                    : free
+                      ? "무료"
+                      : formatPrice(item.priceKrw)}
                 </strong>
               </div>
               <Link className={styles.action} to={url}>
