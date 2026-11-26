@@ -104,7 +104,11 @@ const conflict = () => Object.assign(new Error("conflict"), { status: 409 });
 
 test("reference card prices follow the existing free and package decisions", () => {
   for (const [fields, price] of [
+    [{ accessMode: "FREE", priceKrw: 0 }, "무료"],
     [{ accessMode: "FREE", priceKrw: 9998 }, "무료"],
+    [{ accessMode: "INDIVIDUAL", priceKrw: 0 }, "0원"],
+    [{ accessMode: "BOTH", priceKrw: 0 }, "0원"],
+    [{ accessMode: "BOTH", priceKrw: 9998 }, "9,998원"],
     [{ accessMode: "INDIVIDUAL", priceKrw: 9998 }, "9,998원"],
     [{ accessMode: "PACKAGE_ONLY", priceKrw: 0 }, "패키지 전용"],
     [{ packageId: "package", priceKrw: 30000, videos: [] }, "30,000원"],
@@ -119,8 +123,36 @@ test("reference card prices follow the existing free and package decisions", () 
 });
 
 test("reference detail separates sale states without removing existing access", async () => {
-  for (const [owner, mode, purchasable, status, accessible, expected] of [
+  for (const [
+    owner,
+    mode,
+    purchasable,
+    status,
+    accessible,
+    expected,
+    price = 9998,
+  ] of [
     [false, "FREE", false, null, true, "바로 이용 가능"],
+    [false, "FREE", false, null, true, "바로 이용 가능", 0],
+    [
+      false,
+      "INDIVIDUAL",
+      false,
+      null,
+      false,
+      "현재 구매 불가 (판매 미등록·중지 또는 판매 조건 미충족)",
+      0,
+    ],
+    [
+      false,
+      "BOTH",
+      false,
+      null,
+      false,
+      "현재 구매 불가 (판매 미등록·중지 또는 판매 조건 미충족)",
+      0,
+    ],
+    [false, "BOTH", true, null, false, "유료 · 판매 중"],
     [false, "INDIVIDUAL", true, null, false, "유료 · 판매 중"],
     [true, "INDIVIDUAL", false, "UNREGISTERED", false, "판매 미등록"],
     [true, "INDIVIDUAL", false, "STOPPED", true, "판매 중지"],
@@ -142,7 +174,7 @@ test("reference detail separates sale states without removing existing access", 
       exerciseId: "SQUAT",
       processingStatus: "READY",
       accessMode: mode,
-      priceKrw: 9998,
+      priceKrw: price,
     });
     referenceApi.feedback.get = async () => ({
       reviews: [],
@@ -169,7 +201,25 @@ test("reference detail separates sale states without removing existing access", 
       expected,
     );
     assert.equal(saleReads, owner ? 1 : 0);
-    if (mode === "INDIVIDUAL") assert.ok(text(view).includes("9,998원"));
+    if (["INDIVIDUAL", "BOTH"].includes(mode)) {
+      const expectedPrice = price.toLocaleString("ko-KR") + "원";
+      assert.ok(text(view).includes(expectedPrice));
+      const card = ReferenceCards({
+        items: [
+          {
+            referenceId: "reference",
+            title: "Video",
+            accessMode: mode,
+            priceKrw: price,
+          },
+        ],
+      });
+      assert.ok(
+        nodes(card).some(
+          (n) => n.type === "strong" && text(n) === expectedPrice,
+        ),
+      );
+    }
     if (accessible)
       assert.equal(
         button(view, "이 영상과 내 동작 비교하기 ↗").props.disabled,
