@@ -122,13 +122,17 @@ class KakaoPaymentService {
     }
 
     View abandon(UUID member, UUID id, UUID state) {
-        return tx(()-> {
+        tx(()-> {
             Order order=owned(member,id,true);
             if (!order.state.equals(state)) throw new ApiException(HttpStatus.FORBIDDEN,"결제 복귀 정보를 확인해 주세요.");
-            if ("READY".equals(order.status))
-                db.update("UPDATE payment_orders SET status='FAILED',lease_until=NULL,updated_at=now() WHERE order_id=?",id);
-            return owned(member,id,false).view();
+            if (!Set.of("COMPLETED","CANCELED","FAILED").contains(order.status) && order.reason==null)
+                // A callback is not proof of termination. Invalidate stale responses while
+                // retaining the lease: any late charge must be canceled after provider query.
+                db.update("UPDATE payment_orders SET status='RECOVERY_REQUIRED',revision=revision+1,refund_reason='OTHER',refund_detail=?,updated_at=now() WHERE order_id=?",
+                    "사용자 결제 중단 요청 후 승인 확인 시 자동 취소",id);
+            return null;
         });
+        return reconcile(member,id);
     }
 
     /** Existing refund endpoint dispatches here; unlinked purchases keep their original behavior. */

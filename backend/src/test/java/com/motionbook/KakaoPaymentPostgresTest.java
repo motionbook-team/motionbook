@@ -26,14 +26,14 @@ class KakaoPaymentPostgresTest {
     static class FakeGateway implements KakaoPayGateway {
         UUID order,member,state; int amount; String status="READY"; int canceled;
         final AtomicInteger approvals=new AtomicInteger(),cancels=new AtomicInteger();
-        Runnable duringApproval=()->{}; boolean loseApproval,loseCancel; int wrongAmount;
+        Runnable duringApproval=()->{},afterQuery=()->{}; boolean loseApproval,loseCancel,notDelivered,queryFailure; int wrongAmount;
         CountDownLatch entered,release,cancelEntered,cancelRelease;
         public boolean enabled(){return true;}
         void outside(){assertFalse(TransactionSynchronizationManager.isActualTransactionActive(),"External API inside transaction");}
         public Ready ready(UUID order,UUID member,String item,int amount,UUID state){outside();this.order=order;this.member=member;this.amount=amount;this.state=state;return new Ready(order.toString(),"https://online-pay.kakao.com/test");}
         Payment response(){return new Payment(order.toString(),order.toString(),member.toString(),amount+wrongAmount,0,status,canceled,canceled==amount?0:amount);}
-        public Payment approve(String tid,UUID order,UUID member,String token){outside();approvals.incrementAndGet();if(entered!=null){entered.countDown();try{assertTrue(release.await(5,TimeUnit.SECONDS));}catch(InterruptedException e){throw new AssertionError(e);}}duringApproval.run();status="SUCCESS_PAYMENT";if(loseApproval)throw new ApiException(org.springframework.http.HttpStatus.BAD_GATEWAY,"fixture timeout");return response();}
-        public Payment query(String tid){outside();return response();}
+        public Payment approve(String tid,UUID order,UUID member,String token){outside();approvals.incrementAndGet();if(notDelivered)throw new IllegalStateException("fixture undelivered");if(entered!=null){entered.countDown();try{assertTrue(release.await(5,TimeUnit.SECONDS));}catch(InterruptedException e){throw new AssertionError(e);}}duringApproval.run();status="SUCCESS_PAYMENT";if(loseApproval)throw new ApiException(org.springframework.http.HttpStatus.BAD_GATEWAY,"fixture timeout");return response();}
+        public Payment query(String tid){outside();if(queryFailure)throw new IllegalStateException("fixture query unavailable");var result=response();afterQuery.run();return result;}
         public Payment cancel(String tid,int amount){outside();cancels.incrementAndGet();if(cancelEntered!=null){cancelEntered.countDown();try{assertTrue(cancelRelease.await(5,TimeUnit.SECONDS));}catch(InterruptedException e){throw new AssertionError(e);}}status="CANCEL_PAYMENT";canceled=amount;if(loseCancel)throw new ApiException(org.springframework.http.HttpStatus.BAD_GATEWAY,"fixture timeout");return response();}
     }
     @BeforeAll static void migrateOnlyExistingClone() {
@@ -150,7 +150,7 @@ class KakaoPaymentPostgresTest {
         var order=ready(false);db.update("UPDATE reference_videos SET price_krw=11111 WHERE reference_id=?",ref);
         assertThrows(ApiException.class,()->approve(order.orderId()));assertEquals(0,gateway.approvals.get());
         assertEquals("FAILED",service.get(buyer,order.orderId()).status());
-        var next=ready(false);assertEquals("FAILED",service.abandon(buyer,next.orderId(),gateway.state).status());
+        var next=ready(false);gateway.status="QUIT_PAYMENT";assertEquals("FAILED",service.abandon(buyer,next.orderId(),gateway.state).status());
         assertEquals(0,gateway.cancels.get());
     }
     @Test void concurrentApprovalOnlyCallsProviderOnce() throws Exception {
@@ -204,6 +204,80 @@ class KakaoPaymentPostgresTest {
         assertEquals("REFUNDED",service.refund(buyer,virtual.purchase().purchaseId(),"ACCIDENTAL_PURCHASE",null).status());
         db.update("UPDATE reference_videos SET access_mode='FREE' WHERE reference_id=?",ref);
         assertThrows(ApiException.class,()->ready(false));assertEquals(0,gateway.approvals.get());
+    }
+    @ParameterizedTest @ValueSource(booleans={false,true})
+    void undeliveredApprovalAuthPasswordDoesNotRetryOrUnlockAndCanRequestStop(boolean pack) {
+        var order=ready(pack);gateway.status="AUTH_PASSWORD";gateway.notDelivered=true;
+        assertEquals("RECOVERY_REQUIRED",approve(order.orderId()).status());
+        expireLease(order.orderId());assertEquals("RECOVERY_REQUIRED",service.reconcile(buyer,order.orderId()).status());
+        assertThrows(ApiException.class,()->service.approve(other,order.orderId(),gateway.state,"fixture-token"));
+        assertThrows(ApiException.class,()->service.abandon(buyer,order.orderId(),UUID.randomUUID()));
+        for(String token:List.of("fixture-token","expired-fixture-token"))
+            assertEquals("RECOVERY_REQUIRED",service.approve(buyer,order.orderId(),gateway.state,token).status());
+        assertThrows(ApiException.class,()->service.approve(buyer,order.orderId(),gateway.state,null));
+        assertEquals(order.orderId(),ready(pack).orderId());
+        expireLease(order.orderId());assertEquals("RECOVERY_REQUIRED",service.abandon(buyer,order.orderId(),gateway.state).status());
+        assertEquals(1,gateway.approvals.get());assertEquals(0,gateway.cancels.get());
+        assertFalse(purchases.entitled(buyer,pack?packageRef:ref));
+        gateway.queryFailure=true;expireLease(order.orderId());
+        assertEquals("RECOVERY_REQUIRED",service.reconcile(buyer,order.orderId()).status());
+        assertEquals(order.orderId(),ready(pack).orderId());
+        gateway.queryFailure=false;gateway.status="QUIT_PAYMENT";expireLease(order.orderId());
+        assertEquals("FAILED",service.reconcile(buyer,order.orderId()).status());
+        assertNotEquals(order.orderId(),ready(pack).orderId());
+    }
+    @ParameterizedTest @ValueSource(booleans={false,true})
+    void lateApprovalAfterStopIsCanceledEvenWhenCancelResponseIsLost(boolean pack) {
+        var order=ready(pack);gateway.notDelivered=true;gateway.status="AUTH_PASSWORD";
+        approve(order.orderId());expireLease(order.orderId());service.abandon(buyer,order.orderId(),gateway.state);
+        gateway.status="SUCCESS_PAYMENT";gateway.loseCancel=true;expireLease(order.orderId());
+        assertEquals("RECOVERY_REQUIRED",service.reconcile(buyer,order.orderId()).status());
+        assertFalse(purchases.entitled(buyer,pack?packageRef:ref));
+        expireLease(order.orderId());assertEquals("CANCELED",service.reconcile(buyer,order.orderId()).status());
+        assertEquals(1,gateway.cancels.get());assertEquals(1,gateway.approvals.get());
+        assertNotEquals(order.orderId(),ready(pack).orderId());
+    }
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"false,false","false,true","true,false","true,true"})
+    void delayedOriginalApprovalDuringRecoveryIsAppliedOnceOrCompensated(boolean pack,boolean revoke) throws Exception {
+        var order=ready(pack);gateway.status="AUTH_PASSWORD";
+        gateway.entered=new CountDownLatch(1);gateway.release=new CountDownLatch(1);
+        var pool=Executors.newSingleThreadExecutor();
+        try {
+            var pending=pool.submit(()->approve(order.orderId()));assertTrue(gateway.entered.await(5,TimeUnit.SECONDS));
+            expireLease(order.orderId());assertEquals("RECOVERY_REQUIRED",service.reconcile(buyer,order.orderId()).status());
+            var retries=pool.submit(()->approve(order.orderId()));
+            assertEquals("RECOVERY_REQUIRED",approve(order.orderId()).status());
+            assertEquals(order.orderId(),ready(pack).orderId());
+            if(revoke)revokeSellerViaAdminApi();
+            gateway.release.countDown();pending.get(10,TimeUnit.SECONDS);retries.get(10,TimeUnit.SECONDS);
+            expireLease(order.orderId());
+            assertEquals(revoke?"CANCELED":"COMPLETED",service.reconcile(buyer,order.orderId()).status());
+            assertEquals(!revoke,purchases.entitled(buyer,pack?packageRef:ref));
+            assertEquals(1,gateway.approvals.get());assertEquals(revoke?1:0,gateway.cancels.get());
+        } finally {gateway.release.countDown();pool.shutdownNow();}
+    }
+    @ParameterizedTest @ValueSource(booleans={false,true})
+    void approvalCompletedAfterAuthPasswordQueryNeverTriggersAnotherApproval(boolean pack) {
+        var order=ready(pack);gateway.notDelivered=true;gateway.status="AUTH_PASSWORD";
+        approve(order.orderId());gateway.afterQuery=()->gateway.status="SUCCESS_PAYMENT";
+        expireLease(order.orderId());assertEquals("RECOVERY_REQUIRED",service.reconcile(buyer,order.orderId()).status());
+        assertEquals("RECOVERY_REQUIRED",approve(order.orderId()).status());
+        expireLease(order.orderId());assertEquals("COMPLETED",service.reconcile(buyer,order.orderId()).status());
+        assertEquals(1,gateway.approvals.get());assertEquals(1,purchases.history(buyer).size());
+    }
+    @ParameterizedTest @ValueSource(booleans={false,true})
+    void stopDuringInFlightApprovalInvalidatesLateResponse(boolean pack) throws Exception {
+        var order=ready(pack);gateway.entered=new CountDownLatch(1);gateway.release=new CountDownLatch(1);
+        var pool=Executors.newSingleThreadExecutor();
+        try {
+            var pending=pool.submit(()->approve(order.orderId()));assertTrue(gateway.entered.await(5,TimeUnit.SECONDS));
+            assertEquals("RECOVERY_REQUIRED",service.abandon(buyer,order.orderId(),gateway.state).status());
+            gateway.release.countDown();assertEquals("RECOVERY_REQUIRED",pending.get(10,TimeUnit.SECONDS).status());
+            expireLease(order.orderId());assertEquals("CANCELED",service.reconcile(buyer,order.orderId()).status());
+            assertEquals(1,gateway.approvals.get());assertEquals(1,gateway.cancels.get());
+            assertFalse(purchases.entitled(buyer,pack?packageRef:ref));
+        } finally {gateway.release.countDown();pool.shutdownNow();}
     }
     @AfterEach void cleanup() {
         if(db==null||buyer==null)return;

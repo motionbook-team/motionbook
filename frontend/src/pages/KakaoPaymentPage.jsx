@@ -37,11 +37,16 @@ export default function KakaoPaymentPage() {
       alive = false;
     };
   }, [orderId, member, search]);
-  async function reconcile() {
+  async function reconcile(abandon = false) {
     setBusy(true);
     setError("");
     try {
-      setOrder(await kakaoPaymentApi.reconcile(orderId));
+      const state = new URLSearchParams(search).get("state");
+      setOrder(
+        await (abandon
+          ? kakaoPaymentApi.abandon(orderId, state)
+          : kakaoPaymentApi.reconcile(orderId)),
+      );
     } catch (failure) {
       setError(failure.message);
     } finally {
@@ -74,16 +79,35 @@ export default function KakaoPaymentPage() {
           {order?.status === "RECOVERY_REQUIRED" && (
             <p>
               추가 결제를 진행하지 말고 약 1분 후 상태 확인·복구를 눌러 주세요.
+              인증 완료(AUTH_PASSWORD)는 결제 실패가 아닙니다. 승인 전달 여부가
+              불확실하여 자동 재승인하지 않습니다. pg_token 유실·만료 시에도 새
+              주문을 만들지 마세요. 중단 요청 후에도 외부 종료 확인 전에는 신규
+              결제가 제한됩니다. 지연 승인이 확인되면 전액 취소합니다. 상태가
+              계속 유지되면 주문 번호와 함께 운영자에게 문의해 카카오페이 거래
+              확인을 요청해 주세요. 토큰이나 인증 키는 전달하지 마세요.
             </p>
           )}
           <button
             type="button"
             className="button dark"
             disabled={busy}
-            onClick={reconcile}
+            onClick={() => reconcile()}
           >
             결제 상태 확인·복구
           </button>
+          {order &&
+            !["COMPLETED", "CANCELED", "FAILED"].includes(order.status) &&
+            new URLSearchParams(search).get("state") && (
+              <button
+                type="button"
+                className="button"
+                disabled={busy}
+                onClick={() => reconcile(true)}
+              >
+                결제 중단 확인 요청
+              </button>
+            )}
+          {order && <p>문의용 주문 번호: {orderId}</p>}
         </>
       )}
       {error && <p role="alert">{error}</p>}

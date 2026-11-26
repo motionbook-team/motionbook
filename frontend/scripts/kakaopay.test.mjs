@@ -272,3 +272,34 @@ test("normalized callbacks deliver the same opaque token and order on repeated r
   }
   assert.equal(approvals, 2); // Backend idempotency must return the same purchase; no client-only claim.
 });
+
+test("recovery stop retains callback identity and explains missing or expired tokens", async () => {
+  hooks.reset(`?state=${uuid}&result=success`);
+  let stopped = 0;
+  api.get = async () => ({ status: "RECOVERY_REQUIRED", amountKrw: 1000 });
+  api.abandon = async (order, state) => {
+    assert.equal(order, uuid);
+    assert.equal(state, uuid);
+    stopped++;
+    return { status: "RECOVERY_REQUIRED", amountKrw: 1000 };
+  };
+  hooks.render(Page);
+  await hooks.settle();
+  const view = hooks.render(Page);
+  assert.match(text(view), /pg_token 유실·만료/);
+  assert.match(text(view), /외부 종료 확인 전/);
+  await nodes(view)
+    .find((n) => n.type === "button" && text(n).includes("중단 확인"))
+    .props.onClick();
+  assert.equal(stopped, 1);
+  assert.match(text(hooks.render(Page)), /운영자에게 문의/);
+  hooks.reset();
+  hooks.render(Page);
+  await hooks.settle();
+  assert.equal(
+    nodes(hooks.render(Page)).some(
+      (n) => n.type === "button" && text(n).includes("중단 확인"),
+    ),
+    false,
+  );
+});
