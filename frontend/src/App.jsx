@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router";
+import { getPageTitle } from "./services/pageTitles.js";
 import StatusView from "./components/errors/StatusView.jsx";
 import PageErrorBoundary from "./components/errors/PageErrorBoundary.jsx";
 import { AppProvider } from "./context/AppContext.jsx";
@@ -18,6 +20,8 @@ import ReferenceDetailPage from "./pages/ReferenceDetailPage.jsx";
 import ComparePage from "./pages/ComparePage.jsx";
 import ExerciseDetailPage from "./pages/ExerciseDetailPage.jsx";
 import StudioPage from "./pages/StudioPage.jsx";
+import StudioPushupLabPage from "./pages/StudioPushupLabPage.jsx";
+import StudioEngineReport from "./pages/StudioEngineReport.jsx";
 import ReportPage from "./pages/ReportPage.jsx";
 import ExpertsPage from "./pages/ExpertsPage.jsx";
 import ExpertDetailPage from "./pages/ExpertDetailPage.jsx";
@@ -38,6 +42,10 @@ import "./CameraUpload.css";
  */
 export default function App() {
   const location = useLocation();
+
+  useEffect(() => {
+    document.title = getPageTitle(location.pathname, location.search);
+  }, [location.pathname, location.search]);
   return (
     <AppProvider>
       <AuthProvider>
@@ -115,6 +123,12 @@ export default function App() {
               element={<ExerciseDetailPage />}
             />
             <Route path="/studio" element={<StudioPage />} />
+            {import.meta.env.DEV && (
+              <>
+                <Route path="/studio/pushup-lab" element={<StudioPushupLabPage />} />
+                <Route path="/studio/pushup-report" element={<StudioEngineReport />} />
+              </>
+            )}
             <Route
               path="/precision"
               element={<Navigate to="/studio" replace />}

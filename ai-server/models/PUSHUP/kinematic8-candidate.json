@@ -1,0 +1,69 @@
+{
+  "type": "balanced_l2_logistic",
+  "status": "offline candidate - not deployed",
+  "positiveClass": "correct (posture correction required)",
+  "negativeClass": "allow (normal)",
+  "featureNames": [
+    "elbow_p10",
+    "arm_below_100_fraction",
+    "body_sag_abs_median",
+    "line_p10",
+    "hip_p10",
+    "elbow_asym_median",
+    "relative_cycle_count",
+    "pose_coverage"
+  ],
+  "median": [
+    96.93830108642578,
+    0.13461539149284363,
+    0.10791599005460739,
+    132.40433502197266,
+    98.54792785644531,
+    12.741106033325195,
+    0.43409058451652527,
+    1.0
+  ],
+  "mean": [
+    96.48711244775615,
+    0.15734978851973327,
+    0.1500758921231972,
+    111.04550581678338,
+    94.9087988608474,
+    16.480091593681127,
+    0.4805509708138234,
+    0.9948862385321101
+  ],
+  "scale": [
+    26.398311726127893,
+    0.14598689240118562,
+    0.1454746089683714,
+    53.06675982369544,
+    48.26255011621082,
+    10.327846529890566,
+    0.18897569732887085,
+    0.020422084950887546
+  ],
+  "weights": [
+    0.0878227025908026,
+    -0.0763918691098973,
+    -0.007894936715100387,
+    0.013879424560638096,
+    0.0027239452186058367,
+    0.01695581756845142,
+    -0.18834538641337958,
+    -0.1062763614699347
+  ],
+  "intercept": 0.03603910173093909,
+  "l2Strength": 0.3,
+  "predictionThreshold": 0.5,
+  "clipStandardized": [
+    -6,
+    6
+  ],
+  "trainingVideos": 109,
+  "trainingSubjects": 20,
+  "labelLevel": "video",
+  "poseFeaturesInput": "pose-log-audit-metrics.csv; values must be computed identically at inference",
+  "retrainingCode": "fit-final-video-quality-candidate.py",
+  "evaluationNote": "LOSO 109-video exploratory accuracy 66.97% for this fixed feature family, nested selection 66.06%; prior exposure limits independence"
+}

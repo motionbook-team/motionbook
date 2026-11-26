@@ -16,6 +16,7 @@ const routes = [
   ["/exercises/1", "스쿼트"],
   ["/exercises/2", "플랭크"],
   ["/studio", "자체 학습 AI 자세 분석"],
+  ["/studio/pushup-lab", "푸시업 자세 AI 연구 분석"],
   ["/compare", "전문가 영상과 내 동작 비교"],
   [
     "/report?analysisId=00000000-0000-4000-8000-000000000011",
@@ -53,7 +54,7 @@ const routes = [
 ];
 
 const vite = await createServer({
-  server: { middlewareMode: true },
+  server: { middlewareMode: true, ws: false },
   appType: "custom",
   logLevel: "error",
 });
@@ -101,6 +102,12 @@ try {
           html.includes("공통 동작 비교 / 정밀 분석"))
       )
         throw new Error("시연 화면의 기준 영상·썸네일·촬영 UI 조건 불충족");
+      if (
+        path === "/studio/pushup-lab" &&
+        (!html.includes("푸시업 자세 AI 연구 분석") ||
+          !html.includes("연구·실험용 기능"))
+      )
+        throw new Error("푸시업 연구 화면의 분리 또는 연구용 고지 누락");
       if (
         path === "/mypage" &&
         ![

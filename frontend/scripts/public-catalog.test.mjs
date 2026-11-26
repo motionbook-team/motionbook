@@ -38,7 +38,7 @@ test("public catalog includes packages before videos, even with many standalone 
 });
 
 const vite = await createServer({
-  server: { middlewareMode: true },
+  server: { middlewareMode: true, ws: false },
   appType: "custom",
   logLevel: "error",
 });

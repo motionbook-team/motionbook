@@ -8,11 +8,13 @@ export function reset(){slots=[];cursor=0;effects=[];}
 export function render(Component,props={}){cursor=0;return Component(props);}
 export function useState(initial){const n=cursor++;if(!(n in slots))slots[n]=initial;return [slots[n],v=>{slots[n]=typeof v==='function'?v(slots[n]):v;}];}
 export function useRef(initial){const n=cursor++;if(!(n in slots))slots[n]={current:initial};return slots[n];}
+export function useCallback(fn){return fn;}
 export function useEffect(effect){const n=cursor++;if(!(n in slots)){slots[n]=true;effects.push(effect);}}
 export async function settle(){for(const e of effects.splice(0))e();await new Promise(resolve=>setImmediate(resolve));}
 export function useAuth(){return {member:{memberId:'buyer',role:'USER'},loading:false,expire(){}};}
 export function useParams(){return {id:'item',referenceId:'reference'};}
 export function useNavigate(){return ()=>{};}
+export function useLocation(){return {pathname:'/videos/reference',search:''};}
 export function useSearchParams(){return [new URLSearchParams()];}
 export function Link(){return null;}
 `;
@@ -32,7 +34,7 @@ const vite = await createServer({
       },
       transform(code, path) {
         if (
-          /\/src\/pages\/(PackageDetailPage|ReferenceDetailPage|MockCheckoutPage)\.jsx$/.test(
+          /\/src\/pages\/(PackageDetailPage|ReferenceDetailPage|MockCheckoutPage)\.jsx$|\/src\/components\/useLoginReturn\.js$/.test(
             path.replaceAll("\\", "/"),
           )
         )

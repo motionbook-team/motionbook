@@ -135,6 +135,9 @@ export default function ComparePage() {
     error: "",
   });
   const [file, setFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [dragging, setDragging] = useState(false);
+  const inputRef = useRef(null);
   const [run, setRun] = useState(() => {
     const analysisId = params.get("analysisId");
     return isLoginReturnId(referenceId) && isLoginReturnId(analysisId)
@@ -148,6 +151,34 @@ export default function ComparePage() {
   const compareReturn = referenceId
     ? "/compare?" + new URLSearchParams({ referenceId, mode })
     : "/compare";
+
+  useEffect(() => () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
+
+  function chooseFile(nextFile) {
+    if (!nextFile) return;
+    if (!acceptedExtensions.test(nextFile.name) || nextFile.size === 0 || nextFile.size > MAX_FILE_BYTES) {
+      setFile(null);
+      setPreviewUrl("");
+      setRun(null);
+      setError("MP4·MOV·WebM 형식의 200MB 이하 영상을 선택해 주세요.");
+      if (inputRef.current) inputRef.current.value = "";
+      return;
+    }
+    setFile(nextFile);
+    setPreviewUrl(URL.createObjectURL(nextFile));
+    setRun(null);
+    setError("");
+  }
+
+  function clearFile() {
+    setFile(null);
+    setPreviewUrl("");
+    setRun(null);
+    setError("");
+    if (inputRef.current) inputRef.current.value = "";
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -262,6 +293,18 @@ export default function ComparePage() {
   } = getComparisonSetup(referenceState, referenceId, mode);
   const processing =
     busy || Boolean(run?.analysisId && !isAnalysisTerminal(run.status));
+
+  function handleDrop(event) {
+    event.preventDefault();
+    setDragging(false);
+    if (!usable || processing) return;
+    const dropped = event.dataTransfer.files;
+    if (dropped.length !== 1) {
+      setError("비교할 영상 파일 하나만 선택해 주세요.");
+      return;
+    }
+    chooseFile(dropped[0]);
+  }
 
   async function submit(event) {
     event.preventDefault();
@@ -399,21 +442,77 @@ export default function ComparePage() {
               setError("");
             }}
           />
-          <label htmlFor="compare-user-video">비교할 영상을 선택하세요.</label>
+          <p className={styles.uploadIntro}>내 운동 영상을 올려 전문가 기준 영상과 자세를 비교해 보세요.</p>
           <input
             id="compare-user-video"
+            ref={inputRef}
+            className={styles.fileInput}
             type="file"
             accept=".mp4,.mov,.webm,video/mp4,video/quicktime,video/webm"
             disabled={!usable || processing}
-            onChange={(event) => {
-              setFile(event.target.files?.[0] || null);
-              setError("");
-            }}
+            aria-label="비교할 운동 영상 선택"
+            onChange={(event) => chooseFile(event.target.files?.[0] || null)}
           />
-          {file && <p className={styles.fileName}>선택한 영상: {file.name}</p>}
+          {!file ? (
+            <div
+              className={styles.dropzone}
+              data-dragging={dragging}
+              data-disabled={!usable || processing}
+              onDragEnter={(event) => {
+                event.preventDefault();
+                if (usable && !processing) setDragging(true);
+              }}
+              onDragOver={(event) => event.preventDefault()}
+              onDragLeave={(event) => {
+                event.preventDefault();
+                if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false);
+              }}
+              onDrop={handleDrop}
+            >
+              <div className={styles.uploadIcon} aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 16V4m0 0-4 4m4-4 4 4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
+                </svg>
+              </div>
+              <strong>운동 영상을 이곳에 놓아주세요</strong>
+              <span>파일을 끌어오거나 버튼을 눌러 선택하세요.</span>
+              <button
+                type="button"
+                className={styles.pickButton}
+                disabled={!usable || processing}
+                onClick={() => inputRef.current?.click()}
+              >
+                영상 파일 선택
+              </button>
+              <div className={styles.formatBadges} aria-label="지원 형식 및 용량">
+                <span>MP4 · MOV · WebM</span><span>최대 200MB</span><span>최대 3분</span>
+              </div>
+            </div>
+          ) : (
+            <div className={styles.selectedVideo}>
+              <div className={styles.selectedHeader}>
+                <span className={styles.selectedLabel}>선택한 영상</span>
+                <button type="button" className={styles.removeButton} onClick={clearFile} disabled={processing}>
+                  파일 제거
+                </button>
+              </div>
+              {previewUrl && (
+                <video src={previewUrl} controls playsInline preload="metadata" className={styles.userPreview} />
+              )}
+              <div className={styles.fileDetails}>
+                <span className={styles.fileMark} aria-hidden="true">VIDEO</span>
+                <div>
+                  <strong title={file.name}>{file.name}</strong>
+                  <span>{(file.size / 1024 / 1024).toFixed(1)} MB</span>
+                </div>
+                <button type="button" className={styles.changeButton} onClick={() => inputRef.current?.click()} disabled={processing}>
+                  파일 변경
+                </button>
+              </div>
+            </div>
+          )}
           <p className={styles.hint}>
-            MP4·MOV·WebM / 최대 200MB · 3분. 기준 영상과 비슷한 방향에서 촬영해
-            주세요.
+            MP4·MOV·WebM / 최대 200MB · 기준 영상과 비슷한 방향에서 촬영해 주세요.
           </p>
           <button
             type="submit"

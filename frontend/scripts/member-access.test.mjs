@@ -112,7 +112,7 @@ test("members can reach read-only sales without expert activity permission", () 
 });
 
 const vite = await createServer({
-  server: { middlewareMode: true },
+  server: { middlewareMode: true, ws: false },
   appType: "custom",
   logLevel: "error",
 });

@@ -31,7 +31,7 @@ export function useEffect() {}
 `;
 
 const vite = await createServer({
-  server: { middlewareMode: true },
+  server: { middlewareMode: true, ws: false },
   appType: "custom",
   logLevel: "error",
   plugins: [
