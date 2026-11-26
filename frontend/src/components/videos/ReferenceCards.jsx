@@ -12,9 +12,15 @@ const formatDuration = (seconds) => {
   return Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0");
 };
 
-export default function ReferenceCards({ items, libraryStyle = false, carousel = false }) {
+export default function ReferenceCards({
+  items,
+  libraryStyle = false,
+  carousel = false,
+}) {
   return (
-    <div className={`${styles.grid} ${libraryStyle ? styles.libraryGrid : ""} ${carousel ? styles.carouselGrid : ""}`}>
+    <div
+      className={`${styles.grid} ${libraryStyle ? styles.libraryGrid : ""} ${carousel ? styles.carouselGrid : ""}`}
+    >
       {items.map((item) => {
         const isPackage = Boolean(item.packageId);
         const url = isPackage
@@ -31,18 +37,50 @@ export default function ReferenceCards({ items, libraryStyle = false, carousel =
             key={isPackage ? item.packageId : item.referenceId}
             className={styles.card}
             onPointerMove={(event) => {
-              if (!libraryStyle || event.pointerType !== "mouse" ||
-                  window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+              if (
+                !libraryStyle ||
+                event.pointerType !== "mouse" ||
+                window.matchMedia("(prefers-reduced-motion: reduce)").matches
+              )
+                return;
               const bounds = event.currentTarget.getBoundingClientRect();
-              const tilt = cardTilt(event.clientX - bounds.left, event.clientY - bounds.top,
-                bounds.width, bounds.height);
+              const tilt = cardTilt(
+                event.clientX - bounds.left,
+                event.clientY - bounds.top,
+                bounds.width,
+                bounds.height,
+              );
               event.currentTarget.style.setProperty("--tilt-x", tilt.x + "deg");
               event.currentTarget.style.setProperty("--tilt-y", tilt.y + "deg");
-              const horizontal = Math.max(-1, Math.min(1, (event.clientX - bounds.left) / bounds.width * 2 - 1));
-              const vertical = Math.max(-1, Math.min(1, (event.clientY - bounds.top) / bounds.height * 2 - 1));
-              event.currentTarget.style.setProperty("--shadow-x", (-horizontal * 9).toFixed(1) + "px");
-              event.currentTarget.style.setProperty("--shadow-y", (16 - vertical * 5).toFixed(1) + "px");
-              event.currentTarget.style.setProperty("--shadow-blur", (19 + Math.max(Math.abs(horizontal), Math.abs(vertical)) * 7).toFixed(1) + "px");
+              const horizontal = Math.max(
+                -1,
+                Math.min(
+                  1,
+                  ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
+                ),
+              );
+              const vertical = Math.max(
+                -1,
+                Math.min(
+                  1,
+                  ((event.clientY - bounds.top) / bounds.height) * 2 - 1,
+                ),
+              );
+              event.currentTarget.style.setProperty(
+                "--shadow-x",
+                (-horizontal * 9).toFixed(1) + "px",
+              );
+              event.currentTarget.style.setProperty(
+                "--shadow-y",
+                (16 - vertical * 5).toFixed(1) + "px",
+              );
+              event.currentTarget.style.setProperty(
+                "--shadow-blur",
+                (
+                  19 +
+                  Math.max(Math.abs(horizontal), Math.abs(vertical)) * 7
+                ).toFixed(1) + "px",
+              );
             }}
             onPointerLeave={(event) => {
               event.currentTarget.style.removeProperty("--tilt-x");
@@ -74,11 +112,19 @@ export default function ReferenceCards({ items, libraryStyle = false, carousel =
                 {isPackage ? "PACKAGE" : "VIDEO"}
               </span>
               <h2>
-                <ScrollingTitle to={url} title={item.title} enabled={libraryStyle} />
+                <ScrollingTitle
+                  to={url}
+                  title={item.title}
+                  enabled={libraryStyle}
+                />
               </h2>
               <p className={styles.expertName}>
                 <span className={styles.expertLabel}>전문가</span>
-                <span>{item.expertName?.trim() || item.expertDisplayName?.trim() || "이름 미등록"}</span>
+                <span>
+                  {item.expertName?.trim() ||
+                    item.expertDisplayName?.trim() ||
+                    "이름 미등록"}
+                </span>
               </p>
               <div className={styles.meta}>
                 {!libraryStyle && (
