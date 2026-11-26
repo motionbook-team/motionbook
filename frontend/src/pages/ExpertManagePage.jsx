@@ -1,15 +1,25 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router";
 import ExpertProfileEditor from "../components/experts/ExpertProfileEditor.jsx";
 import VideoManagePanel from "../components/videos/VideoManagePanel.jsx";
 import PackageManager from "./PackageManager.jsx";
 import SalesPanel from "./SalesPanel.jsx";
 import MyContentsPage from "./MyContentsPage.jsx";
 import ContentStudioHero from "../components/videos/ContentStudioHero.jsx";
+import { expertCenterTabs } from "./memberNavigation.js";
 import "./Commerce.css";
 
 export default function ExpertManagePage({ initialSection = "content" }) {
-  const [section, setSection] = useState(initialSection);
+  const [params, setParams] = useSearchParams();
+  const selectedTab = params.get("tab");
+  const section = expertCenterTabs.includes(selectedTab)
+    ? selectedTab
+    : initialSection;
   const [packageMode, setPackageMode] = useState(false);
+
+  function setSection(tab) {
+    setParams(tab === initialSection ? {} : { tab });
+  }
 
   return (
     <main className="shell commerce-page">
@@ -33,7 +43,7 @@ export default function ExpertManagePage({ initialSection = "content" }) {
           aria-pressed={section === "videos"}
           onClick={() => setSection("videos")}
         >
-          내 컨텐츠
+          내 콘텐츠
         </button>
         <button
           type="button"

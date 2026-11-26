@@ -7,11 +7,12 @@ import {
   MemberDetails,
   MemberLinks,
 } from "../components/members/MemberDetails.jsx";
-import useExpertAccess from "../components/members/useExpertAccess.js";
+import { useExpertQualification } from "../context/expertQualificationContext.js";
 
 export default function AccountPage() {
   const { member, loading, error: sessionError, logout } = useAuth();
-  const expert = useExpertAccess(member);
+  const { summary } = useExpertQualification();
+  const qualification = summary?.qualificationStatus;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const navigate = useNavigate();
@@ -46,7 +47,13 @@ export default function AccountPage() {
         <h1 id="account-title">내 계정</h1>
         <p className={styles.intro}>현재 로그인한 회원 정보입니다.</p>
         <MemberDetails member={member} />
-        <MemberLinks role={member.role} expertAccess={expert.allowed} />
+        <MemberLinks
+          role={member.role}
+          expertAccess={qualification === "ACTIVE"}
+          salesAccess={
+            qualification === "ACTIVE" || qualification === "REVOKED"
+          }
+        />
         <ProfileManagement key={member.memberId} member={member} />
         {(error || sessionError) && (
           <p className={styles.error} role="alert">

@@ -1,21 +1,30 @@
 export const expertProfileEditorPath = "/expert/manage/profile";
+export const expertApplicationsPath = "/admin/expert-applications";
+export const expertCenterTabs = ["content", "videos", "sales", "profile"];
+const historyTabs = ["analysis", "growth", "comparison", "learning"];
 
 const privatePaths = new Set([
   "/mypage",
+  "/history",
+  "/my-learning",
   expertProfileEditorPath,
   "/account",
   "/account/sales",
   "/expert/account",
   "/expert/manage",
   "/admin/account",
+  "/admin",
   "/admin/members",
+  expertApplicationsPath,
 ]);
 
 const memberIdPattern =
   "[a-f\\d]{8}-[a-f\\d]{4}-[a-f\\d]{4}-[a-f\\d]{4}-[a-f\\d]{12}";
 const memberId = new RegExp("^" + memberIdPattern + "$", "i");
 const detailPath = new RegExp(
-  "^/(?:admin/members|videos|packages|checkout)/" + memberIdPattern + "$",
+  "^/(?:admin/(?:members|expert-applications)|videos|packages|checkout)/" +
+    memberIdPattern +
+    "$",
   "i",
 );
 
@@ -37,6 +46,14 @@ export function memberReturnPath(candidate) {
   }
   if (!query) return "/account";
   const params = new URLSearchParams(query);
+  const tab = params.get("tab");
+  if (
+    params.size === 1 &&
+    ((path === "/history" && historyTabs.includes(tab)) ||
+      ((path === "/expert/manage" || path === expertProfileEditorPath) &&
+        expertCenterTabs.includes(tab)))
+  )
+    return path + "?" + params.toString();
   if (
     path === "/report" &&
     params.size === 1 &&
@@ -61,21 +78,35 @@ export function memberReturnPath(candidate) {
 
 export function loginCancelPath(candidate) {
   const safe = memberReturnPath(candidate);
-  return /^\/(?:compare(?:\?|$)|videos\/|packages\/|checkout\/)/.test(safe)
+  return /^\/(?:compare(?:\?|$)|history(?:\?|$)|videos\/|packages\/|checkout\/)/.test(
+    safe,
+  )
     ? safe
     : "/";
 }
 
-export function memberLinks(role, expertAccess = false) {
+export function memberWorkspaces(role, qualificationStatus) {
+  return [
+    "user",
+    ...(qualificationStatus === "ACTIVE" ? ["expert"] : []),
+    ...(role === "ADMIN" ? ["admin"] : []),
+  ];
+}
+
+export function memberLinks(
+  role,
+  expertAccess = false,
+  salesAccess = expertAccess,
+) {
   const links = [
     { to: "/library", label: "운동 영상 둘러보기" },
     { to: "/history", label: "내 분석 기록" },
-    { to: "/account/sales", label: "판매 내역" },
+    ...(salesAccess ? [{ to: "/account/sales", label: "판매 내역" }] : []),
   ];
   if (expertAccess && role !== "ADMIN")
     return [
       { to: "/expert/account", label: "전문가 개인 페이지" },
-      { to: "/expert/manage", label: "등록 영상 관리" },
+      { to: "/expert/manage", label: "전문가 콘텐츠 센터" },
       { to: "/experts", label: "전문가 둘러보기" },
       ...links,
     ];
@@ -83,10 +114,11 @@ export function memberLinks(role, expertAccess = false) {
     return [
       { to: "/admin/account", label: "관리자 개인 페이지" },
       { to: "/admin/members", label: "회원 조회" },
+      { to: expertApplicationsPath, label: "전문가 신청 심사" },
       ...(expertAccess
-        ? [{ to: "/expert/manage", label: "영상·패키지 관리" }]
+        ? [{ to: "/expert/manage", label: "전문가 콘텐츠 센터" }]
         : []),
-      { to: "/admin", label: "영상 관리" },
+      { to: "/admin", label: "운동 분류 관리" },
       ...links,
     ];
   return links;

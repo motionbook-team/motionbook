@@ -1,31 +1,38 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { useApp } from "../../context/appContext.js";
 import { useAuth } from "../../context/authContext.js";
+import { useExpertQualification } from "../../context/expertQualificationContext.js";
+import {
+  expertApplicationsPath,
+  memberWorkspaces,
+} from "../../pages/memberNavigation.js";
+import useLoginReturn from "../useLoginReturn.js";
 
 const groups = [
-  { key: "user", label: "사용자 시연", entry: "/" },
-  { key: "expert", label: "전문가 시연", entry: "/expert/manage" },
-  { key: "admin", label: "운영자 시연", entry: "/admin" },
+  { key: "user", label: "사용자", entry: "/" },
+  { key: "expert", label: "전문가", entry: "/expert/manage" },
+  { key: "admin", label: "관리자", entry: "/admin" },
 ];
-const roleLevels = { USER: 0, EXPERT: 1, ADMIN: 2 };
 
 export default function SiteHeader() {
   const { role, SetRole, go } = useApp();
   const { member, loading } = useAuth();
+  const { summary, loading: qualificationLoading } = useExpertQualification();
   const navigate = useNavigate();
+  const login = useLoginReturn();
   const [menu, setMenu] = useState(false);
-  const permitted = useMemo(
-    () => groups.slice(0, (roleLevels[member?.role] ?? 0) + 1),
-    [member?.role],
+  const workspaces = memberWorkspaces(
+    member?.role,
+    summary?.qualificationStatus,
   );
-  const activeRole = permitted.some((group) => group.key === role)
-    ? role
-    : "user";
+  const permitted = groups.filter((group) => workspaces.includes(group.key));
+  const activeRole = workspaces.includes(role) ? role : "user";
 
   useEffect(() => {
-    if (!permitted.some((group) => group.key === role)) SetRole("user");
-  }, [permitted, role, SetRole]);
+    if (activeRole !== role && (!member || !qualificationLoading))
+      SetRole("user");
+  }, [activeRole, member, qualificationLoading, role, SetRole]);
 
   function page(name) {
     setMenu(false);
@@ -36,13 +43,25 @@ export default function SiteHeader() {
     navigate(to);
   }
   function preview(next) {
-    if (!permitted.some((group) => group.key === next)) return;
+    if (!workspaces.includes(next)) return;
     SetRole(next);
     path(groups.find((group) => group.key === next).entry);
   }
 
+  const workspaceButtons = permitted.map(({ key, label }) => (
+    <button
+      key={key}
+      type="button"
+      className={activeRole === key ? "active" : ""}
+      aria-pressed={activeRole === key}
+      onClick={() => preview(key)}
+    >
+      {label}
+    </button>
+  ));
+
   return (
-    <header>
+    <header className="site-header">
       <div className="shell header-inner">
         <button className="logo" onClick={() => page("home")}>
           <img
@@ -53,21 +72,29 @@ export default function SiteHeader() {
             height="65"
           />
         </button>
-        {!loading && (
-          <div className="role-switch" aria-label="권한별 화면 선택">
-            {permitted.map(({ key, label }) => (
-              <button
-                key={key}
-                className={activeRole === key ? "active" : ""}
-                aria-pressed={activeRole === key}
-                onClick={() => preview(key)}
-              >
-                {label}
-              </button>
-            ))}
+        {!loading && permitted.length > 1 && (
+          <div
+            className="role-switch"
+            role="group"
+            aria-label="권한별 화면 선택"
+          >
+            {workspaceButtons}
           </div>
         )}
-        <nav className={menu ? "open" : ""} aria-label="주 메뉴">
+        <nav
+          id="site-primary-menu"
+          className={menu ? "open" : ""}
+          aria-label="주 메뉴"
+        >
+          {!loading && permitted.length > 1 && (
+            <div
+              className="role-switch mobile-workspaces"
+              role="group"
+              aria-label="권한별 화면 선택"
+            >
+              {workspaceButtons}
+            </div>
+          )}
           {activeRole === "expert" ? (
             <>
               {member && (
@@ -75,7 +102,9 @@ export default function SiteHeader() {
                   전문가 개인 페이지
                 </button>
               )}
-              <button onClick={() => page("expert-manage")}>영상 관리</button>
+              <button onClick={() => page("expert-manage")}>
+                전문가 콘텐츠 센터
+              </button>
               <button onClick={() => page("experts")}>전문가 찾기</button>
               <button onClick={() => page("library")}>라이브러리</button>
             </>
@@ -85,10 +114,15 @@ export default function SiteHeader() {
                 관리자 개인 페이지
               </button>
               <button onClick={() => path("/admin/members")}>회원 조회</button>
-              <button onClick={() => path("/expert/manage")}>
-                영상·패키지 관리
+              <button onClick={() => path(expertApplicationsPath)}>
+                전문가 신청 심사
               </button>
-              <button onClick={() => page("admin")}>영상 관리</button>
+              {summary?.qualificationStatus === "ACTIVE" && (
+                <button onClick={() => path("/expert/manage")}>
+                  전문가 콘텐츠 센터
+                </button>
+              )}
+              <button onClick={() => page("admin")}>운영 관리</button>
             </>
           ) : (
             <>
@@ -103,13 +137,20 @@ export default function SiteHeader() {
         <button
           className="nav-action"
           disabled={loading}
-          onClick={() => path(member ? "/account" : "/login")}
+          onClick={() => {
+            if (member) path("/account");
+            else {
+              setMenu(false);
+              login();
+            }
+          }}
         >
           {loading ? "확인 중" : member ? "내 계정" : "로그인하기"} ↗
         </button>
         <button
           className="mobile-toggle"
           aria-label={menu ? "메뉴 닫기" : "메뉴 열기"}
+          aria-controls="site-primary-menu"
           aria-expanded={menu}
           onClick={() => setMenu((open) => !open)}
         >

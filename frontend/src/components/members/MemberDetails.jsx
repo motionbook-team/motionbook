@@ -31,11 +31,11 @@ export function MemberDetails({ member, createdAt }) {
   );
 }
 
-export function MemberLinks({ role, expertAccess }) {
+export function MemberLinks({ role, expertAccess, salesAccess }) {
   const { pathname } = useLocation();
   return (
     <nav className={styles.links} aria-label="계정 관련 메뉴">
-      {memberLinks(role, expertAccess)
+      {memberLinks(role, expertAccess, salesAccess)
         .filter((link) => link.to !== pathname)
         .map((link) => (
           <Link key={link.to} to={link.to}>

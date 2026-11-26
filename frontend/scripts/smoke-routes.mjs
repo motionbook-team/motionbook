@@ -31,6 +31,11 @@ const routes = [
   ["/expert/account", "회원 정보를 확인하고 있습니다."],
   ["/admin/account", "회원 정보를 확인하고 있습니다."],
   ["/admin/members", "회원 정보를 확인하고 있습니다."],
+  ["/admin/expert-applications", "회원 정보를 확인하고 있습니다."],
+  [
+    "/admin/expert-applications/00000000-0000-4000-8000-000000000003",
+    "회원 정보를 확인하고 있습니다.",
+  ],
   [
     "/admin/members/00000000-0000-4000-8000-000000000003",
     "회원 정보를 확인하고 있습니다.",
@@ -52,7 +57,7 @@ const routes = [
     "/checkout/00000000-0000-4000-8000-000000000003",
     "구매 정보를 확인하고 있습니다",
   ],
-  ["/admin", "관리자 화면"],
+  ["/admin", "회원 정보를 확인하고 있습니다."],
   ["/not-a-real-page", "페이지를 찾을 수 없어요"],
 ];
 
@@ -107,14 +112,11 @@ try {
         throw new Error("시연 화면의 기준 영상·썸네일·촬영 UI 조건 불충족");
       if (
         path === "/mypage" &&
-        ![
-          "/my-learning",
-          "/history",
-          "/history?tab=learning",
-          "/account",
-        ].every((destination) => html.includes('href="' + destination + '"'))
+        (!html.includes("회원 정보를 확인하고 있습니다.") ||
+          html.includes('href="/my-learning"') ||
+          html.includes('href="/account/sales"'))
       )
-        throw new Error("마이페이지 카드 링크 누락");
+        throw new Error("인증 확인 전 마이페이지 메뉴 표시가 올바르지 않음");
       console.log("PASS", path);
     } catch (error) {
       failed += 1;

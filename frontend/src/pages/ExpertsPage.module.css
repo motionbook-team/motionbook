@@ -65,6 +65,21 @@
   font-weight: 700;
 }
 
+.profileCard {
+  display: block;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.profileCard .profilePhoto {
+  aspect-ratio: 3 / 2;
+}
+
+.profileCard:hover h2,
+.profileCard:focus-visible h2 {
+  text-decoration: underline;
+}
+
 .pager,
 .detailHeader {
   display: flex;

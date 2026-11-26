@@ -20,6 +20,9 @@ try {
   const { adminMemberApi } = await vite.ssrLoadModule(
     "/src/services/adminMembers.js",
   );
+  const { expertApplicationApi } = await vite.ssrLoadModule(
+    "/src/services/expertApplications.js",
+  );
 
   test("qualification controls are shown only for an active qualification", () => {
     const render = (qualificationStatus, role) =>
@@ -63,6 +66,36 @@ try {
         }),
         { memberId, status: "REVOKED" },
       );
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
+  test("review queue, detail, approve and reject use the existing admin contract", async () => {
+    const originalFetch = globalThis.fetch;
+    const id = "00000000-0000-4000-8000-000000000013";
+    const base = "/api/admin/expert-applications";
+    const signal = new AbortController().signal;
+    const seen = [];
+    globalThis.fetch = async (url, request) => {
+      seen.push([url, request.method]);
+      assert.equal(request.credentials, "same-origin");
+      assert.equal(request.headers["X-MotionBook-Auth"], "1");
+      assert.equal(request.body, undefined);
+      assert.equal(request.signal, signal);
+      return Response.json({ applicationId: id });
+    };
+    try {
+      await expertApplicationApi.pending(1, signal);
+      await expertApplicationApi.detail(id, signal);
+      await expertApplicationApi.approve(id, signal);
+      await expertApplicationApi.reject(id, signal);
+      assert.deepEqual(seen, [
+        [base + "?page=1&size=20", "GET"],
+        [base + "/" + id, "GET"],
+        [base + "/" + id + "/approve", "POST"],
+        [base + "/" + id + "/reject", "POST"],
+      ]);
     } finally {
       globalThis.fetch = originalFetch;
     }

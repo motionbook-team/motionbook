@@ -382,12 +382,12 @@ export default function MyContentsPage() {
         </p>
       )}
       <section
-        aria-label="등록된 컨텐츠 목록"
+        aria-label="등록된 콘텐츠 목록"
         className="commerce-single-contents"
       >
         <VideoManagePanel
           activeView="library"
-          listTitle="등록된 컨텐츠"
+          listTitle="등록된 콘텐츠"
           packages={packages}
           packagesLoading={loading}
           renderPackage={renderPackage}

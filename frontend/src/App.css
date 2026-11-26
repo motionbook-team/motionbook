@@ -801,37 +801,11 @@ footer {
   }
 }
 @media (max-width: 730px) {
-  header {
-    height: 68px;
-  }
   .shell {
     width: calc(100% - 36px);
   }
   .logo b {
     font-size: 15px;
-  }
-  .nav-action {
-    margin-left: auto;
-    font-size: 11px;
-    padding: 12px;
-  }
-  .mobile-toggle {
-    display: block;
-  }
-  .header-inner nav {
-    display: none;
-    position: absolute;
-    z-index: 10;
-    top: 68px;
-    left: 0;
-    right: 0;
-    background: var(--white);
-    padding: 22px;
-    box-shadow: 0 15px 22px var(--extra-18);
-  }
-  .header-inner nav.open {
-    display: flex;
-    flex-direction: column;
   }
   .hero {
     min-height: 630px;
@@ -963,12 +937,6 @@ footer {
   }
 }
 @media (max-width: 370px) {
-  .nav-action {
-    display: none;
-  }
-  .mobile-toggle {
-    margin-left: auto;
-  }
   .hero h1 {
     font-size: 36px;
   }
@@ -1225,12 +1193,50 @@ button:active {
 .header-inner nav button {
   white-space: nowrap;
 }
-@media (max-width: 1050px) {
-  .role-switch {
-    margin-left: auto;
+.header-inner .mobile-workspaces {
+  display: none;
+}
+@media (max-width: 1150px) {
+  .site-header {
+    position: relative;
+    height: 68px;
+    z-index: 12;
+  }
+  .header-inner > .role-switch {
+    display: none;
+  }
+  .header-inner .mobile-workspaces {
+    display: flex;
+    align-self: center;
   }
   .header-inner .nav-action {
+    margin-left: auto;
+    font-size: 12px;
+    padding: 10px 12px;
+  }
+  .header-inner .mobile-toggle {
+    display: block;
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .header-inner nav {
     display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: var(--white);
+    padding: 16px 22px;
+    max-height: calc(100dvh - 68px);
+    overflow-y: auto;
+    box-shadow: 0 15px 22px var(--extra-18);
+  }
+  .header-inner nav.open {
+    display: flex;
+    flex-direction: column;
+  }
+  .header-inner nav > button {
+    min-height: 40px;
   }
 }
 @media (max-width: 560px) {
