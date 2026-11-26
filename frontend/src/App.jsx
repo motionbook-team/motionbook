@@ -27,6 +27,7 @@ import PackageDetailPage from "./pages/PackageDetailPage.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
 import HistoryPage from "./pages/HistoryPage.jsx";
 import MyPage from "./pages/MyPage.jsx";
+import { expertProfileEditorPath } from "./pages/memberNavigation.js";
 import MockCheckoutPage from "./pages/MockCheckoutPage.jsx";
 import "./App.css";
 import "./CameraUpload.css";
@@ -127,6 +128,14 @@ export default function App() {
               element={
                 <MemberGate role="EXPERT">
                   <ExpertManagePage />
+                </MemberGate>
+              }
+            />
+            <Route
+              path={expertProfileEditorPath}
+              element={
+                <MemberGate role="EXPERT">
+                  <ExpertManagePage initialSection="profile" />
                 </MemberGate>
               }
             />

@@ -14,6 +14,8 @@ test("login return path accepts only A private routes", () => {
   for (const path of [
     "/account",
     "/account/sales",
+    "/mypage",
+    "/expert/manage/profile",
     "/expert/account",
     "/expert/manage",
     "/admin/account",

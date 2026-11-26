@@ -5,6 +5,37 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { createServer } from "vite";
 
+import { myPageExpertMenu } from "../src/pages/myPageExpertMenu.js";
+
+test("expert menus follow the server qualification and application states", () => {
+  const menu = (qualificationStatus, application) =>
+    myPageExpertMenu({
+      qualificationStatus,
+      latestApplication: application ? { status: application } : null,
+    });
+  assert.equal(menu("NONE").canApply, true);
+  assert.equal(menu("NONE", "PENDING").status, "전문가 신청 심사 중");
+  assert.equal(menu("NONE", "REJECTED").status, "전문가 신청 거절");
+  assert.deepEqual(
+    menu("ACTIVE", "PENDING").links.map(({ to }) => to),
+    ["/expert/manage", "/expert/manage/profile", "/account/sales"],
+  );
+  assert.deepEqual(
+    menu("REVOKED", "PENDING").links.map(({ to }) => to),
+    ["/account/sales"],
+  );
+  for (const blocked of [
+    menu("NONE", "PENDING"),
+    menu("NONE", "REJECTED"),
+    menu("NONE", "APPROVED"),
+    menu("UNKNOWN"),
+    myPageExpertMenu(null),
+  ]) {
+    assert.equal(blocked.canApply, undefined);
+    assert.equal(blocked.links, undefined);
+  }
+});
+
 test("학습실·기록 메뉴를 마이페이지에 모으고 나머지 헤더를 유지한다", async () => {
   const vite = await createServer({
     configFile: false,
@@ -53,6 +84,20 @@ test("학습실·기록 메뉴를 마이페이지에 모으고 나머지 헤더�
       assert.ok(page.includes(label));
     }
     assert.equal((page.match(/<li/g) ?? []).length, 4);
+    assert.match(page, /aria-labelledby="mypage-activity"/);
+    assert.doesNotMatch(page, /href="\/expert\/manage/);
+    const memberPage = render(MyPage, {
+      memberId: "test",
+      role: "USER",
+      nickname: "운동 회원",
+      profileImageUrl: "/api/auth/me/profile-image",
+    });
+    assert.match(memberPage, /운동 회원/);
+    assert.match(memberPage, /src="\/api\/auth\/me\/profile-image"/);
+    assert.doesNotMatch(memberPage, /href="\/admin\/members"/);
+    const adminPage = render(MyPage, { memberId: "admin", role: "ADMIN" });
+    assert.match(adminPage, /href="\/admin\/members"/);
+    assert.doesNotMatch(adminPage, /href="\/expert\/manage"/);
     assert.doesNotMatch(page, /내 라이브러리|자세 분석하기/);
     assert.doesNotMatch(page, /href="\/(?:library|studio)"/);
     for (const member of [null, { memberId: "test", role: "USER" }]) {

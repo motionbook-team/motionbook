@@ -22,10 +22,34 @@ test("positive, shallow and combined posture evidence stay distinct", () => {
   const torso = coachSquatFeedback(
     "2회차 · 상체 기울기가 갑자기 바뀌는 구간이 관찰됐어요.",
   ).text;
-  assert.match(good, /잘 앉았어요/);
-  assert.match(shallow, /불편하지 않은 범위/);
-  assert.match(torso, /상체가 갑자기/);
+  const depthTip = coachSquatFeedback(
+    "측면 영상에서 가장 낮은 구간의 허벅지 기울기를 확인해 보세요.",
+  ).text;
+  assert.match(good, /목표한 스쿼트 깊이까지 잘 앉았어요/);
+  assert.match(shallow, /엉덩이가 목표 높이보다 위에 있었어요/);
+  assert.match(torso, /상체 각도가 갑자기 변하는 구간/);
+  assert.match(depthTip, /의자에 앉듯/);
   assert.notEqual(good, shallow);
+  assert.notEqual(shallow, depthTip);
+});
+
+test("expert explanations adapt to score and measurements without overclaiming", () => {
+  const highKnee = coachSquatFeedback(
+    "전문가 비교 · 무릎 각도 유사도 92.4점. 평균 각도 차이는 하강 3.2°, 상승 2.8°였어요.",
+  );
+  const lowKnee = coachSquatFeedback(
+    "전문가 비교 · 무릎 각도 유사도 68.1점. 평균 각도 차이는 하강 14.2°, 상승 6.1°였어요.",
+  );
+  assert.match(highKnee.explanation, /전반적으로 잘 맞아요/);
+  assert.match(lowKnee.explanation, /내려갈 때.*14\.2°/);
+  assert.notEqual(highKnee.explanation, lowKnee.explanation);
+  assert.doesNotMatch(lowKnee.explanation, /너무 굽|덜 굽|더 빠|더 느/);
+
+  const timing = coachSquatFeedback(
+    "전문가 비교 · 타이밍 유사도 74.0점. 평균 시간 차이는 하강 8.0%, 상승 19.5%였어요.",
+  );
+  assert.match(timing.explanation, /일어서는 구간.*19\.5%/);
+  assert.doesNotMatch(timing.explanation, /빠르|느리|더 빠|더 느/);
 });
 test("unknown and unmeasurable messages preserve original evidence", () => {
   for (const text of [

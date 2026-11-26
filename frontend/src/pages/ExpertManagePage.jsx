@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ExpertProfileEditor from "../components/experts/ExpertProfileEditor.jsx";
 import VideoManagePanel from "../components/videos/VideoManagePanel.jsx";
 import PackageManager from "./PackageManager.jsx";
 import SalesPanel from "./SalesPanel.jsx";
@@ -6,8 +7,8 @@ import MyContentsPage from "./MyContentsPage.jsx";
 import ContentStudioHero from "../components/videos/ContentStudioHero.jsx";
 import "./Commerce.css";
 
-export default function ExpertManagePage() {
-  const [section, setSection] = useState("content");
+export default function ExpertManagePage({ initialSection = "content" }) {
+  const [section, setSection] = useState(initialSection);
   const [packageMode, setPackageMode] = useState(false);
 
   return (
@@ -41,9 +42,17 @@ export default function ExpertManagePage() {
         >
           판매 내역
         </button>
+        <button
+          type="button"
+          aria-pressed={section === "profile"}
+          onClick={() => setSection("profile")}
+        >
+          공개 프로필
+        </button>
       </nav>
 
-      <ContentStudioHero />
+      {section !== "profile" && <ContentStudioHero />}
+      {section === "profile" && <ExpertProfileEditor />}
 
       <section hidden={section !== "content"} aria-label="콘텐츠 관리">
         <div hidden={section !== "content"}>

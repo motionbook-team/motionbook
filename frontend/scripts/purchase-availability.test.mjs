@@ -1,0 +1,253 @@
+import assert from "node:assert/strict";
+import { after, test } from "node:test";
+import { createServer } from "vite";
+const id = "virtual:availability-hooks";
+const source = `
+let slots=[], cursor=0, effects=[];
+export function reset(){slots=[];cursor=0;effects=[];}
+export function render(Component,props={}){cursor=0;return Component(props);}
+export function useState(initial){const n=cursor++;if(!(n in slots))slots[n]=initial;return [slots[n],v=>{slots[n]=typeof v==='function'?v(slots[n]):v;}];}
+export function useRef(initial){const n=cursor++;if(!(n in slots))slots[n]={current:initial};return slots[n];}
+export function useEffect(effect){const n=cursor++;if(!(n in slots)){slots[n]=true;effects.push(effect);}}
+export async function settle(){for(const e of effects.splice(0))e();await new Promise(resolve=>setImmediate(resolve));}
+export function useAuth(){return {member:{memberId:'buyer',role:'USER'},loading:false,expire(){}};}
+export function useParams(){return {id:'item',referenceId:'reference'};}
+export function useNavigate(){return ()=>{};}
+export function useCallback(callback){return callback;}
+export function useLocation(){return {pathname:"/account",search:""};}
+export function useSearchParams(){return [new URLSearchParams()];}
+export function Link(){return null;}
+`;
+const vite = await createServer({
+  server: { middlewareMode: true, ws: false },
+  appType: "custom",
+  logLevel: "error",
+  plugins: [
+    {
+      name: "availability-components",
+      enforce: "pre",
+      resolveId(v) {
+        if (v === id) return "\0" + id;
+      },
+      load(v) {
+        if (v === "\0" + id) return source;
+      },
+      transform(code, path) {
+        if (
+          path
+            .replaceAll("\\", "/")
+            .endsWith("/src/components/useLoginReturn.js")
+        )
+          return code.replaceAll(
+            /from "(?:react|react-router|..\/context\/authContext\.js)"/g,
+            `from "${id}"`,
+          );
+        if (
+          /\/src\/pages\/(PackageDetailPage|ReferenceDetailPage|MockCheckoutPage)\.jsx$/.test(
+            path.replaceAll("\\", "/"),
+          )
+        )
+          return code
+            .replace('from "react"', `from "${id}"`)
+            .replace('from "react-router"', `from "${id}"`)
+            .replace('from "../context/authContext.js"', `from "${id}"`);
+      },
+    },
+  ],
+});
+after(() => vite.close());
+const hooks = await vite.ssrLoadModule(id);
+const { default: Package } = await vite.ssrLoadModule(
+  "/src/pages/PackageDetailPage.jsx",
+);
+const { default: Reference } = await vite.ssrLoadModule(
+  "/src/pages/ReferenceDetailPage.jsx",
+);
+const { default: Checkout } = await vite.ssrLoadModule(
+  "/src/pages/MockCheckoutPage.jsx",
+);
+const { commerceApi } = await vite.ssrLoadModule("/src/services/commerce.js");
+const { referenceApi } = await vite.ssrLoadModule(
+  "/src/services/references.js",
+);
+const { purchaseApi } = await vite.ssrLoadModule("/src/services/purchases.js");
+const { refreshPurchaseConflict } = await vite.ssrLoadModule(
+  "/src/services/purchaseAvailability.js",
+);
+function nodes(root) {
+  if (Array.isArray(root)) return root.flatMap(nodes);
+  if (!root || typeof root !== "object") return [];
+  return [root, ...nodes(root.props?.children)];
+}
+function text(root) {
+  if (Array.isArray(root)) return root.map(text).join("");
+  if (root == null || typeof root === "boolean") return "";
+  return typeof root === "object" ? text(root.props?.children) : String(root);
+}
+function button(root, label) {
+  return nodes(root).find((n) => n.type === "button" && text(n) === label);
+}
+const item = {
+  packageId: "item",
+  expertId: "seller",
+  title: "Package",
+  priceKrw: 1000,
+  publicationStatus: "PUBLISHED",
+  videos: [
+    { referenceId: "reference", title: "Video", processingStatus: "READY" },
+  ],
+};
+const conflict = () => Object.assign(new Error("conflict"), { status: 409 });
+
+test("package purchase flag is fail closed while existing ownership still permits comparison", async () => {
+  for (const purchasable of [true, false, undefined]) {
+    hooks.reset();
+    commerceApi.package = async () => ({ ...item, purchasable });
+    commerceApi.purchases = async () => [];
+    hooks.render(Package);
+    await hooks.settle();
+    const view = hooks.render(Package);
+    assert.equal(
+      button(
+        view,
+        purchasable ? "테스트 구매 (결제 연동 전)" : "현재 구매 불가",
+      ).props.disabled,
+      !purchasable,
+    );
+  }
+  hooks.reset();
+  commerceApi.package = async () => ({ ...item, purchasable: false });
+  commerceApi.purchases = async () => [
+    { productType: "PACKAGE", productId: "item", status: "COMPLETED" },
+  ];
+  hooks.render(Package);
+  await hooks.settle();
+  const view = hooks.render(Package);
+  assert.equal(
+    button(view, "이 영상과 내 동작 비교하기 ↗").props.disabled,
+    false,
+  );
+  assert.equal(button(view, "현재 구매 불가"), undefined);
+});
+test("package 409 refreshes metadata and ownership once without retrying purchase", async () => {
+  hooks.reset();
+  let reads = 0,
+    buys = 0;
+  commerceApi.package = async () => ({ ...item, purchasable: ++reads === 1 });
+  commerceApi.purchases = async () => [];
+  commerceApi.purchasePackage = async () => {
+    buys++;
+    throw conflict();
+  };
+  hooks.render(Package);
+  await hooks.settle();
+  await button(
+    hooks.render(Package),
+    "테스트 구매 (결제 연동 전)",
+  ).props.onClick();
+  const view = hooks.render(Package);
+  assert.equal(reads, 2);
+  assert.equal(buys, 1);
+  assert.match(text(view), /현재 구매할 수 없는 상품/);
+  assert.equal(button(view, "현재 구매 불가").props.disabled, true);
+});
+test("single-video 409 reloads access; an existing grant is never inferred from sale availability", async () => {
+  hooks.reset();
+  let reads = 0,
+    buys = 0;
+  referenceApi.get = async () => ({
+    referenceId: "reference",
+    title: "Video",
+    exerciseId: "SQUAT",
+    accessMode: "INDIVIDUAL",
+    priceKrw: 1000,
+    processingStatus: "READY",
+  });
+  referenceApi.feedback.get = async () => ({
+    reviews: [],
+    comments: [],
+    likes: 0,
+    myReview: {},
+  });
+  commerceApi.accessVideo = async () => ({
+    accessible: false,
+    free: false,
+    individuallyPurchasable: ++reads === 1,
+    packageIds: [],
+  });
+  commerceApi.purchaseVideo = async () => {
+    buys++;
+    throw conflict();
+  };
+  hooks.render(Reference);
+  await hooks.settle();
+  await button(
+    hooks.render(Reference),
+    "개별 영상 테스트 구매 (실제 결제 없음)",
+  ).props.onClick();
+  const view = hooks.render(Reference);
+  assert.equal(reads, 2);
+  assert.equal(buys, 1);
+  assert.equal(
+    button(view, "개별 영상 테스트 구매 (실제 결제 없음)"),
+    undefined,
+  );
+  assert.match(text(view), /현재 구매할 수 없는 상품/);
+  hooks.reset();
+  commerceApi.accessVideo = async () => ({
+    accessible: true,
+    free: false,
+    individuallyPurchasable: false,
+    packageIds: [],
+  });
+  hooks.render(Reference);
+  await hooks.settle();
+  assert.equal(
+    button(hooks.render(Reference), "이 영상과 내 동작 비교하기 ↗").props
+      .disabled,
+    false,
+  );
+});
+test("checkout 409 refreshes offer and shows unavailable even when stale offer can still be read", async () => {
+  hooks.reset();
+  const child = hooks.render(Checkout);
+  let reads = 0,
+    buys = 0;
+  purchaseApi.product = async () => {
+    reads++;
+    return {
+      productId: "product",
+      productName: "Video",
+      priceKrw: 1000,
+      saleActive: true,
+    };
+  };
+  purchaseApi.buy = async () => {
+    buys++;
+    throw conflict();
+  };
+  hooks.render(child.type, child.props);
+  await hooks.settle();
+  const ready = hooks.render(child.type, child.props);
+  await ready.props.onPay();
+  const view = hooks.render(child.type, child.props);
+  assert.equal(reads, 2);
+  assert.equal(buys, 1);
+  assert.equal(view.props.phase, "unavailable");
+  assert.match(view.props.error, /現在|현재 구매할 수 없는 상품/);
+});
+test("failed conflict refresh discards stale eligibility and distinguishes non-conflict errors", async () => {
+  let calls = 0;
+  const result = await refreshPurchaseConflict(conflict(), async () => {
+    calls++;
+    throw new Error("offline");
+  });
+  assert.equal(calls, 1);
+  assert.equal(result.data, null);
+  assert.match(result.message, /새로고침/);
+  const unauthorized = { status: 401 };
+  await assert.rejects(
+    () => refreshPurchaseConflict(unauthorized, () => assert.fail()),
+    (e) => e === unauthorized,
+  );
+});

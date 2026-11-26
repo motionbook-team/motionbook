@@ -37,7 +37,7 @@ public class AdminMemberController {
     }
 
     @GetMapping("/{memberId}")
-    public ResponseEntity<AdminMemberRepository.MemberSummary> detail(
+    public ResponseEntity<AdminMemberRepository.MemberDetail> detail(
         @PathVariable UUID memberId, HttpServletRequest request
     ) {
         current.requireRole(request, "ADMIN");

@@ -25,12 +25,13 @@ class AnalysisHistoryPostgresTest {
     JdbcTemplate db;
     @BeforeEach void connect() throws Exception {
         String url=System.getenv("MOTIONBOOK_HISTORY_TEST_URL");
-        assertEquals("jdbc:postgresql://127.0.0.1:55440/motionbook_history_list_test",url);
+        assertNotNull(url);
+        assertTrue(url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/motionbook_history_list_test"));
         connection=DriverManager.getConnection(url,System.getenv("MOTIONBOOK_HISTORY_TEST_USER"),System.getenv("MOTIONBOOK_HISTORY_TEST_PASSWORD"));
         connection.setAutoCommit(false);
         db=new JdbcTemplate(new SingleConnectionDataSource(connection,true));
         assertEquals("motionbook_history_list_test",db.queryForObject("SELECT current_database()",String.class));
-        assertEquals(16,db.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success",Integer.class));
+        assertEquals(1,db.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE version = '16' AND success",Integer.class));
     }
     @AfterEach void rollbackFixtures() throws Exception {
         if(connection!=null) {try {connection.rollback();} finally {connection.close();}}
@@ -53,6 +54,7 @@ class AnalysisHistoryPostgresTest {
         var mvc=MockMvcBuilders.standaloneSetup(new AnalysisHistoryController(members,new AnalysisHistoryRepository(db))).build();
         mvc.perform(get("/api/analyses")).andExpect(status().isUnauthorized());
         var session=new MockHttpSession();session.setAttribute(CurrentMember.SESSION_MEMBER_ID,owner);
+        session.setAttribute(CurrentMember.SESSION_CREDENTIAL_VERSION, 0L);
         var response=mvc.perform(get("/api/analyses").session(session).param("userId",other.toString()))
             .andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store"))
             .andExpect(jsonPath("$.items.length()").value(2)).andExpect(jsonPath("$.items[0].analysisId").value(id.toString()))

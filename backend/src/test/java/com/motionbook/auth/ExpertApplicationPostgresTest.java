@@ -69,12 +69,15 @@ class ExpertApplicationPostgresTest {
     @BeforeEach
     void createMembers() {
         assertEquals("motionbook_expert_application_test", db.queryForObject("SELECT current_database()", String.class));
-        assertEquals(List.of("1", "2", "3", "4", "5", "6", "7", "8", "9",
+        assertEquals(java.util.List.of("1", "2", "3", "4", "5", "6", "7", "8", "9",
             "10", "11", "12", "13", "14", "15", "16", "17", "18"), db.queryForList("""
-            SELECT version
-            FROM flyway_schema_history WHERE success AND version IS NOT NULL
+            SELECT version FROM flyway_schema_history
+            WHERE success AND version IS NOT NULL
             ORDER BY installed_rank LIMIT 18
             """, String.class));
+        assertEquals(1, db.queryForObject("""
+            SELECT count(*) FROM flyway_schema_history WHERE version = '19' AND success
+            """, Integer.class));
         mvc = MockMvcBuilders.webAppContextSetup(context).build();
         member(user, "USER");
         member(other, "USER");
@@ -350,11 +353,11 @@ class ExpertApplicationPostgresTest {
             .andExpect(status().isOk()).andExpect(jsonPath("$.publicationStatus").value("ARCHIVED"));
         mvc.perform(delete(PACKAGES + "/" + pkg).session(owner).header(HEADER, "1")).andExpect(status().isNoContent());
 
-        assertEquals("PACKAGE_ONLY", db.queryForObject(
-            "SELECT access_mode FROM reference_videos WHERE reference_id = ?", String.class, video));
         mvc.perform(put(PRODUCTS + video).session(owner).header(HEADER, "1")
             .contentType("application/json").content("{\"saleActive\":true}"))
             .andExpect(status().isConflict());
+        assertEquals("PACKAGE_ONLY", db.queryForObject(
+            "SELECT access_mode FROM reference_videos WHERE reference_id = ?", String.class, video));
         assertEquals(0, db.queryForObject(
             "SELECT count(*) FROM product_videos WHERE reference_id = ?", Integer.class, video));
 
@@ -363,20 +366,10 @@ class ExpertApplicationPostgresTest {
             .param("expertId", user.toString())).andExpect(status().isNoContent());
         assertEquals(0, db.queryForObject(
             "SELECT count(*) FROM reference_videos WHERE reference_id = ?", Integer.class, unused));
-    }
 
-    @Test
-    void approvedUserCanStartAndStopStandaloneSaleWithPurchaseHistory() throws Exception {
-        approve(submit(user));
-        var owner = session(user);
-        UUID video = reference(user);
-        db.update("""
-            UPDATE reference_videos
-            SET publication_status = 'PUBLISHED', access_mode = 'INDIVIDUAL', price_krw = 5500
-            WHERE reference_id = ?
-            """, video);
-
-        var sale = mvc.perform(put(PRODUCTS + video).session(owner).header(HEADER, "1")
+        UUID standalone = reference(user);
+        db.update("UPDATE reference_videos SET price_krw=5500, access_mode='INDIVIDUAL', publication_status='PUBLISHED' WHERE reference_id=?", standalone);
+        var sale = mvc.perform(put(PRODUCTS + standalone).session(owner).header(HEADER, "1")
             .contentType("application/json").content("{\"saleActive\":true}"))
             .andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("ACTIVE"))
             .andReturn().getResponse().getContentAsString();
@@ -387,9 +380,9 @@ class ExpertApplicationPostgresTest {
         UUID purchase = jsonId(bought, "purchaseId");
         mvc.perform(get("/api/experts/me/sales").session(owner))
             .andExpect(status().isOk()).andExpect(jsonPath("$[0].purchaseId").value(purchase.toString()));
-        mvc.perform(delete(REFERENCES + "/" + video).session(owner).header(HEADER, "1")
+        mvc.perform(delete(REFERENCES + "/" + standalone).session(owner).header(HEADER, "1")
             .param("expertId", user.toString())).andExpect(status().isConflict());
-        mvc.perform(put(PRODUCTS + video).session(owner).header(HEADER, "1")
+        mvc.perform(put(PRODUCTS + standalone).session(owner).header(HEADER, "1")
             .contentType("application/json").content("{\"saleActive\":false}"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.productId").value(product.toString()));
         assertEquals("COMPLETED", db.queryForObject(
@@ -469,6 +462,26 @@ class ExpertApplicationPostgresTest {
         mvc.perform(get(ADMIN).session(account)).andExpect(status().isForbidden());
     }
 
+    @Test
+    void actualAdminRevocationEndpointMaintainsAuditAndAuthorization() throws Exception {
+        UUID applicationId = submit(user);
+        approve(applicationId);
+        String endpoint = "/api/admin/expert-qualifications/" + user + "/revoke";
+        mvc.perform(post(endpoint).header(HEADER, "1")
+            .contentType("application/json").content("{\"reason\":\"test reason\"}"))
+            .andExpect(status().isUnauthorized());
+        mvc.perform(post(endpoint).session(session(other)).header(HEADER, "1")
+            .contentType("application/json").content("{\"reason\":\"test reason\"}"))
+            .andExpect(status().isForbidden());
+        mvc.perform(post(endpoint).session(session(admin)).header(HEADER, "1")
+            .contentType("application/json").content("{\"reason\":\"test reason\"}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("REVOKED"));
+        mvc.perform(post(endpoint).session(session(admin)).header(HEADER, "1")
+            .contentType("application/json").content("{\"reason\":\"test reason\"}"))
+            .andExpect(status().isOk());
+        assertEquals(1, db.queryForObject(
+            "SELECT count(*) FROM expert_qualification_events WHERE member_id = ?", Integer.class, user));
+    }
     private void approve(UUID applicationId) throws Exception {
         mvc.perform(post(ADMIN + "/" + applicationId + "/approve").session(session(admin)).header(HEADER, "1"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("APPROVED"));

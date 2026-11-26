@@ -331,12 +331,20 @@ export default function HistoryPage() {
   const [params, setParams] = useSearchParams();
   const demo = ["records", "empty"].includes(params.get("demo"));
   const records = params.get("demo") === "empty" ? [] : mockRecords;
-  const tab = params.get("tab") === "learning" ? "learning" : "analysis";
+  const tabs = [
+    ["analysis", "운동 분석 기록"],
+    ["growth", "성장 리포트"],
+    ["comparison", "비교 분석"],
+    ["learning", "구매한 콘텐츠"],
+  ];
+  const tab = tabs.some(([id]) => id === params.get("tab"))
+    ? params.get("tab")
+    : "analysis";
 
   function changeTab(nextTab) {
     const next = new URLSearchParams(params);
     if (nextTab === "analysis") next.delete("tab");
-    else next.set("tab", "learning");
+    else next.set("tab", nextTab);
     setParams(next);
   }
 
@@ -363,49 +371,69 @@ export default function HistoryPage() {
             className={styles.historyTabs}
             role="tablist"
             aria-label="내 운동 기록 구분"
+            onKeyDown={(event) => {
+              const buttons = [
+                ...event.currentTarget.querySelectorAll('[role="tab"]'),
+              ];
+              const index = buttons.indexOf(event.target);
+              if (
+                index < 0 ||
+                !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)
+              )
+                return;
+              event.preventDefault();
+              const next =
+                event.key === "Home"
+                  ? 0
+                  : event.key === "End"
+                    ? buttons.length - 1
+                    : (index +
+                        (event.key === "ArrowRight" ? 1 : -1) +
+                        buttons.length) %
+                      buttons.length;
+              buttons[next].focus();
+              changeTab(tabs[next][0]);
+            }}
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "analysis"}
-              className={tab === "analysis" ? styles.selectedTab : ""}
-              onClick={() => changeTab("analysis")}
-            >
-              운동 분석 기록
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "learning"}
-              className={tab === "learning" ? styles.selectedTab : ""}
-              onClick={() => changeTab("learning")}
-            >
-              구매한 콘텐츠
-            </button>
+            {tabs.map(([id, label]) => (
+              <button
+                key={id}
+                id={"history-tab-" + id}
+                type="button"
+                role="tab"
+                aria-selected={tab === id}
+                aria-controls="history-panel"
+                tabIndex={tab === id ? 0 : -1}
+                className={tab === id ? styles.selectedTab : ""}
+                onClick={() => changeTab(id)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
           <section
+            id="history-panel"
             role="tabpanel"
-            aria-label={tab === "analysis" ? "운동 분석 기록" : "구매한 콘텐츠"}
+            aria-labelledby={"history-tab-" + tab}
           >
-            {tab === "analysis" ? (
-              demo ? (
-                <>
-                  <p className="warning">
-                    시연용 기록 및 예시 운동 분석 데이터가 표시됩니다.
-                  </p>
-                  <HistoryRecords
-                    records={records}
-                    onBrowse={() => go("library")}
-                  />
-                </>
-              ) : (
-                <AnalysisHistorySection
-                  key={member.memberId}
-                  memberId={member.memberId}
-                />
-              )
-            ) : (
+            {tab === "learning" ? (
               <PurchasedContents />
+            ) : tab === "analysis" && demo ? (
+              <>
+                <p className="warning">
+                  시연용 기록 및 예시 운동 분석 데이터가 표시됩니다.
+                </p>
+                <HistoryRecords
+                  records={records}
+                  onBrowse={() => go("library")}
+                />
+              </>
+            ) : (
+              <AnalysisHistorySection
+                key={member.memberId}
+                memberId={member.memberId}
+                tab={tab}
+              />
             )}
           </section>
         </>
