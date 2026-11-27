@@ -49,7 +49,7 @@ const vite = await createServer({
             `from "${id}"`,
           );
         if (
-          /\/src\/pages\/(PackageDetailPage|ReferenceDetailPage|MockCheckoutPage)\.jsx$/.test(
+          /\/src\/pages\/(PackageDetailPage|ReferenceDetailPage|MockCheckoutPage|SalesPanel)\.jsx$/.test(
             path.replaceAll("\\", "/"),
           )
         )
@@ -525,4 +525,60 @@ test("an incomplete config response fails closed rather than guessing virtual av
       false,
     );
   }
+});
+
+test("sales notice follows payment config and preserves sale and refund records", async () => {
+  const { default: Sales } = await vite.ssrLoadModule(
+    "/src/pages/SalesPanel.jsx",
+  );
+  commerceApi.sales = async () => [
+    {
+      purchaseId: "sale",
+      title: "판매 영상",
+      productType: "SINGLE",
+      amountKrw: 1000,
+      status: "COMPLETED",
+      createdAt: "2026-11-27",
+    },
+    {
+      purchaseId: "refund",
+      title: "환불 패키지",
+      productType: "PACKAGE",
+      amountKrw: 2000,
+      status: "REFUNDED",
+      createdAt: "2026-11-27",
+    },
+  ];
+  for (const [enabled, virtualPurchaseEnabled, expected] of [
+    [true, false, "카카오페이 테스트 결제가 지원됩니다."],
+    [true, true, "카카오페이 테스트 결제가 지원됩니다."],
+    [false, true, "현재 테스트 구매 방식으로 운영됩니다."],
+    [false, false, "현재 신규 유료 구매가 제한되어 있습니다."],
+  ]) {
+    hooks.reset();
+    paymentApi.config = async () => ({ enabled, virtualPurchaseEnabled });
+    assert.ok(text(hooks.render(Sales)).includes("결제 설정 확인 중"));
+    await hooks.settle();
+    const view = text(hooks.render(Sales));
+    assert.ok(view.includes(expected));
+    assert.ok(!view.includes("실제 결제 연동 전"));
+    for (const value of [
+      "1,000원",
+      "환불 처리 기록",
+      "판매 영상",
+      "환불 패키지",
+      "구매 완료",
+    ])
+      assert.ok(view.includes(value));
+  }
+  hooks.reset();
+  paymentApi.config = async () => {
+    throw new Error("config unavailable");
+  };
+  hooks.render(Sales);
+  await hooks.settle();
+  const failed = text(hooks.render(Sales));
+  assert.ok(failed.includes("결제 설정을 확인할 수 없습니다."));
+  assert.ok(!failed.includes("현재 테스트 구매 방식으로 운영됩니다."));
+  assert.ok(failed.includes("판매 영상"));
 });
