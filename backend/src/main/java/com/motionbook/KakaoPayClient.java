@@ -18,6 +18,7 @@ class KakaoPayClient implements KakaoPayGateway {
     private final RestClient client;
     private final boolean enabled;
     private final String origin;
+    private boolean approvalDnsPreflight;
     private static final String CID = "TC0ONETIME";
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -25,6 +26,7 @@ class KakaoPayClient implements KakaoPayGateway {
                    @Value("${KAKAOPAY_CID:TC0ONETIME}") String cid,
                    @Value("${KAKAOPAY_RETURN_ORIGIN:http://127.0.0.1:5173}") String origin) {
         this(builder(), secret, cid, origin);
+        approvalDnsPreflight=true;
     }
 
     KakaoPayClient(RestClient.Builder builder, String secret, String cid, String origin) {
@@ -63,6 +65,11 @@ class KakaoPayClient implements KakaoPayGateway {
     }
 
     public Payment approve(String tid, UUID order, UUID member, String token) {
+        // This lookup precedes HTTP execution. Subsequent transport errors remain uncertain.
+        if (approvalDnsPreflight) {
+            try { java.net.InetAddress.getAllByName("open-api.kakaopay.com"); }
+            catch (java.net.UnknownHostException notSent) { throw new KakaoPayGateway.NotSent(); }
+        }
         return payment(post("/approve", Map.of("cid", CID, "tid", tid,
             "partner_order_id", order.toString(), "partner_user_id", member.toString(), "pg_token", token)), true);
     }

@@ -14,12 +14,12 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 class KakaoPaymentService {
     record View(UUID orderId, String status, int amountKrw, UUID productId, String productType,
-                UUID purchaseId, String redirectUrl) {}
+                UUID purchaseId, String redirectUrl, boolean approvalRetryable, String recoveryReason) {}
     record Quote(UUID seller, int amount, String snapshot, String name) {}
     record Order(UUID id, UUID member, UUID product, String type, UUID seller, int amount,
                  String snapshot, String name, UUID state, String tid, String redirect, String status,
                  UUID purchase, String reason, String detail, boolean leaseExpired, long revision) {
-        View view() { return new View(id,status,amount,product,type,purchase,"READY".equals(status)?redirect:null); }
+        View view() { return new View(id,status,amount,product,type,purchase,"READY".equals(status)?redirect:null,false,null); }
         Order versioned(long version) { return new Order(id,member,product,type,seller,amount,snapshot,name,state,tid,redirect,status,purchase,reason,detail,leaseExpired,version); }
     }
 
@@ -53,8 +53,8 @@ class KakaoPaymentService {
             Quote quote=quote(member,product,type);
             int inserted=db.update("""
                 INSERT INTO payment_orders(order_id,member_id,product_id,product_type,seller_id,
-                  amount_krw,snapshot,item_name,callback_state,status,lease_until)
-                VALUES (?,?,?,?,?,?,?,?,?,'CREATED',now()+interval '60 seconds') ON CONFLICT DO NOTHING
+                  amount_krw,snapshot,item_name,callback_state,status,lease_until,approval_send_state,ready_started_at)
+                VALUES (?,?,?,?,?,?,?,?,?,'CREATED',now()+interval '60 seconds','NEVER',clock_timestamp()) ON CONFLICT DO NOTHING
                 """,id,member,product,type,quote.seller,quote.amount,quote.snapshot,quote.name,UUID.randomUUID());
             if (inserted==0) {
                 UUID existing=db.queryForObject("SELECT order_id FROM payment_orders WHERE member_id=? AND product_id=? AND status NOT IN ('FAILED','CANCELED')",UUID.class,member,product);
@@ -65,7 +65,7 @@ class KakaoPaymentService {
         if (!order.id.equals(id)) return order.view();
         try {
             var response=gateway.ready(id,member,order.name,order.amount,order.state);
-            tx(()->db.update("UPDATE payment_orders SET tid=?,redirect_url=?,status='READY',lease_until=NULL,updated_at=now() WHERE order_id=? AND status='CREATED'",
+            tx(()->db.update("UPDATE payment_orders SET tid=?,redirect_url=?,status='READY',ready_received_at=clock_timestamp(),lease_until=NULL,updated_at=now() WHERE order_id=? AND status='CREATED'",
                 response.tid(),response.redirectUrl(),id));
         } catch (RuntimeException unavailable) {
             // Ready cannot charge the customer. A new attempt is safe if its TID was not retained.
@@ -75,29 +75,55 @@ class KakaoPaymentService {
         return get(member,id);
     }
 
-    View get(UUID member, UUID id) { return owned(member,id,false).view(); }
+    View get(UUID member, UUID id) {
+        Order order=owned(member,id,false); Safety safety=safety(id);
+        boolean retry=enabled() && "RECOVERY_REQUIRED".equals(order.status) && order.reason==null && order.leaseExpired
+            && "NOT_SENT".equals(safety.send) && safety.attempts<2 && !safety.expired;
+        View view=order.view();
+        return new View(view.orderId,view.status,view.amountKrw,view.productId,view.productType,view.purchaseId,view.redirectUrl,retry,recoveryReason(order,safety));
+    }
+
+    private String recoveryReason(Order order, Safety safety) {
+        if(Set.of("COMPLETED","CANCELED","FAILED").contains(order.status)) return null;
+        if(order.reason!=null) return "STOP_REQUESTED";
+        if("POSSIBLE".equals(safety.send)) return safety.expired?"UNCERTAIN_EXPIRED":"UNCERTAIN";
+        if(safety.expired) return "EXPIRED";
+        if(safety.attempts>=2) return "ATTEMPTS_EXHAUSTED";
+        if(!order.leaseExpired) return "IN_PROGRESS";
+        return "NOT_SENT".equals(safety.send)?"RETRY_AVAILABLE":"READY";
+    }
 
     View approve(UUID member, UUID id, UUID state, String token) {
         if (token==null || token.isBlank() || token.length()>1000)
             throw new ApiException(HttpStatus.BAD_REQUEST,"승인 정보를 확인해 주세요.");
         Order before=owned(member,id,false);
         if (!before.state.equals(state)) throw new ApiException(HttpStatus.FORBIDDEN,"결제 복귀 정보를 확인해 주세요.");
+        if (!enabled()) return get(member,id); // No claim, counter, digest or send-state mutation.
         Order claimed;
         try {
             claimed=tx(()-> {
                 Order order=owned(member,id,true);
-                if (!"READY".equals(order.status) || !order.leaseExpired) return null;
+                Safety safety=safety(id);
+                if (!Set.of("READY","RECOVERY_REQUIRED").contains(order.status) || !order.leaseExpired
+                    || order.reason!=null || "POSSIBLE".equals(safety.send) || safety.attempts>=2 || safety.expired) return null;
+                String digest=digest(token);
+                if(safety.digest!=null && !safety.digest.equals(digest))
+                    throw conflict("최초 승인과 동일한 복귀 정보가 필요합니다.");
                 verifyQuote(order);
-                db.update("UPDATE payment_orders SET status='APPROVING',revision=revision+1,lease_until=now()+interval '60 seconds',updated_at=now() WHERE order_id=?",id);
+                db.update("UPDATE payment_orders SET status='APPROVING',approval_send_state='POSSIBLE',approval_attempt_count=approval_attempt_count+1,approval_token_digest=?,revision=revision+1,lease_until=now()+interval '60 seconds',updated_at=now() WHERE order_id=?",digest,id);
                 return owned(member,id,false);
             });
         } catch (ApiException changed) {
-            tx(()->db.update("UPDATE payment_orders SET status='FAILED',lease_until=NULL,updated_at=now() WHERE order_id=? AND status='READY'",id));
+            tx(()->db.update("UPDATE payment_orders SET status='FAILED',lease_until=NULL,updated_at=now() WHERE order_id=? AND status='READY' AND approval_send_state='NEVER' AND approval_token_digest IS NULL",id));
             throw changed;
         }
         if (claimed==null) return get(member,id);
         KakaoPayGateway.Payment response;
         try { response=gateway.approve(before.tid,id,member,token); }
+        catch (KakaoPayGateway.NotSent notSent) {
+            tx(()->db.update("UPDATE payment_orders SET status='RECOVERY_REQUIRED',approval_send_state='NOT_SENT',lease_until=NULL,updated_at=now() WHERE order_id=? AND revision=? AND status='APPROVING'",id,claimed.revision));
+            return get(member,id);
+        }
         catch (RuntimeException uncertain) { recovery(claimed); return get(member,id); }
         return apply(claimed,response);
     }
@@ -167,6 +193,17 @@ class KakaoPaymentService {
 
     private View apply(Order order, KakaoPayGateway.Payment payment) {
         if (!matches(order,payment)) { recovery(order); throw conflict("결제 주문·회원·금액이 일치하지 않아 이용권을 생성하지 않았습니다."); }
+        if (Set.of("READY","SEND_TMS","OPEN_PAYMENT","SELECT_METHOD","ARS_WAITING","AUTH_PASSWORD").contains(payment.status())) {
+            boolean closed=tx(()-> {
+                Order current=owned(order.member,order.id,true);
+                Safety safety=safety(order.id);
+                if(current.revision!=order.revision || current.purchase!=null || !expiryConfirmed(order.id)
+                    || "POSSIBLE".equals(safety.send)) return false;
+                // The persisted NEVER/NOT_SENT proof excludes all in-flight approval requests.
+                return db.update("UPDATE payment_orders SET status='FAILED',lease_until=NULL,updated_at=now() WHERE order_id=? AND revision=?",order.id,order.revision)==1;
+            });
+            if(closed) return get(order.member,order.id);
+        }
         if ("CANCEL_PAYMENT".equals(payment.status()) && payment.canceledAmount()==order.amount && payment.remainingAmount()==0) {
             return tx(()-> {
                 Order current=owned(order.member,order.id,true);
@@ -270,6 +307,18 @@ class KakaoPaymentService {
             (r,n)->r.getString("reference_id")+":"+r.getInt("sort_order"),product).toString():references.toString();
         String snapshot=type+":"+seller+":"+amount+":"+references+":"+composition;
         return new Quote(seller,amount,snapshot,name.substring(0,Math.min(name.length(),100)));
+    }
+    record Safety(String send,int attempts,String digest,boolean expired) {}
+    private Safety safety(UUID id) {
+        return db.queryForObject("SELECT approval_send_state,approval_attempt_count,approval_token_digest,(ready_started_at IS NULL OR clock_timestamp()>=ready_started_at+interval '14 minutes') AS expired FROM payment_orders WHERE order_id=?",
+            (r,n)->new Safety(r.getString(1),r.getInt(2),r.getString(3),r.getBoolean(4)),id);
+    }
+    private boolean expiryConfirmed(UUID id) {
+        return Boolean.TRUE.equals(db.queryForObject("SELECT ready_received_at IS NOT NULL AND clock_timestamp()>=ready_received_at+interval '16 minutes' FROM payment_orders WHERE order_id=?",Boolean.class,id));
+    }
+    private static String digest(String token) {
+        try { return HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(token.getBytes(java.nio.charset.StandardCharsets.UTF_8))); }
+        catch(java.security.NoSuchAlgorithmException impossible) { throw new IllegalStateException("SHA-256 unavailable"); }
     }
     private Order owned(UUID member, UUID id, boolean lock) {
         return db.query("SELECT *, (lease_until IS NULL OR lease_until<now()) AS lease_expired FROM payment_orders WHERE order_id=? AND member_id=?"+(lock?" FOR UPDATE":""),

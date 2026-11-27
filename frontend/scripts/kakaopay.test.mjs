@@ -183,7 +183,11 @@ test("callback approves only success and fail/cancel do not grant access", async
 test("uncertain payment and refund states can be reconciled without a second approval", async () => {
   hooks.reset();
   let reconciles = 0;
-  api.get = async () => ({ status: "RECOVERY_REQUIRED", amountKrw: 9998 });
+  api.get = async () => ({
+    status: "RECOVERY_REQUIRED",
+    amountKrw: 9998,
+    recoveryReason: "UNCERTAIN",
+  });
   api.reconcile = async () => {
     reconciles++;
     return { status: "CANCELED", amountKrw: 9998 };
@@ -302,4 +306,66 @@ test("recovery stop retains callback identity and explains missing or expired to
     ),
     false,
   );
+});
+
+test("only server-proven unsent orders offer retry with the original callback token", async () => {
+  api.config = async () => ({ enabled: true });
+  for (const allowed of [false, true]) {
+    hooks.reset(`?state=${uuid}&pg_token=fixture-token`);
+    api.get = async () => ({
+      status: "RECOVERY_REQUIRED",
+      amountKrw: 1000,
+      approvalRetryable: allowed,
+    });
+    let attempts = 0;
+    api.approve = async (id, state, token) => {
+      assert.equal(id, uuid);
+      assert.equal(state, uuid);
+      assert.equal(token, "fixture-token");
+      attempts++;
+      return { status: "COMPLETED", amountKrw: 1000 };
+    };
+    hooks.render(Page);
+    await hooks.settle();
+    const retry = nodes(hooks.render(Page)).find(
+      (n) => n.type === "button" && text(n).includes("미전송 승인"),
+    );
+    assert.equal(Boolean(retry), allowed);
+    if (retry) {
+      await retry.props.onClick();
+      assert.equal(attempts, 1);
+    }
+  }
+});
+
+test("server recovery reasons are distinct and disabled settings always hide retry", async () => {
+  const messages = {
+    RETRY_AVAILABLE: /전송되지/,
+    EXPIRED: /유효시간이 지났/,
+    ATTEMPTS_EXHAUSTED: /횟수를 모두/,
+    UNCERTAIN: /결과가 불확실/,
+    UNCERTAIN_EXPIRED: /지연 처리/,
+    STOP_REQUESTED: /중단 요청이 접수/,
+  };
+  for (const [reason, expected] of Object.entries(messages)) {
+    hooks.reset(`?state=${uuid}&pg_token=fixture-token`);
+    api.config = async () => ({ enabled: false });
+    api.get = async () => ({
+      status: "RECOVERY_REQUIRED",
+      amountKrw: 1000,
+      approvalRetryable: true,
+      recoveryReason: reason,
+    });
+    hooks.render(Page);
+    await hooks.settle();
+    const view = hooks.render(Page);
+    assert.match(text(view), expected);
+    assert.match(text(view), /설정이 비활성화/);
+    assert.equal(
+      nodes(view).some(
+        (n) => n.type === "button" && text(n).includes("미전송 승인"),
+      ),
+      false,
+    );
+  }
 });

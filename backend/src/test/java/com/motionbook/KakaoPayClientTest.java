@@ -52,4 +52,14 @@ class KakaoPayClientTest {
         assertNull(failure.getCause());
         server.verify();
     }
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(ints={-702,-723})
+    void providerRejectionsAreNeverClassifiedAsNotSent(int code) {
+        var builder=RestClient.builder();var server=MockRestServiceServer.bindTo(builder).build();
+        var client=new KakaoPayClient(builder,"fixture-secret","TC0ONETIME","http://127.0.0.1:5173");
+        server.expect(requestTo("https://open-api.kakaopay.com/online/v1/payment/approve"))
+            .andRespond(withBadRequest().contentType(MediaType.APPLICATION_JSON).body("{\"error_code\":"+code+",\"error_message\":\"fixture\"}"));
+        assertThrows(ApiException.class,()->client.approve("fixture",UUID.randomUUID(),UUID.randomUUID(),"fixture-token"));
+        server.verify();
+    }
 }
