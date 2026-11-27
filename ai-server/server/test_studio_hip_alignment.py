@@ -42,6 +42,7 @@ class HipAlignmentReviewTests(unittest.TestCase):
         ]
         self.assertEqual(triggered, [])
 
+    @requires_research_data
     def test_horizontal_direction_independence(self):
         mirrored = deepcopy(self.pose)
         for sample in mirrored["samples"]:
@@ -49,6 +50,7 @@ class HipAlignmentReviewTests(unittest.TestCase):
                 point[0] = 1 - point[0]
         self.assertTrue(hip_alignment_evidence(mirrored)["hipLowSuspected"])
 
+    @requires_research_data
     def test_no_confidence_means_no_advice(self):
         broken = deepcopy(self.pose)
         for sample in broken["samples"]:
@@ -56,6 +58,7 @@ class HipAlignmentReviewTests(unittest.TestCase):
                 sample["keypoints"][joint][2] = 0.05
         self.assertFalse(hip_alignment_evidence(broken)["hipLowSuspected"])
 
+    @requires_research_data
     def test_short_or_nearly_vertical_video_not_flagged(self):
         short = deepcopy(self.pose)
         short["samples"] = short["samples"][:8]

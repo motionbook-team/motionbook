@@ -69,7 +69,9 @@ class StudioPushupEngineTests(unittest.TestCase):
         client = TestClient(app)
         response = client.post("/studio-engine/analyze", content=b"not a real video",
                                headers={"Content-Type": "video/mp4"})
-        self.assertEqual(response.status_code, 422)
+        self.assertEqual(response.status_code, 422 if POSE_WEIGHTS.is_file() else 503)
+        if not POSE_WEIGHTS.is_file():
+            self.assertEqual(response.json()["detail"], "POSE_MODEL_WEIGHTS_MISSING")
 
     @requires_research_data
     def test_uploaded_knee_pushup_has_strong_variation_signal(self):

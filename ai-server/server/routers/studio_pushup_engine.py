@@ -118,7 +118,6 @@ def process(video,work,d):
 @router.post("/analyze")
 async def analyze_upload(request:Request):
     d=load_model()
-    if not POSE_WEIGHTS.is_file(): raise HTTPException(503,"POSE_MODEL_WEIGHTS_MISSING")
     if not BUSY.acquire(blocking=False):raise HTTPException(503,"ANALYSIS_BUSY")
     try:
         kind=request.headers.get("content-type","").split(";")[0].lower()
@@ -132,6 +131,7 @@ async def analyze_upload(request:Request):
                     if size>200*1024*1024:raise HTTPException(413,"VIDEO_TOO_LARGE")
                     fh.write(chunk)
             if size==0:raise HTTPException(422,"EMPTY_VIDEO")
+            if not POSE_WEIGHTS.is_file(): raise HTTPException(503,"POSE_MODEL_WEIGHTS_MISSING")
             try:result=await run_in_threadpool(process,video,work,d)
             except ValueError as e:raise HTTPException(422,str(e).split(":")[0]) from e
             except Exception as e:raise HTTPException(500,"PUSHUP_ANALYSIS_FAILED") from e
