@@ -1,4 +1,4 @@
-import { Fragment, useEffect } from "react";
+import { useEffect } from "react";
 import { Link, Navigate, useLocation } from "react-router";
 import { useAuth } from "../../context/authContext.js";
 import styles from "../../pages/AuthPage.module.css";
@@ -7,11 +7,35 @@ import useExpertAccess from "./useExpertAccess.js";
 export default function MemberGate({ role, children }) {
   const { member, loading, error, refresh } = useAuth();
   const { pathname, search } = useLocation();
-  const expertRoute = role === "EXPERT";
-  const expert = useExpertAccess(expertRoute ? member : null);
   useEffect(() => {
     refresh();
   }, [pathname, refresh]);
+  return (
+    <MemberRouteAccess
+      key={member ? `${member.memberId}:${member.role}:${role ?? ""}` : "guest"}
+      role={role}
+      member={member}
+      loading={loading}
+      error={error}
+      refresh={refresh}
+      returnPath={pathname + search}
+    >
+      {children}
+    </MemberRouteAccess>
+  );
+}
+
+function MemberRouteAccess({
+  role,
+  member,
+  loading,
+  error,
+  refresh,
+  returnPath,
+  children,
+}) {
+  const expertRoute = role === "EXPERT";
+  const expert = useExpertAccess(expertRoute ? member : null);
   if (loading || expert.loading)
     return (
       <main className="shell inner-page" role="status">
@@ -34,7 +58,7 @@ export default function MemberGate({ role, children }) {
       </main>
     );
   if (!member)
-    return <Navigate to="/login" replace state={{ from: pathname + search }} />;
+    return <Navigate to="/login" replace state={{ from: returnPath }} />;
   const allowed = expertRoute
     ? expert.allowed
     : !role || member.role === role || member.role === "ADMIN";
@@ -57,5 +81,5 @@ export default function MemberGate({ role, children }) {
         </section>
       </main>
     );
-  return <Fragment key={member.memberId + member.role}>{children}</Fragment>;
+  return children;
 }
