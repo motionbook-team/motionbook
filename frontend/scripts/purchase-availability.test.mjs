@@ -11,12 +11,15 @@ export function useRef(initial){const n=cursor++;if(!(n in slots))slots[n]={curr
 export function useEffect(effect,deps){const n=cursor++;const prev=slots[n];if(!prev || deps?.some((v,i)=>v!==prev[i])){slots[n]=deps||[];effects.push(effect);}}
 export async function settle(){for(const e of effects.splice(0))e();await new Promise(resolve=>setImmediate(resolve));}
 export function useAuth(){return {member,loading:false,expire(){}};}
-export function useParams(){return {id:'item',referenceId:'reference'};}
+export function useParams(){return {id:"item",referenceId:location.pathname.startsWith("/checkout/")?location.pathname.slice(10):"reference"};}
 export function useNavigate(){return ()=>{};}
 export function useCallback(callback){return callback;}
-export function useLocation(){return {pathname:"/account",search:""};}
+let location={pathname:"/account",search:""};
+export function setLocation(pathname){location={pathname,search:""};}
+export function useLocation(){return location;}
 export function useSearchParams(){return [new URLSearchParams()];}
 export function Link(){return null;}
+export function Navigate(){return null;}
 `;
 const vite = await createServer({
   server: { middlewareMode: true, ws: false },
@@ -355,33 +358,49 @@ test("single-video 409 reloads access; an existing grant is never inferred from 
     false,
   );
 });
-test("checkout 409 refreshes offer and shows unavailable even when stale offer can still be read", async () => {
-  hooks.reset();
-  const child = hooks.render(Checkout);
-  let reads = 0,
-    buys = 0;
-  purchaseApi.product = async () => {
-    reads++;
-    return {
-      productId: "product",
-      productName: "Video",
-      priceKrw: 1000,
-      saleActive: true,
-    };
-  };
+test("checkout login return and direct access preserve the reference and use detail payment policy", async () => {
+  let buys = 0;
   purchaseApi.buy = async () => {
     buys++;
-    throw conflict();
   };
-  hooks.render(child.type, child.props);
-  await hooks.settle();
-  const ready = hooks.render(child.type, child.props);
-  await ready.props.onPay();
-  const view = hooks.render(child.type, child.props);
-  assert.equal(reads, 2);
-  assert.equal(buys, 1);
-  assert.equal(view.props.phase, "unavailable");
-  assert.match(view.props.error, /現在|현재 구매할 수 없는 상품/);
+  for (const enabled of [true, false]) {
+    for (const virtualPurchaseEnabled of [true, false]) {
+      paymentApi.config = async () => ({ enabled, virtualPurchaseEnabled });
+      hooks.reset(false);
+      hooks.setLocation("/checkout/11111111-1111-4111-8111-111111111111");
+      const guest = hooks.render(Checkout);
+      assert.equal(guest.props.phase, "guest");
+      const guestView = hooks.render(guest.type, guest.props);
+      const login = nodes(guestView).find((n) => n.props?.to === "/login");
+      assert.equal(
+        login.props.state.from,
+        "/checkout/11111111-1111-4111-8111-111111111111",
+      );
+      hooks.reset(true);
+      const redirected = hooks.render(Checkout);
+      assert.equal(
+        redirected.props.to,
+        "/videos/11111111-1111-4111-8111-111111111111",
+      );
+      assert.equal(redirected.props.replace, true);
+      assert.equal(redirected.props.onPay, undefined);
+    }
+  }
+  // No checkout purchase handler exists while config is unresolved or fails either.
+  for (const config of [
+    () => new Promise(() => {}),
+    async () => {
+      throw new Error("unavailable");
+    },
+  ]) {
+    paymentApi.config = config;
+    hooks.reset();
+    const view = hooks.render(Checkout);
+    assert.equal(view.props.to, "/videos/11111111-1111-4111-8111-111111111111");
+    assert.equal(button(view, "결제하기"), undefined);
+  }
+  assert.equal(buys, 0);
+  hooks.setLocation("/account");
 });
 test("failed conflict refresh discards stale eligibility and distinguishes non-conflict errors", async () => {
   let calls = 0;
