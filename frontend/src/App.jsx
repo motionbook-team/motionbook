@@ -158,18 +158,14 @@ export default function App() {
                 element={<ExerciseDetailPage />}
               />
               <Route path="/studio" element={<StudioPage />} />
-              {import.meta.env.DEV && (
-                <>
-                  <Route
-                    path="/studio/pushup-lab"
-                    element={<StudioPushupLabPage />}
-                  />
-                  <Route
-                    path="/studio/pushup-report"
-                    element={<StudioEngineReport />}
-                  />
-                </>
-              )}
+              <Route
+                path="/studio/pushup-lab"
+                element={<StudioPushupLabPage />}
+              />
+              <Route
+                path="/studio/pushup-report"
+                element={<StudioEngineReport />}
+              />
               <Route
                 path="/precision"
                 element={<Navigate to="/studio" replace />}

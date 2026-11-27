@@ -105,7 +105,9 @@ try {
         (!html.includes("자체 AI 자세 분석 시작") ||
           !html.includes("영상 파일 선택") ||
           !html.includes("카메라로 촬영") ||
-          !html.includes("02</span> XGBoost 모델 상태") ||
+          !html.includes("02</span> AI 모델 상태") ||
+          !html.includes("푸시업 연구 모델") ||
+          !html.includes("푸시업 연구 모델로 분석") ||
           html.includes("02</span> 기준 영상") ||
           html.includes("전문가 동작 영상 선택") ||
           html.includes("공통 동작 비교 / 정밀 분석"))

@@ -51,8 +51,8 @@ class StudioPushupEngineTests(unittest.TestCase):
     def test_cannot_access_unknown_code_or_empty_video(self):
         from server.app import app
         client = TestClient(app)
-        self.assertEqual(client.get("/studio-engine/model-status").json()["ready"], POSE_WEIGHTS.is_file())
-        response = client.post("/studio-engine/analyze", content=b"",
+        self.assertEqual(client.get("/internal/studio/pushup/model-status").json()["ready"], POSE_WEIGHTS.is_file())
+        response = client.post("/internal/studio/pushup/analyze", content=b"",
                                headers={"Content-Type": "video/mp4"})
         self.assertEqual(response.status_code, 422)
         self.assertEqual(response.json()["detail"], "EMPTY_VIDEO")
@@ -60,14 +60,14 @@ class StudioPushupEngineTests(unittest.TestCase):
     def test_wrong_media_type_rejected(self):
         from server.app import app
         client = TestClient(app)
-        response = client.post("/studio-engine/analyze", content=b"not a video",
+        response = client.post("/internal/studio/pushup/analyze", content=b"not a video",
                                headers={"Content-Type": "text/plain"})
         self.assertEqual(response.status_code, 415)
 
     def test_random_bytes_cannot_get_a_pose_prediction(self):
         from server.app import app
         client = TestClient(app)
-        response = client.post("/studio-engine/analyze", content=b"not a real video",
+        response = client.post("/internal/studio/pushup/analyze", content=b"not a real video",
                                headers={"Content-Type": "video/mp4"})
         self.assertEqual(response.status_code, 422 if POSE_WEIGHTS.is_file() else 503)
         if not POSE_WEIGHTS.is_file():

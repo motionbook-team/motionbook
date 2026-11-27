@@ -147,7 +147,7 @@ app.include_router(precision_router(analyze, AnalyzeResponse))
 from server.routers.studio_model import create_studio_router
 app.include_router(create_studio_router(validate_path, BUSY, ROOT, Failure))
 
-# Explicitly enabled only for a local research session; never part of normal deployments.
+# Enable only when the research model and YOLO weights are installed on the private AI service.
 if os.environ.get("MOTIONBOOK_STUDIO_RESEARCH_LAB_ENABLED") == "1":
     from server.routers.studio_pushup_engine import router as studio_pushup_router
     app.include_router(studio_pushup_router)

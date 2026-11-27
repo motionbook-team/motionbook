@@ -1,5 +1,5 @@
 """Local upload to trained PUSHUP kinematic8 video-level model. Not XGBoost."""
-import json, math, tempfile
+import json, math, os, tempfile
 from pathlib import Path
 from threading import BoundedSemaphore
 import numpy as np
@@ -18,9 +18,11 @@ from server.research_head_alignment import head_alignment_evidence
 from server.research_shallow_depth import shallow_depth_evidence
 from server.pushup_feedback import assemble_feedback, HIP_CODE, HIP_HIGH_CODE
 
-router=APIRouter(prefix="/studio-engine")
+router=APIRouter(prefix="/internal/studio/pushup")
 MODEL=Path(__file__).resolve().parents[2]/"models"/"PUSHUP"/"kinematic8-candidate.json"
-POSE_WEIGHTS=Path(__file__).resolve().parents[3]/"yolo26n-pose.pt"
+POSE_WEIGHTS=Path(os.environ.get("MOTIONBOOK_POSE_MODEL", str(Path(__file__).resolve().parents[3]/"yolo26n-pose.pt"))).expanduser().resolve()
+MODEL_NAME="YOLO26n + kinematic8"
+MODEL_VERSION="kinematic8-20261121"
 BUSY=BoundedSemaphore(1)
 NAMES=["elbow_p10","arm_below_100_fraction","body_sag_abs_median",
        "line_p10","hip_p10","elbow_asym_median","relative_cycle_count","pose_coverage"]
@@ -40,13 +42,19 @@ def load_model():
         raise HTTPException(503,"PUSHUP_MODEL_NOT_REGISTERED_OR_INVALID")
 @router.get("/model-status")
 def status():
-    try:load_model()
-    except HTTPException as e:return {"ready":False,"exerciseId":"PUSHUP","error":e.detail,"researchOnly":True}
+    try:
+        model = load_model()
+    except HTTPException as e:
+        return {"ready":False,"exerciseId":"PUSHUP","modelName":MODEL_NAME,
+                "modelVersion":MODEL_VERSION,"trainingVideos":None,
+                "error":e.detail,"researchOnly":True}
     if not POSE_WEIGHTS.is_file():
-        return {"ready":False,"exerciseId":"PUSHUP","modelName":"YOLO26n + kinematic8",
+        return {"ready":False,"exerciseId":"PUSHUP","modelName":MODEL_NAME,
+                "modelVersion":MODEL_VERSION,"trainingVideos":model["trainingVideos"],
                 "error":"POSE_MODEL_WEIGHTS_MISSING","researchOnly":True}
-    return {"ready":True,"exerciseId":"PUSHUP","modelName":"YOLO26n + kinematic8",
-            "modelVersion":"kinematic8-20261121","researchOnly":True}
+    return {"ready":True,"exerciseId":"PUSHUP","modelName":MODEL_NAME,
+            "modelVersion":MODEL_VERSION,"trainingVideos":model["trainingVideos"],
+            "researchOnly":True}
 def classify(pose,d):
     values=enhanced_features(pose)
     raw=np.array([float(pose["coverage"]) if n == "pose_coverage"
@@ -135,7 +143,7 @@ async def analyze_upload(request:Request):
             try:result=await run_in_threadpool(process,video,work,d)
             except ValueError as e:raise HTTPException(422,str(e).split(":")[0]) from e
             except Exception as e:raise HTTPException(500,"PUSHUP_ANALYSIS_FAILED") from e
-            return {"status":"COMPLETED","modelName":"YOLO26n + kinematic8",
+            return {"status":"COMPLETED","modelName":MODEL_NAME,
                     "researchOnly":True,"labelLevel":"video",
                     "warning":"Exploratory model: no repetition-specific error type validated.",**result}
     finally:BUSY.release()

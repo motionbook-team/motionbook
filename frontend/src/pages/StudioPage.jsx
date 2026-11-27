@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { useApp } from "../context/appContext.js";
 import CameraCapture from "../components/camera/CameraCapture.jsx";
 import { analysisApi, studioModelApi } from "../services/analyses.js";
+import { studioPushupResearchApi } from "../services/studioPushupResearch.js";
 import {
   isStudioModelReady,
   validateStudioModelResult,
@@ -24,6 +25,9 @@ export default function StudioPage() {
   const [models, setModels] = useState([]);
   const [modelsLoading, setModelsLoading] = useState(true);
   const [modelsError, setModelsError] = useState("");
+  const [pushupResearchStatus, setPushupResearchStatus] = useState(null);
+  const [pushupResearchLoading, setPushupResearchLoading] = useState(true);
+  const [pushupResearchError, setPushupResearchError] = useState("");
   const [uploading, setUploading] = useState(false);
   const [resultLoading, setResultLoading] = useState(false);
   const [uploadResult, setUploadResult] = useState(null);
@@ -35,6 +39,8 @@ export default function StudioPage() {
 
   const selectedModel = models.find((model) => model.exerciseId === item.code);
   const supported = isStudioModelReady(selectedModel);
+  const pushupResearchReady =
+    item.code === "PUSHUP" && pushupResearchStatus?.ready === true;
   const status = uploadResult?.status;
   const analysisId = uploadResult?.analysisId;
   const running = uploading || processing.includes(status);
@@ -56,6 +62,30 @@ export default function StudioPage() {
       if (!signal?.aborted) setModelsLoading(false);
     }
   }, []);
+
+  const fetchPushupResearch = useCallback(
+    (signal) => studioPushupResearchApi.status({ signal }),
+    [],
+  );
+
+  const refreshPushupResearch = useCallback(async () => {
+    setPushupResearchLoading(true);
+    setPushupResearchError("");
+    try {
+      const response = await fetchPushupResearch();
+      setPushupResearchStatus(response);
+      setPushupResearchError(
+        response?.ready ? "" : response?.error || "모델이 준비되지 않았습니다.",
+      );
+    } catch (error) {
+      setPushupResearchStatus(null);
+      setPushupResearchError(
+        error.message || "연구 모델 상태를 확인할 수 없습니다.",
+      );
+    } finally {
+      setPushupResearchLoading(false);
+    }
+  }, [fetchPushupResearch]);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -79,6 +109,32 @@ export default function StudioPage() {
       });
     return () => abort.abort();
   }, []);
+
+  useEffect(() => {
+    if (item.code !== "PUSHUP") return;
+    const abort = new AbortController();
+    fetchPushupResearch(abort.signal)
+      .then((response) => {
+        if (abort.signal.aborted) return;
+        setPushupResearchStatus(response);
+        setPushupResearchError(
+          response?.ready
+            ? ""
+            : response?.error || "모델이 준비되지 않았습니다.",
+        );
+      })
+      .catch((error) => {
+        if (abort.signal.aborted) return;
+        setPushupResearchStatus(null);
+        setPushupResearchError(
+          error.message || "연구 모델 상태를 확인할 수 없습니다.",
+        );
+      })
+      .finally(() => {
+        if (!abort.signal.aborted) setPushupResearchLoading(false);
+      });
+    return () => abort.abort();
+  }, [item.code, fetchPushupResearch]);
 
   function clearAnalysis() {
     activeRequest.current += 1;
@@ -197,14 +253,9 @@ export default function StudioPage() {
       <div className="eyeline">MotionBook AI Studio · Future technology</div>
       <h1>자체 학습 AI 자세 분석</h1>
       <p className="lead">
-        전문가 기준 영상 없이, 정상·오류 동작을 학습한 XGBoost 모델로 자세를
-        판별하는 미래 기술 시연입니다.
+        전문가 기준 영상 없이 학습 모델로 자세를 판별합니다. 푸시업은 별도의
+        연구 모델도 시험할 수 있습니다.
       </p>
-      {import.meta.env.DEV && (
-        <p className="fineprint">
-          <Link to="/studio/pushup-lab">푸시업 연구실 (실험 기능)</Link>
-        </p>
-      )}
       <div className="studio-grid">
         <div>
           <h2 className="step">
@@ -231,7 +282,11 @@ export default function StudioPage() {
                   <img src={exercise.img} alt="" />
                   {exercise.name}
                   <small>
-                    {isStudioModelReady(model) ? "모델 준비 완료" : "준비 중"}
+                    {exercise.code === "PUSHUP" && pushupResearchReady
+                      ? "연구 모델 준비 완료"
+                      : isStudioModelReady(model)
+                        ? "XGBoost 준비 완료"
+                        : "준비 중"}
                   </small>
                 </button>
               );
@@ -239,7 +294,7 @@ export default function StudioPage() {
           </div>
 
           <h2 className="step">
-            <span>02</span> XGBoost 모델 상태
+            <span>02</span> AI 모델 상태
           </h2>
           <div className="selected-video" role="status">
             {modelsLoading ? (
@@ -248,7 +303,7 @@ export default function StudioPage() {
               <p>모델 상태를 불러오지 못했습니다. {modelsError}</p>
             ) : supported ? (
               <>
-                <strong>{item.name} · 학습 모델 준비 완료</strong>
+                <strong>{item.name} · XGBoost 학습 모델 준비 완료</strong>
                 <p>모델 버전: {selectedModel.modelVersion}</p>
                 <p>
                   촬영 방향:{" "}
@@ -257,7 +312,7 @@ export default function StudioPage() {
               </>
             ) : (
               <>
-                <strong>{item.name} 모델 준비 중</strong>
+                <strong>{item.name} · XGBoost 모델 준비 중</strong>
                 <p>
                   학습과 검증을 완료한 모델이 등록되면 실제 분석이 활성화됩니다.
                 </p>
@@ -269,6 +324,44 @@ export default function StudioPage() {
               </button>
             )}
           </div>
+          {item.code === "PUSHUP" && (
+            <div className="selected-video" role="status">
+              <strong>
+                푸시업 연구 모델 ·{" "}
+                {pushupResearchLoading
+                  ? "상태 확인 중"
+                  : pushupResearchReady
+                    ? "등록 완료"
+                    : "준비 중"}
+              </strong>
+              {pushupResearchReady ? (
+                <>
+                  <p>적용 모델: {pushupResearchStatus.modelName}</p>
+                  <p>모델 버전: {pushupResearchStatus.modelVersion}</p>
+                  <p>학습 영상: {pushupResearchStatus.trainingVideos}개</p>
+                </>
+              ) : (
+                <p>
+                  {pushupResearchError ||
+                    "연구 모델과 YOLO 가중치를 확인하고 있습니다."}
+                </p>
+              )}
+              <p>
+                연구용 후보 모델입니다. 반복별 오류 판정과 새 촬영자 검증은 계속
+                진행 중입니다.
+              </p>
+              <button
+                type="button"
+                disabled={pushupResearchLoading}
+                onClick={() => void refreshPushupResearch()}
+              >
+                연구 모델 상태 새로고침
+              </button>
+              <Link to="/studio/pushup-lab" className="button dark block">
+                푸시업 연구 모델로 분석
+              </Link>
+            </div>
+          )}
 
           <h2 className="step">
             <span>03</span> 운동 영상 준비

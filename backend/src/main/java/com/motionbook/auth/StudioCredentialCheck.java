@@ -23,6 +23,7 @@ class StudioCredentialCheck implements WebMvcConfigurer {
                 current.validateIfSignedIn(request);
                 return true;
             }
-        }).addPathPatterns("/api/studio/model-analyses", "/api/studio/model-analyses/**", "/api/analyses/*/result");
+        }).addPathPatterns("/api/studio/model-analyses", "/api/studio/model-analyses/**",
+            "/api/studio/pushup-research/**", "/api/analyses/*/result");
     }
 }

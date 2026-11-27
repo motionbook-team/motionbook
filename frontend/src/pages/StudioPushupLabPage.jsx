@@ -3,8 +3,7 @@ import { useApp } from "../context/appContext.js";
 import { useNavigate } from "react-router";
 import CameraCapture from "../components/camera/CameraCapture.jsx";
 import { saveStudioEngineReport } from "../services/studioEngineReport.js";
-
-const ENGINE = "/studio-engine";
+import { studioPushupResearchApi } from "../services/studioPushupResearch.js";
 
 export default function StudioPushupLabPage() {
   const navigate = useNavigate();
@@ -25,11 +24,9 @@ export default function StudioPushupLabPage() {
     async function loadRegistration() {
       if (!pushup) return;
       try {
-        const response = await fetch(ENGINE + "/model-status", {
+        const payload = await studioPushupResearchApi.status({
           signal: controller.signal,
         });
-        if (!response.ok) throw new Error("모델 상태를 확인할 수 없습니다.");
-        const payload = await response.json();
         if (!controller.signal.aborted) {
           setRegistered(payload);
           if (!payload.ready)
@@ -69,14 +66,10 @@ export default function StudioPushupLabPage() {
     setError("");
     setResult(null);
     try {
-      const response = await fetch(ENGINE + "/analyze", {
-        method: "POST",
-        headers: { "Content-Type": file.type || "video/mp4" },
-        body: file,
+      const payload = await studioPushupResearchApi.analyze({
+        video: file,
         signal: controller.signal,
       });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.detail || "분석 요청 실패");
       if (!controller.signal.aborted) {
         const reportId = saveStudioEngineReport(payload, file.name);
         setResult(payload);
