@@ -1,3 +1,4 @@
+import usePaymentConfig from "../services/usePaymentConfig.js";
 import { refreshPurchaseConflict } from "../services/purchaseAvailability.js";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -28,6 +29,7 @@ const blank = {
 
 export default function ReferenceDetailPage() {
   const { id } = useParams();
+  const paymentConfig = usePaymentConfig();
   const navigate = useNavigate();
   const { member } = useAuth();
   const login = useLoginReturn();
@@ -381,47 +383,73 @@ export default function ReferenceDetailPage() {
               <p>현재 개별 구매할 수 없는 영상입니다.</p>
             )}
             {!canView && access?.individuallyPurchasable && (
-              <KakaoPayButton referenceId={id} />
+              <>
+                {paymentConfig.loading && (
+                  <p role="status">결제 설정을 확인하고 있습니다.</p>
+                )}
+                {paymentConfig.error && (
+                  <p role="alert">
+                    {paymentConfig.error}{" "}
+                    <button type="button" onClick={paymentConfig.retry}>
+                      결제 설정 다시 조회
+                    </button>
+                  </p>
+                )}
+                {paymentConfig.data?.enabled === true && (
+                  <KakaoPayButton
+                    referenceId={id}
+                    paymentConfig={paymentConfig.data}
+                  />
+                )}
+                {paymentConfig.data &&
+                  !paymentConfig.data.enabled &&
+                  !paymentConfig.data.virtualPurchaseEnabled && (
+                    <p>현재 신규 유료 구매를 사용할 수 없습니다.</p>
+                  )}
+              </>
             )}
-            {!canView && access?.individuallyPurchasable && (
-              <button
-                type="button"
-                className="motion-cta"
-                disabled={busy}
-                onClick={async () => {
-                  setBusy(true);
-                  setActionError("");
-                  try {
-                    if (!member) {
-                      login();
-                      return;
-                    }
-                    await commerceApi.purchaseVideo(id);
-                    setAccess(await commerceApi.accessVideo(id));
-                    setPurchaseNotice(
-                      "테스트 구매 완료: 시청 및 자세 비교 이용 가능",
-                    );
-                  } catch (e) {
-                    if (e.status === 401) {
-                      login({ expired: true });
-                    } else if (e.status === 409) {
-                      setAccess(null);
-                      const refreshed = await refreshPurchaseConflict(e, () =>
-                        commerceApi.accessVideo(id),
+            {!canView &&
+              access?.individuallyPurchasable &&
+              paymentConfig.data?.enabled === false &&
+              paymentConfig.data?.virtualPurchaseEnabled === true && (
+                <button
+                  type="button"
+                  className="motion-cta"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    setActionError("");
+                    try {
+                      if (!member) {
+                        login();
+                        return;
+                      }
+                      await commerceApi.purchaseVideo(id);
+                      setAccess(await commerceApi.accessVideo(id));
+                      setPurchaseNotice(
+                        "테스트 구매 완료: 시청 및 자세 비교 이용 가능",
                       );
-                      setAccess(refreshed.data);
-                      setActionError(refreshed.message);
-                    } else setActionError(e.message);
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-              >
-                {member
-                  ? "개별 영상 테스트 구매 (실제 결제 없음)"
-                  : "로그인 후 구매"}
-              </button>
-            )}
+                    } catch (e) {
+                      if (e.status === 401) {
+                        login({ expired: true });
+                      } else if (e.status === 409) {
+                        setAccess(null);
+                        const refreshed = await refreshPurchaseConflict(e, () =>
+                          commerceApi.accessVideo(id),
+                        );
+                        setAccess(refreshed.data);
+                        setActionError(refreshed.message);
+                      } else setActionError(e.message);
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  {member
+                    ? "개별 영상 테스트 구매 (실제 결제 없음)"
+                    : "로그인 후 구매"}
+                </button>
+              )}
             {!canView && access?.packageIds?.length > 0 && (
               <Link
                 className="button dark"

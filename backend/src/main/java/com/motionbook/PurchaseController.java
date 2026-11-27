@@ -23,21 +23,28 @@ public class PurchaseController {
     private final CurrentMember members;
     private final PurchaseService purchases;
     private final KakaoPaymentService payments;
+    private final PurchasePaymentPolicy paymentPolicy;
 
     PurchaseController(CurrentMember members, PurchaseService purchases) {
         this(members,purchases,null);
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
     PurchaseController(CurrentMember members, PurchaseService purchases, KakaoPaymentService payments) {
+        this(members,purchases,payments,new PurchasePaymentPolicy(null,false));
+    }
+    @org.springframework.beans.factory.annotation.Autowired
+    PurchaseController(CurrentMember members, PurchaseService purchases, KakaoPaymentService payments, PurchasePaymentPolicy paymentPolicy) {
         this.members = members;
         this.purchases = purchases;
         this.payments = payments;
+        this.paymentPolicy = paymentPolicy;
     }
 
     @PostMapping("/purchases")
     public ResponseEntity<PurchaseResponse> buy(@RequestBody BuyRequest body, HttpServletRequest request) {
-        var result = purchases.buy(members.require(request).memberId(), body.productId());
+        UUID member=members.require(request).memberId();
+        paymentPolicy.requireVirtualPurchase();
+        var result = purchases.buy(member, body.productId());
         return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
             .body(result.purchase());
     }
@@ -45,7 +52,9 @@ public class PurchaseController {
     @PostMapping("/packages/{packageId}/purchase")
     public ResponseEntity<PurchaseResponse> buyPackage(@PathVariable UUID packageId,
                                                         HttpServletRequest request) {
-        var result=purchases.buyPackage(members.require(request).memberId(),packageId);
+        UUID member=members.require(request).memberId();
+        paymentPolicy.requireVirtualPurchase();
+        var result=purchases.buyPackage(member,packageId);
         return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
             .body(result.purchase());
     }
