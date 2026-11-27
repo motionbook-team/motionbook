@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { referenceApi } from "../services/references.js";
 import { commerceApi } from "../services/commerce.js";
 import ContentVideoPlayer from "../components/videos/ContentVideoPlayer.jsx";
+import KakaoPayButton from "../components/videos/KakaoPayButton.jsx";
 import { useAuth } from "../context/authContext.js";
 import useLoginReturn from "../components/useLoginReturn.js";
 import { isUsableCommonReference } from "../services/analysisReport.js";
@@ -378,6 +379,9 @@ export default function ReferenceDetailPage() {
             </button>
             {!canView && !free && access?.individuallyPurchasable === false && (
               <p>현재 개별 구매할 수 없는 영상입니다.</p>
+            )}
+            {!canView && access?.individuallyPurchasable && (
+              <KakaoPayButton referenceId={id} />
             )}
             {!canView && access?.individuallyPurchasable && (
               <button

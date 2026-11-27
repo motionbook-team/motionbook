@@ -37,6 +37,7 @@ import {
   expertProfileEditorPath,
 } from "./pages/memberNavigation.js";
 import MockCheckoutPage from "./pages/MockCheckoutPage.jsx";
+import KakaoPaymentPage from "./pages/KakaoPaymentPage.jsx";
 import "./App.css";
 import "./CameraUpload.css";
 
@@ -132,6 +133,10 @@ export default function App() {
                     <AdminExpertApplicationDetailPage />
                   </MemberGate>
                 }
+              />
+              <Route
+                path="/payments/kakaopay/:orderId"
+                element={<KakaoPaymentPage />}
               />
               <Route path="/library" element={<LibraryPage />} />
               <Route path="/videos/:id" element={<ReferenceDetailPage />} />

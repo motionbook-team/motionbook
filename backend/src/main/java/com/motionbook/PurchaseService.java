@@ -149,7 +149,7 @@ class PurchaseService {
             .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "구매 내역을 찾을 수 없습니다."));
     }
 
-    private static String validateRefund(String reason, String detail) {
+    static String validateRefund(String reason, String detail) {
         if (reason == null || !REFUND_REASONS.contains(reason)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "환불 사유를 확인해 주세요.");
         }

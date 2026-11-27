@@ -1,5 +1,6 @@
 import { refreshPurchaseConflict } from "../services/purchaseAvailability.js";
 import { useEffect, useState } from "react";
+import KakaoPayButton from "../components/videos/KakaoPayButton.jsx";
 import { Link, useNavigate, useParams } from "react-router";
 import { useAuth } from "../context/authContext.js";
 import useLoginReturn from "../components/useLoginReturn.js";
@@ -244,6 +245,9 @@ export default function PackageDetailPage() {
             >
               이 영상과 내 동작 비교하기 ↗
             </button>
+            {!canWatch && item.purchasable === true && (
+              <KakaoPayButton packageId={id} />
+            )}
             {!canWatch && item.publicationStatus === "PUBLISHED" && (
               <button
                 className="motion-cta"
