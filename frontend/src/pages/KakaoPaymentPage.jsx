@@ -117,6 +117,20 @@ export default function KakaoPaymentPage() {
       setBusy(false);
     }
   }
+  const statusText = order
+    ? ([
+        "REFUNDED",
+        "REFUND_PENDING",
+        "COMPENSATED",
+        "COMPENSATION_PENDING",
+        "STOPPED",
+        "STOP_REQUESTED",
+        "CANCELLATION_PENDING",
+        "CANCELLATION_COMPLETE",
+      ].includes(order.recoveryReason)
+        ? recoveryMessages[order.recoveryReason]
+        : paymentStatusLabels[order.status]) || "결제 상태 확인 필요"
+    : "주문을 확인하고 있습니다.";
   return (
     <main className="shell inner-page">
       <h1>카카오페이 테스트 결제</h1>
@@ -129,36 +143,32 @@ export default function KakaoPaymentPage() {
         </Link>
       ) : (
         <>
-          <p role="status">
-            {order
-              ? ([
-                  "REFUNDED",
-                  "REFUND_PENDING",
-                  "COMPENSATED",
-                  "COMPENSATION_PENDING",
-                  "STOPPED",
-                  "STOP_REQUESTED",
-                  "CANCELLATION_PENDING",
-                  "CANCELLATION_COMPLETE",
-                ].includes(order.recoveryReason)
-                  ? recoveryMessages[order.recoveryReason]
-                  : paymentStatusLabels[order.status]) || "결제 상태 확인 필요"
-              : "주문을 확인하고 있습니다."}
-          </p>
+          <p role="status">{statusText}</p>
           {order && (
             <p>주문 금액: {order.amountKrw.toLocaleString("ko-KR")}원</p>
           )}
           {order?.status === "COMPLETED" && (
             <p>구매 내역에서 콘텐츠를 이용할 수 있습니다.</p>
           )}
-          {order && recoveryMessages[order.recoveryReason] && (
-            <p>{recoveryMessages[order.recoveryReason]}</p>
-          )}
+          {order &&
+            recoveryMessages[order.recoveryReason] &&
+            recoveryMessages[order.recoveryReason] !== statusText && (
+              <p>{recoveryMessages[order.recoveryReason]}</p>
+            )}
+          {order?.status === "RECOVERY_REQUIRED" &&
+            [
+              "RETRY_AVAILABLE",
+              "EXPIRED",
+              "ATTEMPTS_EXHAUSTED",
+              "UNCERTAIN",
+              "UNCERTAIN_EXPIRED",
+            ].includes(order.recoveryReason) && (
+              <p>pg_token 유실·만료 시에도 새 주문을 만들지 마세요.</p>
+            )}
           {order?.status === "RECOVERY_REQUIRED" && (
             <p>
-              pg_token 유실·만료 시에도 새 주문을 만들지 마세요. 외부 종료 확인
-              전 추가 결제는 제한됩니다. 해결되지 않으면 주문 번호로 운영자에게
-              문의해 주세요. 토큰이나 인증 키는 전달하지 마세요.
+              해결되지 않으면 주문 번호로 운영자에게 문의해 주세요. 토큰이나
+              인증 키는 전달하지 마세요.
             </p>
           )}
           {paymentEnabled === false && (

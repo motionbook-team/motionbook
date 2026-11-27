@@ -294,23 +294,32 @@ test("normalized callbacks deliver the same opaque token and order on repeated r
 test("recovery stop retains callback identity and explains missing or expired tokens", async () => {
   hooks.reset(`?state=${uuid}&result=success`);
   let stopped = 0;
-  api.get = async () => ({ status: "RECOVERY_REQUIRED", amountKrw: 1000 });
+  api.get = async () => ({
+    status: "RECOVERY_REQUIRED",
+    amountKrw: 1000,
+    recoveryReason: "UNCERTAIN",
+  });
   api.abandon = async (order, state) => {
     assert.equal(order, uuid);
     assert.equal(state, uuid);
     stopped++;
-    return { status: "RECOVERY_REQUIRED", amountKrw: 1000 };
+    return {
+      status: "RECOVERY_REQUIRED",
+      amountKrw: 1000,
+      recoveryReason: "STOP_REQUESTED",
+    };
   };
   hooks.render(Page);
   await hooks.settle();
   const view = hooks.render(Page);
   assert.match(text(view), /pg_token 유실·만료/);
-  assert.match(text(view), /외부 종료 확인 전/);
+  assert.match(text(view), /승인 결과가 불확실/);
   await nodes(view)
     .find((n) => n.type === "button" && text(n).includes("중단 확인"))
     .props.onClick();
   assert.equal(stopped, 1);
   assert.match(text(hooks.render(Page)), /운영자에게 문의/);
+  assert.equal(text(hooks.render(Page)).includes("pg_token 유실·만료"), false);
   hooks.reset();
   hooks.render(Page);
   await hooks.settle();
@@ -448,4 +457,69 @@ test("refund and compensation guidance follow server purpose without a pre-purch
       false,
     );
   }
+});
+
+test("purpose guidance appears once and token advice is limited to approval recovery reasons", async () => {
+  for (const reason of [
+    "RETRY_AVAILABLE",
+    "EXPIRED",
+    "ATTEMPTS_EXHAUSTED",
+    "UNCERTAIN",
+    "UNCERTAIN_EXPIRED",
+    "STOP_REQUESTED",
+    "STOPPED",
+    "REFUND_PENDING",
+    "REFUNDED",
+    "COMPENSATION_PENDING",
+    "COMPENSATED",
+    "CANCELLATION_PENDING",
+    "CANCELLATION_COMPLETE",
+    "IN_PROGRESS",
+    null,
+  ]) {
+    hooks.reset();
+    api.config = async () => ({ enabled: true });
+    api.get = async () => ({
+      status: "RECOVERY_REQUIRED",
+      amountKrw: 1000,
+      recoveryReason: reason,
+    });
+    hooks.render(Page);
+    await hooks.settle();
+    const view = hooks.render(Page);
+    const paragraphs = nodes(view)
+      .filter((n) => n.type === "p")
+      .map(text)
+      .filter(Boolean);
+    assert.equal(
+      new Set(paragraphs).size,
+      paragraphs.length,
+      `Duplicate paragraph for ${reason}`,
+    );
+    assert.equal(
+      text(view).includes("pg_token 유실·만료"),
+      [
+        "RETRY_AVAILABLE",
+        "EXPIRED",
+        "ATTEMPTS_EXHAUSTED",
+        "UNCERTAIN",
+        "UNCERTAIN_EXPIRED",
+      ].includes(reason),
+      reason,
+    );
+    if (reason === "UNCERTAIN") {
+      assert.match(text(view), /결제 결과 확인이 필요/);
+      assert.match(text(view), /승인 결과가 불확실/);
+    }
+    assert.match(text(view), /주문 금액/);
+  }
+  hooks.reset();
+  api.get = async () => ({
+    status: "CANCELED",
+    amountKrw: 1000,
+    recoveryReason: "EXPIRED",
+  });
+  hooks.render(Page);
+  await hooks.settle();
+  assert.equal(text(hooks.render(Page)).includes("pg_token 유실·만료"), false);
 });
