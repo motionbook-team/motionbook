@@ -3,20 +3,23 @@ import { after, test } from "node:test";
 import { createServer } from "vite";
 const id = "virtual:availability-hooks";
 const source = `
-let slots=[], cursor=0, effects=[];
-export function reset(){slots=[];cursor=0;effects=[];}
+let slots=[], cursor=0, effects=[], member={memberId:"buyer",role:"USER"};
+export function reset(signedIn=true){slots=[];cursor=0;effects=[];member=signedIn?{memberId:"buyer",role:"USER"}:null;}
 export function render(Component,props={}){cursor=0;return Component(props);}
 export function useState(initial){const n=cursor++;if(!(n in slots))slots[n]=initial;return [slots[n],v=>{slots[n]=typeof v==='function'?v(slots[n]):v;}];}
 export function useRef(initial){const n=cursor++;if(!(n in slots))slots[n]={current:initial};return slots[n];}
-export function useEffect(effect){const n=cursor++;if(!(n in slots)){slots[n]=true;effects.push(effect);}}
+export function useEffect(effect,deps){const n=cursor++;const prev=slots[n];if(!prev || deps?.some((v,i)=>v!==prev[i])){slots[n]=deps||[];effects.push(effect);}}
 export async function settle(){for(const e of effects.splice(0))e();await new Promise(resolve=>setImmediate(resolve));}
-export function useAuth(){return {member:{memberId:'buyer',role:'USER'},loading:false,expire(){}};}
-export function useParams(){return {id:'item',referenceId:'reference'};}
+export function useAuth(){return {member,loading:false,expire(){}};}
+export function useParams(){return {id:"item",referenceId:location.pathname.startsWith("/checkout/")?location.pathname.slice(10):"reference"};}
 export function useNavigate(){return ()=>{};}
 export function useCallback(callback){return callback;}
-export function useLocation(){return {pathname:"/account",search:""};}
+let location={pathname:"/account",search:""};
+export function setLocation(pathname){location={pathname,search:""};}
+export function useLocation(){return location;}
 export function useSearchParams(){return [new URLSearchParams()];}
 export function Link(){return null;}
+export function Navigate(){return null;}
 `;
 const vite = await createServer({
   server: { middlewareMode: true, ws: false },
@@ -36,6 +39,12 @@ const vite = await createServer({
         if (
           path
             .replaceAll("\\", "/")
+            .endsWith("/src/services/usePaymentConfig.js")
+        )
+          return code.replace('from "react"', `from "${id}"`);
+        if (
+          path
+            .replaceAll("\\", "/")
             .endsWith("/src/components/useLoginReturn.js")
         )
           return code.replaceAll(
@@ -43,7 +52,7 @@ const vite = await createServer({
             `from "${id}"`,
           );
         if (
-          /\/src\/pages\/(PackageDetailPage|ReferenceDetailPage|MockCheckoutPage)\.jsx$/.test(
+          /\/src\/pages\/(PackageDetailPage|ReferenceDetailPage|MockCheckoutPage|SalesPanel)\.jsx$/.test(
             path.replaceAll("\\", "/"),
           )
         )
@@ -77,6 +86,13 @@ const { purchaseApi } = await vite.ssrLoadModule("/src/services/purchases.js");
 const { refreshPurchaseConflict } = await vite.ssrLoadModule(
   "/src/services/purchaseAvailability.js",
 );
+const { kakaoPaymentApi: paymentApi } = await vite.ssrLoadModule(
+  "/src/services/kakaoPayments.js",
+);
+paymentApi.config = async () => ({
+  enabled: false,
+  virtualPurchaseEnabled: true,
+});
 function nodes(root) {
   if (Array.isArray(root)) return root.flatMap(nodes);
   if (!root || typeof root !== "object") return [];
@@ -342,33 +358,49 @@ test("single-video 409 reloads access; an existing grant is never inferred from 
     false,
   );
 });
-test("checkout 409 refreshes offer and shows unavailable even when stale offer can still be read", async () => {
-  hooks.reset();
-  const child = hooks.render(Checkout);
-  let reads = 0,
-    buys = 0;
-  purchaseApi.product = async () => {
-    reads++;
-    return {
-      productId: "product",
-      productName: "Video",
-      priceKrw: 1000,
-      saleActive: true,
-    };
-  };
+test("checkout login return and direct access preserve the reference and use detail payment policy", async () => {
+  let buys = 0;
   purchaseApi.buy = async () => {
     buys++;
-    throw conflict();
   };
-  hooks.render(child.type, child.props);
-  await hooks.settle();
-  const ready = hooks.render(child.type, child.props);
-  await ready.props.onPay();
-  const view = hooks.render(child.type, child.props);
-  assert.equal(reads, 2);
-  assert.equal(buys, 1);
-  assert.equal(view.props.phase, "unavailable");
-  assert.match(view.props.error, /現在|현재 구매할 수 없는 상품/);
+  for (const enabled of [true, false]) {
+    for (const virtualPurchaseEnabled of [true, false]) {
+      paymentApi.config = async () => ({ enabled, virtualPurchaseEnabled });
+      hooks.reset(false);
+      hooks.setLocation("/checkout/11111111-1111-4111-8111-111111111111");
+      const guest = hooks.render(Checkout);
+      assert.equal(guest.props.phase, "guest");
+      const guestView = hooks.render(guest.type, guest.props);
+      const login = nodes(guestView).find((n) => n.props?.to === "/login");
+      assert.equal(
+        login.props.state.from,
+        "/checkout/11111111-1111-4111-8111-111111111111",
+      );
+      hooks.reset(true);
+      const redirected = hooks.render(Checkout);
+      assert.equal(
+        redirected.props.to,
+        "/videos/11111111-1111-4111-8111-111111111111",
+      );
+      assert.equal(redirected.props.replace, true);
+      assert.equal(redirected.props.onPay, undefined);
+    }
+  }
+  // No checkout purchase handler exists while config is unresolved or fails either.
+  for (const config of [
+    () => new Promise(() => {}),
+    async () => {
+      throw new Error("unavailable");
+    },
+  ]) {
+    paymentApi.config = config;
+    hooks.reset();
+    const view = hooks.render(Checkout);
+    assert.equal(view.props.to, "/videos/11111111-1111-4111-8111-111111111111");
+    assert.equal(button(view, "결제하기"), undefined);
+  }
+  assert.equal(buys, 0);
+  hooks.setLocation("/account");
 });
 test("failed conflict refresh discards stale eligibility and distinguishes non-conflict errors", async () => {
   let calls = 0;
@@ -384,4 +416,188 @@ test("failed conflict refresh discards stale eligibility and distinguishes non-c
     () => refreshPurchaseConflict(unauthorized, () => assert.fail()),
     (e) => e === unauthorized,
   );
+});
+
+test("single and package pages share server payment selection for guests and members", async () => {
+  for (const Page of [Reference, Package])
+    for (const signedIn of [false, true])
+      for (const [enabled, demo] of [
+        [false, false],
+        [false, true],
+        [true, false],
+        [true, true],
+      ]) {
+        hooks.reset(signedIn);
+        paymentApi.config = async () => ({
+          enabled,
+          virtualPurchaseEnabled: !enabled && demo,
+        });
+        referenceApi.get = async () => ({
+          referenceId: "item",
+          expertId: "seller",
+          title: "Video",
+          exerciseId: "SQUAT",
+          priceKrw: 1000,
+          accessMode: "INDIVIDUAL",
+          processingStatus: "READY",
+          publicationStatus: "PUBLISHED",
+        });
+        referenceApi.feedback.get = async () => ({
+          reviews: [],
+          comments: [],
+          likes: 0,
+          myReview: {},
+        });
+        commerceApi.accessVideo = async () => ({
+          accessible: false,
+          free: false,
+          individuallyPurchasable: true,
+          packageIds: [],
+        });
+        commerceApi.package = async () => ({ ...item, purchasable: true });
+        commerceApi.purchases = async () => [];
+        hooks.render(Page);
+        await hooks.settle();
+        const view = hooks.render(Page);
+        const kakao = nodes(view).filter(
+          (n) =>
+            typeof n.type === "function" && n.type.name === "KakaoPayButton",
+        );
+        assert.equal(kakao.length, enabled ? 1 : 0);
+        const legacy = nodes(view).filter(
+          (n) =>
+            n.type === "button" && /로그인 후 구매|테스트 구매/.test(text(n)),
+        );
+        assert.equal(legacy.length, !enabled && demo ? 1 : 0);
+        if (!enabled && !demo)
+          assert.match(text(view), /신규 유료 구매를 사용할 수 없습니다/);
+        if (enabled) assert.equal(kakao[0].props.paymentConfig.enabled, true);
+      }
+});
+test("config loading and failure never fall back to virtual purchase and can retry", async () => {
+  for (const Page of [Reference, Package]) {
+    hooks.reset();
+    let resolveConfig;
+    paymentApi.config = () =>
+      new Promise((resolve) => {
+        resolveConfig = resolve;
+      });
+    hooks.render(Page);
+    await hooks.settle();
+    let view = hooks.render(Page);
+    assert.match(text(view), /결제 설정을 확인/);
+    assert.equal(
+      nodes(view).some(
+        (n) =>
+          n.type === "button" && /테스트 구매|로그인 후 구매/.test(text(n)),
+      ),
+      false,
+    );
+    resolveConfig({ enabled: false, virtualPurchaseEnabled: false });
+    await hooks.settle();
+    assert.match(text(hooks.render(Page)), /신규 유료 구매/);
+    hooks.reset();
+    paymentApi.config = async () => {
+      throw new Error("settings offline");
+    };
+    hooks.render(Page);
+    await hooks.settle();
+    view = hooks.render(Page);
+    assert.match(text(view), /settings offline/);
+    assert.equal(
+      nodes(view).some(
+        (n) =>
+          n.type === "button" && /테스트 구매|로그인 후 구매/.test(text(n)),
+      ),
+      false,
+    );
+    paymentApi.config = async () => ({
+      enabled: false,
+      virtualPurchaseEnabled: true,
+    });
+    button(view, "결제 설정 다시 조회").props.onClick();
+    hooks.render(Page);
+    await hooks.settle();
+    view = hooks.render(Page);
+    assert.equal(
+      nodes(view).some(
+        (n) => n.type === "button" && /테스트 구매/.test(text(n)),
+      ),
+      true,
+    );
+  }
+});
+
+test("an incomplete config response fails closed rather than guessing virtual availability", async () => {
+  for (const Page of [Reference, Package]) {
+    hooks.reset();
+    paymentApi.config = async () => ({ enabled: false });
+    hooks.render(Page);
+    await hooks.settle();
+    const view = hooks.render(Page);
+    assert.match(text(view), /결제 설정 응답/);
+    assert.equal(
+      nodes(view).some(
+        (n) =>
+          n.type === "button" && /테스트 구매|로그인 후 구매/.test(text(n)),
+      ),
+      false,
+    );
+  }
+});
+
+test("sales notice follows payment config and preserves sale and refund records", async () => {
+  const { default: Sales } = await vite.ssrLoadModule(
+    "/src/pages/SalesPanel.jsx",
+  );
+  commerceApi.sales = async () => [
+    {
+      purchaseId: "sale",
+      title: "판매 영상",
+      productType: "SINGLE",
+      amountKrw: 1000,
+      status: "COMPLETED",
+      createdAt: "2026-11-27",
+    },
+    {
+      purchaseId: "refund",
+      title: "환불 패키지",
+      productType: "PACKAGE",
+      amountKrw: 2000,
+      status: "REFUNDED",
+      createdAt: "2026-11-27",
+    },
+  ];
+  for (const [enabled, virtualPurchaseEnabled, expected] of [
+    [true, false, "카카오페이 테스트 결제가 지원됩니다."],
+    [true, true, "카카오페이 테스트 결제가 지원됩니다."],
+    [false, true, "현재 테스트 구매 방식으로 운영됩니다."],
+    [false, false, "현재 신규 유료 구매가 제한되어 있습니다."],
+  ]) {
+    hooks.reset();
+    paymentApi.config = async () => ({ enabled, virtualPurchaseEnabled });
+    assert.ok(text(hooks.render(Sales)).includes("결제 설정 확인 중"));
+    await hooks.settle();
+    const view = text(hooks.render(Sales));
+    assert.ok(view.includes(expected));
+    assert.ok(!view.includes("실제 결제 연동 전"));
+    for (const value of [
+      "1,000원",
+      "환불 처리 기록",
+      "판매 영상",
+      "환불 패키지",
+      "구매 완료",
+    ])
+      assert.ok(view.includes(value));
+  }
+  hooks.reset();
+  paymentApi.config = async () => {
+    throw new Error("config unavailable");
+  };
+  hooks.render(Sales);
+  await hooks.settle();
+  const failed = text(hooks.render(Sales));
+  assert.ok(failed.includes("결제 설정을 확인할 수 없습니다."));
+  assert.ok(!failed.includes("현재 테스트 구매 방식으로 운영됩니다."));
+  assert.ok(failed.includes("판매 영상"));
 });

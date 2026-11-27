@@ -1,9 +1,13 @@
-import { refreshPurchaseConflict } from "../services/purchaseAvailability.js";
-import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useParams, useSearchParams } from "react-router";
+import { useState } from "react";
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useParams,
+  useSearchParams,
+} from "react-router";
 import { useAuth } from "../context/authContext.js";
 import { exercises, formatPrice } from "../data/demoData.js";
-import { purchaseApi } from "../services/purchases.js";
 import styles from "./MockCheckoutPage.module.css";
 import { memberReturnPath } from "./memberNavigation.js";
 
@@ -161,94 +165,6 @@ function CheckoutSession({ demo, returnTo }) {
     />
   );
 }
-function LiveCheckout({ referenceId, returnTo }) {
-  const { expire } = useAuth();
-  const [lookup, setLookup] = useState(null);
-  const [purchase, setPurchase] = useState(null);
-  const [error, setError] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const pending = useRef(false);
-
-  useEffect(() => {
-    const abort = new AbortController();
-    purchaseApi.product(referenceId, { signal: abort.signal }).then(
-      (product) => {
-        if (!abort.signal.aborted) setLookup({ product });
-      },
-      (failure) => {
-        if (!abort.signal.aborted) setLookup({ failure });
-      },
-    );
-    return () => abort.abort();
-  }, [referenceId]);
-
-  if (!lookup)
-    return <MockCheckoutCard live phase="loading" returnTo={returnTo} />;
-  if (lookup.failure || error?.status === 409) {
-    const status = lookup.failure?.status;
-    const message =
-      error?.status === 409
-        ? error.message
-        : status === 404
-          ? "현재 구매할 수 있는 상품이 없습니다."
-          : status === 409
-            ? "상품 설정에 문제가 있습니다. 관리자에게 문의해 주세요."
-            : "상품 정보를 불러오지 못했습니다. 다시 접속해 주세요.";
-    return (
-      <MockCheckoutCard
-        live
-        phase="unavailable"
-        error={message}
-        returnTo={returnTo}
-      />
-    );
-  }
-
-  async function pay() {
-    if (pending.current) return;
-    pending.current = true;
-    setBusy(true);
-    setError(null);
-    try {
-      setPurchase(await purchaseApi.buy(lookup.product.productId));
-    } catch (failure) {
-      if (failure.status === 409) {
-        const refreshed = await refreshPurchaseConflict(failure, () =>
-          purchaseApi.product(referenceId),
-        );
-        setLookup(
-          refreshed.data
-            ? { product: refreshed.data }
-            : { failure: { status: 404 } },
-        );
-        setError({ status: 409, message: refreshed.message });
-      } else setError(failure);
-    } finally {
-      pending.current = false;
-      setBusy(false);
-    }
-  }
-
-  const video = purchase
-    ? { title: purchase.productName, priceKrw: purchase.amountKrw }
-    : { title: lookup.product.productName, priceKrw: lookup.product.priceKrw };
-  return (
-    <MockCheckoutCard
-      live
-      phase={error?.status === 401 ? "guest" : purchase ? "success" : "confirm"}
-      video={video}
-      returnTo={returnTo}
-      busy={busy}
-      error={
-        error?.status === 401
-          ? "로그인 세션을 다시 확인해 주세요."
-          : error?.message
-      }
-      onPay={pay}
-      onLogin={error?.status === 401 ? expire : undefined}
-    />
-  );
-}
 export default function MockCheckoutPage() {
   const { referenceId } = useParams();
   const [params] = useSearchParams();
@@ -266,15 +182,8 @@ export default function MockCheckoutPage() {
     return <MockCheckoutCard live={live} phase="loading" returnTo={returnTo} />;
   if (!member)
     return <MockCheckoutCard live={live} phase="guest" returnTo={returnTo} />;
-  if (referenceId) {
-    return (
-      <LiveCheckout
-        key={JSON.stringify([member.memberId, referenceId])}
-        referenceId={referenceId}
-        returnTo={returnTo}
-      />
-    );
-  }
+  // Use the detail page's shared payment policy after the existing login return.
+  if (referenceId) return <Navigate to={returnTo} replace />;
   if (!demo) return <MockCheckoutCard phase="missing" />;
   return <CheckoutSession key={demo} demo={demo} returnTo={returnTo} />;
 }

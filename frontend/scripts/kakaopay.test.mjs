@@ -523,3 +523,29 @@ test("purpose guidance appears once and token advice is limited to approval reco
   await hooks.settle();
   assert.equal(text(hooks.render(Page)).includes("pg_token 유실·만료"), false);
 });
+
+test("a parent-supplied config is reused without another lookup or hidden Kakao notice", async () => {
+  for (const enabled of [false, true]) {
+    hooks.reset();
+    let reads = 0;
+    api.config = async () => {
+      reads++;
+      return { enabled: true };
+    };
+    const props = {
+      packageId: "package",
+      paymentConfig: { enabled, virtualPurchaseEnabled: !enabled },
+    };
+    hooks.render(Button, props);
+    await hooks.settle();
+    const view = hooks.render(Button, props);
+    assert.equal(reads, 0);
+    assert.equal(
+      nodes(view).some(
+        (n) => n.type === "button" && text(n) === "카카오페이 테스트 결제",
+      ),
+      enabled,
+    );
+    assert.equal(text(view).includes("카카오페이 공식 테스트"), enabled);
+  }
+});

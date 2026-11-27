@@ -17,11 +17,16 @@ class KakaoPaymentController {
     record ReturnRequest(UUID state) {}
     private final CurrentMember members;
     private final KakaoPaymentService payments;
+    private final PurchasePaymentPolicy policy;
     KakaoPaymentController(CurrentMember members, KakaoPaymentService payments) {
-        this.members=members; this.payments=payments;
+        this(members,payments,null);
+    }
+    @org.springframework.beans.factory.annotation.Autowired
+    KakaoPaymentController(CurrentMember members, KakaoPaymentService payments, PurchasePaymentPolicy policy) {
+        this.members=members; this.payments=payments; this.policy=policy;
     }
     @GetMapping("/config")
-    Map<String,Boolean> config() { return Map.of("enabled",payments.enabled()); }
+    Map<String,Boolean> config() { return Map.of("enabled",policy==null?payments.enabled():policy.kakaoEnabled(),"virtualPurchaseEnabled",policy!=null && policy.virtualPurchaseEnabled()); }
     @PostMapping("/orders")
     ResponseEntity<KakaoPaymentService.View> ready(@RequestBody ReadyRequest body, HttpServletRequest request) {
         UUID member=mutation(request);

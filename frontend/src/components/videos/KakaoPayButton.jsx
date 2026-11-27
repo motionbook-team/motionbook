@@ -5,7 +5,11 @@ import useLoginReturn from "../useLoginReturn.js";
 import { purchaseApi } from "../../services/purchases.js";
 import { kakaoPaymentApi } from "../../services/kakaoPayments.js";
 
-export default function KakaoPayButton({ referenceId, packageId }) {
+export default function KakaoPayButton({
+  referenceId,
+  packageId,
+  paymentConfig,
+}) {
   const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -14,6 +18,7 @@ export default function KakaoPayButton({ referenceId, packageId }) {
   const login = useLoginReturn();
   const navigate = useNavigate();
   useEffect(() => {
+    if (paymentConfig !== undefined) return;
     let alive = true;
     kakaoPaymentApi
       .config()
@@ -24,8 +29,11 @@ export default function KakaoPayButton({ referenceId, packageId }) {
     return () => {
       alive = false;
     };
-  }, []);
-  if (!enabled) return null;
+  }, [paymentConfig]);
+  if (
+    !(paymentConfig === undefined ? enabled : paymentConfig?.enabled === true)
+  )
+    return null;
   async function pay() {
     if (!member) {
       login();

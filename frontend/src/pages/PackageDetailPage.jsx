@@ -1,3 +1,4 @@
+import usePaymentConfig from "../services/usePaymentConfig.js";
 import { refreshPurchaseConflict } from "../services/purchaseAvailability.js";
 import { useEffect, useState } from "react";
 import KakaoPayButton from "../components/videos/KakaoPayButton.jsx";
@@ -18,6 +19,7 @@ const directionNames = {
 
 export default function PackageDetailPage() {
   const { id } = useParams();
+  const paymentConfig = usePaymentConfig();
   const navigate = useNavigate();
   const { member } = useAuth();
   const login = useLoginReturn();
@@ -246,24 +248,50 @@ export default function PackageDetailPage() {
               이 영상과 내 동작 비교하기 ↗
             </button>
             {!canWatch && item.purchasable === true && (
-              <KakaoPayButton packageId={id} />
+              <>
+                {paymentConfig.loading && (
+                  <p role="status">결제 설정을 확인하고 있습니다.</p>
+                )}
+                {paymentConfig.error && (
+                  <p role="alert">
+                    {paymentConfig.error}{" "}
+                    <button type="button" onClick={paymentConfig.retry}>
+                      결제 설정 다시 조회
+                    </button>
+                  </p>
+                )}
+                {paymentConfig.data?.enabled === true && (
+                  <KakaoPayButton
+                    packageId={id}
+                    paymentConfig={paymentConfig.data}
+                  />
+                )}
+                {paymentConfig.data &&
+                  !paymentConfig.data.enabled &&
+                  !paymentConfig.data.virtualPurchaseEnabled && (
+                    <p>현재 신규 유료 구매를 사용할 수 없습니다.</p>
+                  )}
+              </>
             )}
-            {!canWatch && item.publicationStatus === "PUBLISHED" && (
-              <button
-                className="motion-cta"
-                type="button"
-                disabled={busy || item.purchasable !== true}
-                onClick={buy}
-              >
-                {busy
-                  ? "처리 중..."
-                  : item.purchasable !== true
-                    ? "현재 구매 불가"
-                    : member
-                      ? "테스트 구매 (결제 연동 전)"
-                      : "로그인 후 구매"}
-              </button>
-            )}
+            {!canWatch &&
+              item.publicationStatus === "PUBLISHED" &&
+              paymentConfig.data?.enabled === false &&
+              paymentConfig.data?.virtualPurchaseEnabled === true && (
+                <button
+                  className="motion-cta"
+                  type="button"
+                  disabled={busy || item.purchasable !== true}
+                  onClick={buy}
+                >
+                  {busy
+                    ? "처리 중..."
+                    : item.purchasable !== true
+                      ? "현재 구매 불가"
+                      : member
+                        ? "테스트 구매 (결제 연동 전)"
+                        : "로그인 후 구매"}
+                </button>
+              )}
             {!canWatch && item.purchasable !== true && (
               <p>
                 현재 구매할 수 없는 패키지입니다. 기존 구매 이용권은 유지됩니다.

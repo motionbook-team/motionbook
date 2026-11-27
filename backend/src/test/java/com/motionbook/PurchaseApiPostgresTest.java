@@ -90,7 +90,7 @@ class PurchaseApiPostgresTest {
         expertProducts = context.getBean(ExpertProductService.class);
         service = context.getBean(PurchaseService.class);
         var auth = new CurrentMember(new MemberAuthService(new MemberRepository(db)));
-        mvc = MockMvcBuilders.standaloneSetup(new PurchaseController(auth, service), new ProductController(service),
+        mvc = MockMvcBuilders.standaloneSetup(new PurchaseController(auth, service, null, new PurchasePaymentPolicy(null,true)), new ProductController(service),
             new ExpertProductController(new ExpertActivityAccess(auth, db), expertProducts))
             .setControllerAdvice(new ApiErrorHandler()).build();
     }
