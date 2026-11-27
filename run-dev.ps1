@@ -117,6 +117,8 @@ function Run-Service([string]$name) {
             if ($LASTEXITCODE -ne 0) { throw 'Backend exited with an error.' }
         }
         'AI' {
+            # Enable the exploratory push-up route only for the local research launcher.
+            $env:MOTIONBOOK_STUDIO_RESEARCH_LAB_ENABLED = '1'
             Set-Location (Join-Path $root 'ai-server')
             $python = Join-Path $root 'ai-server/.venv/Scripts/python.exe'
             if (-not (Test-Path $python)) {

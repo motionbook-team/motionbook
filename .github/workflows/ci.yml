@@ -46,6 +46,8 @@ jobs:
   python:
     name: YOLO and analysis checks
     runs-on: ubuntu-latest
+    env:
+      MOTIONBOOK_STUDIO_RESEARCH_LAB_ENABLED: "1"
     defaults:
       run:
         working-directory: ai-server

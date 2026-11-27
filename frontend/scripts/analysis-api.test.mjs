@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createServer } from "vite";
 
 const vite = await createServer({
-  server: { middlewareMode: true },
+  server: { middlewareMode: true, ws: false },
   appType: "custom",
   logLevel: "error",
 });
@@ -10,9 +10,8 @@ const originalFetch = globalThis.fetch;
 const calls = [];
 
 try {
-  const { analysisApi, precisionAnalysisApi, studioModelApi } = await vite.ssrLoadModule(
-    "/src/services/analyses.js",
-  );
+  const { analysisApi, precisionAnalysisApi, studioModelApi } =
+    await vite.ssrLoadModule("/src/services/analyses.js");
   globalThis.fetch = async (url, options) => {
     calls.push({ url, options });
     return new Response(

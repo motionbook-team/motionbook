@@ -57,7 +57,7 @@ test("package-only videos are excluded from separate content counts", () => {
 });
 
 const vite = await createServer({
-  server: { middlewareMode: true },
+  server: { middlewareMode: true, ws: false },
   appType: "custom",
   logLevel: "error",
 });

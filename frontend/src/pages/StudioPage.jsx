@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useApp } from "../context/appContext.js";
 import CameraCapture from "../components/camera/CameraCapture.jsx";
 import { analysisApi, studioModelApi } from "../services/analyses.js";
@@ -200,6 +200,11 @@ export default function StudioPage() {
         전문가 기준 영상 없이, 정상·오류 동작을 학습한 XGBoost 모델로 자세를
         판별하는 미래 기술 시연입니다.
       </p>
+      {import.meta.env.DEV && (
+        <p className="fineprint">
+          <Link to="/studio/pushup-lab">푸시업 연구실 (실험 기능)</Link>
+        </p>
+      )}
       <div className="studio-grid">
         <div>
           <h2 className="step">
