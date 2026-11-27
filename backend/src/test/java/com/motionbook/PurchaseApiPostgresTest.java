@@ -76,6 +76,8 @@ class PurchaseApiPostgresTest {
             INSERT INTO reference_videos (reference_id,expert_id,title,price_krw,processing_status,
                 original_file_name,duration_seconds) VALUES (?,?,'판매 관리 영상',5000,'READY','managed.mp4',10)
             """, managedReference, member);
+        db.update("UPDATE reference_videos SET access_mode='INDIVIDUAL' WHERE reference_id IN (?,?)",
+            reference, managedReference);
         context = new AnnotationConfigApplicationContext();
         context.register(Transactions.class);
         context.registerBean(DataSourceTransactionManager.class, () -> new DataSourceTransactionManager(source));
