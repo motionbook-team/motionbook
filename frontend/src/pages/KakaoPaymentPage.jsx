@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import { useAuth } from "../context/authContext.js";
 import {
@@ -7,6 +7,20 @@ import {
 } from "../services/kakaoPayments.js";
 
 const recoveryMessages = {
+  INITIAL_APPROVAL_AVAILABLE: "결제 인증 후 최초 승인을 진행할 수 있습니다.",
+  STOPPED:
+    "구매 확정 전 결제 중단이 확인되었습니다. 이 주문으로 구매·이용권이 생성되지 않았습니다.",
+  REFUND_PENDING:
+    "구매 확정 후 환불 결과를 확인하고 있습니다. 환불 확정 여부와 콘텐츠 이용 가능 여부는 구매 내역에서 확인해 주세요.",
+  REFUNDED: "기존 구매의 환불이 확정되어 해당 구매의 이용권이 회수되었습니다.",
+  COMPENSATION_PENDING:
+    "판매 조건 변경으로 구매를 확정하지 못했습니다. 승인된 결제의 보상 취소 결과를 확인하고 있습니다.",
+  COMPENSATED:
+    "판매 조건 변경에 따른 보상 취소가 완료되었습니다. 이 주문으로 구매·이용권이 생성되지 않았습니다.",
+  CANCELLATION_PENDING:
+    "외부 거래의 취소 결과를 확인하고 있습니다. 취소 목적을 확인할 수 없어 구매 환불로 단정하지 않습니다.",
+  CANCELLATION_COMPLETE:
+    "외부 거래 취소가 확인되었습니다. 구매 상태는 구매 내역에서 확인해 주세요.",
   RETRY_AVAILABLE:
     "승인 요청이 전송되지 않았음을 확인했습니다. 재시도 버튼이 표시되는 경우에만 기존 주문으로 다시 시도해 주세요.",
   EXPIRED:
@@ -29,6 +43,7 @@ export default function KakaoPaymentPage() {
   const { orderId } = useParams();
   const { pathname, search } = useLocation();
   const { member, loading } = useAuth();
+  const actionLock = useRef(false);
   const [order, setOrder] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -54,12 +69,21 @@ export default function KakaoPaymentPage() {
     const state = params.get("state");
     const result = params.get("result");
     const token = params.get("pg_token");
-    const request =
-      result === "success" && token && state
-        ? kakaoPaymentApi.approve(orderId, state, token)
-        : ["fail", "cancel"].includes(result) && state
-          ? kakaoPaymentApi.abandon(orderId, state)
-          : kakaoPaymentApi.get(orderId);
+    const request = kakaoPaymentApi.get(orderId).then(async (current) => {
+      if (!alive) return current;
+      if (
+        result === "success" &&
+        token &&
+        state &&
+        current.status === "READY" &&
+        current.recoveryReason === "INITIAL_APPROVAL_AVAILABLE"
+      ) {
+        return kakaoPaymentApi.approve(orderId, state, token, true);
+      }
+      if (["fail", "cancel"].includes(result) && state)
+        return kakaoPaymentApi.abandon(orderId, state);
+      return current;
+    });
     request
       .then((data) => {
         if (alive) setOrder(data);
@@ -72,6 +96,8 @@ export default function KakaoPaymentPage() {
     };
   }, [orderId, member, search]);
   async function reconcile(abandon = false, retry = false) {
+    if (actionLock.current) return;
+    actionLock.current = true;
     setBusy(true);
     setError("");
     try {
@@ -87,6 +113,7 @@ export default function KakaoPaymentPage() {
     } catch (failure) {
       setError(failure.message);
     } finally {
+      actionLock.current = false;
       setBusy(false);
     }
   }
@@ -104,7 +131,18 @@ export default function KakaoPaymentPage() {
         <>
           <p role="status">
             {order
-              ? paymentStatusLabels[order.status] || "결제 상태 확인 필요"
+              ? ([
+                  "REFUNDED",
+                  "REFUND_PENDING",
+                  "COMPENSATED",
+                  "COMPENSATION_PENDING",
+                  "STOPPED",
+                  "STOP_REQUESTED",
+                  "CANCELLATION_PENDING",
+                  "CANCELLATION_COMPLETE",
+                ].includes(order.recoveryReason)
+                  ? recoveryMessages[order.recoveryReason]
+                  : paymentStatusLabels[order.status]) || "결제 상태 확인 필요"
               : "주문을 확인하고 있습니다."}
           </p>
           {order && (
@@ -151,7 +189,13 @@ export default function KakaoPaymentPage() {
               </button>
             )}
           {order &&
+            !order.purchaseId &&
             !["COMPLETED", "CANCELED", "FAILED"].includes(order.status) &&
+            ![
+              "COMPENSATION_PENDING",
+              "CANCELLATION_PENDING",
+              "STOP_REQUESTED",
+            ].includes(order.recoveryReason) &&
             new URLSearchParams(search).get("state") && (
               <button
                 type="button"

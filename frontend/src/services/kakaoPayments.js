@@ -9,10 +9,10 @@ export const kakaoPaymentApi = {
       body: { productId, productType },
     }),
   get: (id) => apiRequest(base + "/orders/" + encodeURIComponent(id)),
-  approve: (id, state, pgToken) =>
+  approve: (id, state, pgToken, initialOnly = false) =>
     apiRequest(base + "/orders/" + encodeURIComponent(id) + "/approve", {
       method: "POST",
-      body: { state, pgToken },
+      body: { state, pgToken, initialOnly },
     }),
   reconcile: (id) =>
     apiRequest(base + "/orders/" + encodeURIComponent(id) + "/reconcile", {

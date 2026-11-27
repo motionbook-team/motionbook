@@ -82,7 +82,7 @@ test("payment API forwards identity cookies and mutation headers without accepti
   };
   try {
     await api.ready("product", "SINGLE");
-    await api.approve(uuid, uuid, "fixture-token");
+    await api.approve(uuid, uuid, "fixture-token", true);
     await api.get(uuid);
     await api.reconcile(uuid);
     await api.abandon(uuid, uuid);
@@ -91,6 +91,7 @@ test("payment API forwards identity cookies and mutation headers without accepti
       productType: "SINGLE",
     });
     assert.ok(seen[0].url.endsWith("/payments/kakaopay/orders"));
+    assert.equal(JSON.parse(seen[1].request.body).initialOnly, true);
     for (const { request } of seen) {
       assert.equal(request.credentials, "same-origin");
       assert.equal(request.headers.Authorization, undefined);
@@ -150,6 +151,11 @@ test("test payment button is hidden without settings and both product types use 
 });
 
 test("callback approves only success and fail/cancel do not grant access", async () => {
+  api.get = async () => ({
+    status: "READY",
+    recoveryReason: "INITIAL_APPROVAL_AVAILABLE",
+    amountKrw: 9998,
+  });
   for (const result of ["success", "fail", "cancel"]) {
     const query =
       `?state=${uuid}&result=${result}` +
@@ -157,7 +163,8 @@ test("callback approves only success and fail/cancel do not grant access", async
     hooks.reset(query);
     let approvals = 0,
       abandons = 0;
-    api.approve = async (order, state, token) => {
+    api.approve = async (order, state, token, initialOnly) => {
+      assert.equal(initialOnly, true);
       approvals++;
       assert.equal(order, uuid);
       assert.equal(state, uuid);
@@ -261,12 +268,19 @@ test("normalized callbacks deliver the same opaque token and order on repeated r
   const route = kakaoPaymentHashReturn(incoming).slice(2);
   const query = route.slice(route.indexOf("?"));
   let approvals = 0;
+  let current = {
+    status: "READY",
+    recoveryReason: "INITIAL_APPROVAL_AVAILABLE",
+    amountKrw: 1000,
+  };
+  api.get = async () => current;
   api.approve = async (order, state, token) => {
     approvals++;
     assert.equal(order, uuid);
     assert.equal(state, uuid);
     assert.equal(token, "opaque+token/with=encoding");
-    return { status: "COMPLETED", amountKrw: 1000 };
+    current = { status: "COMPLETED", amountKrw: 1000 };
+    return current;
   };
   for (let repeat = 0; repeat < 2; repeat++) {
     hooks.reset(query);
@@ -274,7 +288,7 @@ test("normalized callbacks deliver the same opaque token and order on repeated r
     await hooks.settle();
     assert.match(text(hooks.render(Page)), /구매 완료/);
   }
-  assert.equal(approvals, 2); // Backend idempotency must return the same purchase; no client-only claim.
+  assert.equal(approvals, 1); // Revisiting a completed callback must not approve again.
 });
 
 test("recovery stop retains callback identity and explains missing or expired tokens", async () => {
@@ -364,6 +378,72 @@ test("server recovery reasons are distinct and disabled settings always hide ret
     assert.equal(
       nodes(view).some(
         (n) => n.type === "button" && text(n).includes("미전송 승인"),
+      ),
+      false,
+    );
+  }
+});
+
+test("success callback revisits never automatically retry unsent, stopped or terminal orders", async () => {
+  for (const reason of [
+    "RETRY_AVAILABLE",
+    "STOP_REQUESTED",
+    "COMPENSATION_PENDING",
+    "REFUND_PENDING",
+    null,
+  ]) {
+    let approvals = 0;
+    api.get = async () => ({
+      status: reason === null ? "COMPLETED" : "RECOVERY_REQUIRED",
+      amountKrw: 1000,
+      recoveryReason: reason,
+      approvalRetryable: reason === "RETRY_AVAILABLE",
+    });
+    api.approve = async () => {
+      approvals++;
+      return { status: "COMPLETED", amountKrw: 1000 };
+    };
+    for (let visit = 0; visit < 3; visit++) {
+      hooks.reset(`?state=${uuid}&result=success&pg_token=fixture-token`);
+      api.config = async () => ({ enabled: true });
+      hooks.render(Page);
+      await hooks.settle();
+      assert.equal(approvals, 0);
+      if (reason === "RETRY_AVAILABLE" && visit === 2) {
+        const button = nodes(hooks.render(Page)).find(
+          (n) => n.type === "button" && text(n).includes("미전송 승인"),
+        );
+        await Promise.all([button.props.onClick(), button.props.onClick()]);
+        assert.equal(approvals, 1);
+      }
+    }
+  }
+});
+test("refund and compensation guidance follow server purpose without a pre-purchase stop button", async () => {
+  for (const [reason, pattern, purchaseId] of [
+    ["REFUND_PENDING", /구매 확정 후 환불/, uuid],
+    ["REFUNDED", /환불이 확정/, uuid],
+    ["COMPENSATION_PENDING", /보상 취소 결과/, null],
+    ["COMPENSATED", /보상 취소가 완료/, null],
+    ["STOP_REQUESTED", /중단 요청이 접수/, null],
+    ["STOPPED", /결제 중단이 확인/, null],
+  ]) {
+    hooks.reset(`?state=${uuid}`);
+    api.get = async () => ({
+      status: ["REFUNDED", "COMPENSATED", "STOPPED"].includes(reason)
+        ? "CANCELED"
+        : "RECOVERY_REQUIRED",
+      amountKrw: 1000,
+      recoveryReason: reason,
+      purchaseId,
+    });
+    hooks.render(Page);
+    await hooks.settle();
+    const view = hooks.render(Page);
+    assert.match(text(view), pattern);
+    assert.equal(
+      nodes(view).some(
+        (n) => n.type === "button" && text(n).includes("중단 확인"),
       ),
       false,
     );

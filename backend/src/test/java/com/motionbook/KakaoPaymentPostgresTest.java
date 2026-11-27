@@ -337,6 +337,34 @@ class KakaoPaymentPostgresTest {
         } finally {gateway.release.countDown();pool.shutdownNow();}
     }
     @ParameterizedTest @ValueSource(booleans={false,true})
+    void staleInitialCallbackCannotConsumeExplicitRetry(boolean pack) {
+        var order=ready(pack);gateway.definitelyNotSent=true;
+        assertEquals("RETRY_AVAILABLE",service.approve(buyer,order.orderId(),gateway.state,"fixture-token",true).recoveryReason());
+        assertEquals("RETRY_AVAILABLE",service.approve(buyer,order.orderId(),gateway.state,"fixture-token",true).recoveryReason());
+        assertEquals(1,gateway.approvals.get());
+        gateway.definitelyNotSent=false;
+        assertEquals("COMPLETED",approve(order.orderId()).status());assertEquals(2,gateway.approvals.get());
+    }
+    @ParameterizedTest @ValueSource(booleans={false,true})
+    void initialApprovalAndCancellationPurposesFollowPersistedFacts(boolean pack) {
+        var order=ready(pack);assertEquals("INITIAL_APPROVAL_AVAILABLE",order.recoveryReason());
+        gateway.definitelyNotSent=true;assertEquals("RETRY_AVAILABLE",approve(order.orderId()).recoveryReason());
+        assertFalse("INITIAL_APPROVAL_AVAILABLE".equals(service.get(buyer,order.orderId()).recoveryReason()));
+        gateway.status="QUIT_PAYMENT";assertEquals("STOPPED",service.abandon(buyer,order.orderId(),gateway.state).recoveryReason());
+        gateway.definitelyNotSent=false;gateway.status="READY";
+        var paid=approve(ready(pack).orderId());gateway.loseCancel=true;
+        assertThrows(ApiException.class,()->service.refund(buyer,paid.purchaseId(),"ACCIDENTAL_PURCHASE",null));
+        assertEquals("REFUND_PENDING",service.get(buyer,paid.orderId()).recoveryReason());
+        assertTrue(purchases.entitled(buyer,pack?packageRef:ref));expireLease(paid.orderId());
+        assertEquals("REFUNDED",service.reconcile(buyer,paid.orderId()).recoveryReason());
+        assertFalse(purchases.entitled(buyer,pack?packageRef:ref));
+        gateway.loseCancel=false;gateway.status="READY";
+        var changed=ready(pack);gateway.duringApproval=this::revokeSellerViaAdminApi;gateway.loseCancel=true;
+        assertEquals("COMPENSATION_PENDING",approve(changed.orderId()).recoveryReason());
+        assertFalse(purchases.entitled(buyer,pack?packageRef:ref));expireLease(changed.orderId());
+        assertEquals("COMPENSATED",service.reconcile(buyer,changed.orderId()).recoveryReason());
+    }
+    @ParameterizedTest @ValueSource(booleans={false,true})
     void disabledApprovalPreservesEveryRecoveryField(boolean pack) {
         var order=ready(pack);gateway.definitelyNotSent=true;approve(order.orderId());gateway.configured=false;
         String before=db.queryForObject("SELECT row_to_json(p)::text FROM payment_orders p WHERE order_id=?",String.class,order.orderId());

@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/payments/kakaopay")
 class KakaoPaymentController {
     record ReadyRequest(UUID productId, String productType) {}
-    record ApprovalRequest(UUID state, String pgToken) {}
+    record ApprovalRequest(UUID state, String pgToken, Boolean initialOnly) {}
     record ReturnRequest(UUID state) {}
     private final CurrentMember members;
     private final KakaoPaymentService payments;
@@ -33,7 +33,7 @@ class KakaoPaymentController {
     }
     @PostMapping("/orders/{id}/approve")
     ResponseEntity<KakaoPaymentService.View> approve(@PathVariable UUID id,@RequestBody ApprovalRequest body,HttpServletRequest request) {
-        return response(payments.approve(mutation(request),id,body.state(),body.pgToken()));
+        return response(payments.approve(mutation(request),id,body.state(),body.pgToken(),Boolean.TRUE.equals(body.initialOnly())));
     }
     @PostMapping("/orders/{id}/reconcile")
     ResponseEntity<KakaoPaymentService.View> reconcile(@PathVariable UUID id,HttpServletRequest request) {

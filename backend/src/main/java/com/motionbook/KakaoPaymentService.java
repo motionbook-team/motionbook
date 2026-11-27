@@ -84,8 +84,21 @@ class KakaoPaymentService {
     }
 
     private String recoveryReason(Order order, Safety safety) {
+        if(order.reason!=null) {
+            if(order.purchase!=null) {
+                boolean refunded=products.owned(order.member,order.purchase).map(p->"REFUNDED".equals(p.status())).orElse(false);
+                return refunded?"REFUNDED":"REFUND_PENDING";
+            }
+            if("결제 중 판매 조건 변경으로 자동 취소".equals(order.detail))
+                return "CANCELED".equals(order.status)?"COMPENSATED":"COMPENSATION_PENDING";
+            if("사용자 결제 중단 요청 후 승인 확인 시 자동 취소".equals(order.detail))
+                return Set.of("CANCELED","FAILED").contains(order.status)?"STOPPED":"STOP_REQUESTED";
+            return "CANCELED".equals(order.status)?"CANCELLATION_COMPLETE":"CANCELLATION_PENDING";
+        }
+        if(enabled() && "READY".equals(order.status) && "NEVER".equals(safety.send)
+            && safety.attempts==0 && safety.digest==null && order.leaseExpired && !safety.expired)
+            return "INITIAL_APPROVAL_AVAILABLE";
         if(Set.of("COMPLETED","CANCELED","FAILED").contains(order.status)) return null;
-        if(order.reason!=null) return "STOP_REQUESTED";
         if("POSSIBLE".equals(safety.send)) return safety.expired?"UNCERTAIN_EXPIRED":"UNCERTAIN";
         if(safety.expired) return "EXPIRED";
         if(safety.attempts>=2) return "ATTEMPTS_EXHAUSTED";
@@ -93,7 +106,8 @@ class KakaoPaymentService {
         return "NOT_SENT".equals(safety.send)?"RETRY_AVAILABLE":"READY";
     }
 
-    View approve(UUID member, UUID id, UUID state, String token) {
+    View approve(UUID member, UUID id, UUID state, String token) { return approve(member,id,state,token,false); }
+    View approve(UUID member, UUID id, UUID state, String token, boolean initialOnly) {
         if (token==null || token.isBlank() || token.length()>1000)
             throw new ApiException(HttpStatus.BAD_REQUEST,"승인 정보를 확인해 주세요.");
         Order before=owned(member,id,false);
@@ -104,6 +118,7 @@ class KakaoPaymentService {
             claimed=tx(()-> {
                 Order order=owned(member,id,true);
                 Safety safety=safety(id);
+                if(initialOnly && (!"READY".equals(order.status) || !"NEVER".equals(safety.send) || safety.attempts!=0)) return null;
                 if (!Set.of("READY","RECOVERY_REQUIRED").contains(order.status) || !order.leaseExpired
                     || order.reason!=null || "POSSIBLE".equals(safety.send) || safety.attempts>=2 || safety.expired) return null;
                 String digest=digest(token);
@@ -207,11 +222,11 @@ class KakaoPaymentService {
         if ("CANCEL_PAYMENT".equals(payment.status()) && payment.canceledAmount()==order.amount && payment.remainingAmount()==0) {
             return tx(()-> {
                 Order current=owned(order.member,order.id,true);
-                if(current.revision!=order.revision || "CANCELED".equals(current.status)) return current.view();
+                if(current.revision!=order.revision || "CANCELED".equals(current.status)) return get(current.member,current.id);
                 if (current.purchase!=null) purchases.refund(current.member,current.purchase,
                     current.reason==null?"OTHER":current.reason,current.reason==null?"카카오페이 전액 취소 확인":current.detail);
                 db.update("UPDATE payment_orders SET status='CANCELED',lease_until=NULL,updated_at=now() WHERE order_id=?",order.id);
-                return owned(order.member,order.id,false).view();
+                return get(order.member,order.id);
             });
         }
         if ("SUCCESS_PAYMENT".equals(payment.status())) {
@@ -221,14 +236,14 @@ class KakaoPaymentService {
                 if(updated==0) return get(order.member,order.id);
                 return tx(()-> {
                     Order current=owned(order.member,order.id,true);
-                    if (current.revision!=order.revision || Set.of("COMPLETED","CANCELED","FAILED").contains(current.status)) return current.view();
+                    if (current.revision!=order.revision || Set.of("COMPLETED","CANCELED","FAILED").contains(current.status)) return get(current.member,current.id);
                     verifyQuote(current);
                     var result="SINGLE".equals(current.type)?purchases.buy(current.member,current.product):purchases.buyPackage(current.member,current.product);
                     if (!result.created()) throw conflict("이미 구매한 상품입니다.");
                     if (result.purchase().amountKrw()!=current.amount) throw conflict("결제 금액이 변경되었습니다.");
                     db.update("UPDATE payment_orders SET status='COMPLETED',purchase_id=?,lease_until=NULL,updated_at=now() WHERE order_id=?",
                         result.purchase().purchaseId(),current.id);
-                    return owned(current.member,current.id,false).view();
+                    return get(current.member,current.id);
                 });
             } catch (ApiException changed) {
                 // An approved charge cannot be attached to a different price, seller or composition.
