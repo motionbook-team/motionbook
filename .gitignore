@@ -33,3 +33,5 @@ backend/uploads/poses/
 
 # Retired Studio demo footage must not be committed if the local folder reappears.
 motion/
+/test-data/
+/backups/

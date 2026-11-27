@@ -138,7 +138,7 @@ test("workspace navigation keeps the administrator role separate from active exp
 });
 
 const vite = await createServer({
-  server: { middlewareMode: true },
+  server: { middlewareMode: true, ws: false },
   appType: "custom",
   logLevel: "error",
 });

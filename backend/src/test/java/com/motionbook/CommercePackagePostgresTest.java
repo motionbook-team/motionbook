@@ -52,8 +52,6 @@ class CommercePackagePostgresTest {
                 id, id + "@example.invalid", "integration-only",
                 id.equals(expert) ? "EXPERT" : "USER");
         }
-        db.update("INSERT INTO expert_qualifications(member_id, status, source) VALUES (?, 'ACTIVE', 'LEGACY_ROLE')",
-            expert);
         references = List.of(UUID.randomUUID(), UUID.randomUUID());
         for (UUID id : references) {
             db.update("""
@@ -171,7 +169,6 @@ class CommercePackagePostgresTest {
         }
         if (references != null)
             for (UUID id : references) db.update("DELETE FROM reference_videos WHERE reference_id=?", id);
-        db.update("DELETE FROM expert_qualifications WHERE member_id=?", expert);
         for (UUID id : List.of(expert, buyer, other))
             if (id != null) db.update("DELETE FROM members WHERE member_id=?", id);
     }
