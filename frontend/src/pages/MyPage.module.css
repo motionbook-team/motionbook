@@ -496,6 +496,14 @@ a.card:hover {
 
 .adminSection {
   margin-top: 38px;
+  scroll-margin-top: 110px;
+}
+
+.adminDescription {
+  margin-top: 8px;
+  color: var(--extra-6);
+  font-size: 13px;
+  line-height: 1.6;
 }
 
 .adminSection h2 {
@@ -516,7 +524,7 @@ a.card:hover {
 }
 
 .adminGrid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   max-width: none;
   margin-top: 16px;
 }

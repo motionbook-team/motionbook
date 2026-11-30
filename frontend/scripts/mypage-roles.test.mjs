@@ -131,7 +131,9 @@ test("일반 회원, 승인 전문가, 관리자는 같은 마이페이지 구�
     assert.doesNotMatch(admin, /관리자 개인 페이지/);
     assert.match(admin, /회원 조회/);
     assert.match(admin, /전문가 신청 심사/);
-    assert.match(admin, /운동 분류 관리/);
+    assert.match(admin, /영상 분류/);
+    assert.match(admin, /id="admin"/);
+    assert.doesNotMatch(admin, /href="\/admin"/);
   } finally {
     await vite.close();
   }

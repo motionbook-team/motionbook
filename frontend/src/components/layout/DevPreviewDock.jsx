@@ -35,12 +35,13 @@ const groups = {
   },
   admin: {
     label: "운영자",
-    entry: "/admin",
+    entry: "/mypage#admin",
     pages: [
       { label: "마이페이지", to: "/mypage" },
+      { label: "운영 관리", to: "/mypage#admin" },
       { label: "회원 조회", to: "/admin/members" },
       { label: "전문가 신청 심사", to: expertApplicationsPath },
-      { label: "운영 관리", to: "/admin" },
+      { label: "영상 분류", to: "/admin/videos" },
     ],
   },
 };

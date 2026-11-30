@@ -30,7 +30,6 @@ import ExpertDetailPage from "./pages/ExpertDetailPage.jsx";
 import ExpertManagePage from "./pages/ExpertManagePage.jsx";
 import SalesPanel from "./pages/SalesPanel.jsx";
 import PackageDetailPage from "./pages/PackageDetailPage.jsx";
-import AdminPage from "./pages/AdminPage.jsx";
 import AdminVideoClassificationPage from "./pages/AdminVideoClassificationPage.jsx";
 import HistoryPage from "./pages/HistoryPage.jsx";
 import MyPage from "./pages/MyPage.jsx";
@@ -200,7 +199,7 @@ export default function App() {
                 path="/admin"
                 element={
                   <MemberGate role="ADMIN">
-                    <AdminPage />
+                    <Navigate to="/mypage#admin" replace />
                   </MemberGate>
                 }
               />

@@ -72,7 +72,7 @@ export function AdminExpertApplicationsPage() {
   return (
     <main className="shell inner-page">
       <section className={styles.panel}>
-        <Link className={styles.back} to="/admin">
+        <Link className={styles.back} to="/mypage#admin">
           ← 운영 관리
         </Link>
         <h1>전문가 신청 심사</h1>

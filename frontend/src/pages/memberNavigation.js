@@ -12,6 +12,7 @@ const privatePaths = new Set([
   "/expert/manage",
   "/admin",
   "/admin/members",
+  "/admin/videos",
   expertApplicationsPath,
 ]);
 
@@ -120,7 +121,7 @@ export function memberLinks(
         ? [{ to: "/expert/manage", label: "전문가 콘텐츠 센터" }]
         : []),
       ...(salesAccess ? [{ to: "/account/sales", label: "판매 내역" }] : []),
-      { to: "/admin", label: "운동 분류 관리" },
+      { to: "/admin/videos", label: "영상 분류" },
     ];
   }
 

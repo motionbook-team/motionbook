@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import LoginRequiredNotice from "../components/members/LoginRequiredNotice.jsx";
 import ProfileManagement from "../components/profile/ProfileManagement.jsx";
 import { useAuth } from "../context/authContext.js";
@@ -175,6 +175,13 @@ function ExpertSection({ expire, qualification }) {
 export default function MyPage() {
   const { member, expire, loading, error } = useAuth();
   const qualification = useExpertQualification();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (location.hash !== "#admin" || member?.role !== "ADMIN") return;
+    document.getElementById("admin")?.scrollIntoView({ block: "start" });
+  }, [location.hash, member?.role]);
+
   if (!member) {
     return (
       <main className="shell inner-page history">
@@ -217,8 +224,16 @@ export default function MyPage() {
         qualification={qualification}
       />
       {member.role === "ADMIN" && (
-        <section className={styles.adminSection} aria-labelledby="mypage-admin">
+        <section
+          className={styles.adminSection}
+          id="admin"
+          aria-labelledby="mypage-admin"
+        >
+          <div className={styles.sectionEyeline}>ADMINISTRATION</div>
           <h2 id="mypage-admin">운영 관리</h2>
+          <p className={styles.adminDescription}>
+            회원 조회, 전문가 신청 심사, 영상 분류를 한곳에서 관리합니다.
+          </p>
           <MenuCards
             variant="admin"
             links={memberLinks("ADMIN").filter(({ to }) =>
