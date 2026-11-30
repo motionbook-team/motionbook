@@ -31,6 +31,7 @@ import ExpertManagePage from "./pages/ExpertManagePage.jsx";
 import SalesPanel from "./pages/SalesPanel.jsx";
 import PackageDetailPage from "./pages/PackageDetailPage.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
+import AdminVideoClassificationPage from "./pages/AdminVideoClassificationPage.jsx";
 import HistoryPage from "./pages/HistoryPage.jsx";
 import MyPage from "./pages/MyPage.jsx";
 import {
@@ -184,6 +185,14 @@ export default function App() {
                 element={
                   <MemberGate>
                     <Navigate to="/history?tab=learning" replace />
+                  </MemberGate>
+                }
+              />
+              <Route
+                path="/admin/videos"
+                element={
+                  <MemberGate role="ADMIN">
+                    <AdminVideoClassificationPage />
                   </MemberGate>
                 }
               />

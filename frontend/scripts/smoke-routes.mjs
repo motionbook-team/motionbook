@@ -60,6 +60,7 @@ const routes = [
     "구매 정보를 확인하고 있습니다",
   ],
   ["/admin", "회원 정보를 확인하고 있습니다."],
+  ["/admin/videos", "회원 정보를 확인하고 있습니다."],
   ["/not-a-real-page", "페이지를 찾을 수 없어요"],
 ];
 
@@ -81,6 +82,14 @@ try {
     new URL("../src/pages/StudioPage.jsx", import.meta.url),
     "utf8",
   );
+  const adminPageSource = readFileSync(
+    new URL("../src/pages/AdminPage.jsx", import.meta.url),
+    "utf8",
+  );
+  const siteHeaderSource = readFileSync(
+    new URL("../src/components/layout/SiteHeader.jsx", import.meta.url),
+    "utf8",
+  );
   const pushupEnginePanelSource = readFileSync(
     new URL("../src/pages/StudioPushupEnginePanel.jsx", import.meta.url),
     "utf8",
@@ -88,6 +97,23 @@ try {
   const { default: StatusView } = await vite.ssrLoadModule(
     "/src/components/errors/StatusView.jsx",
   );
+  if (adminPageSource.includes("AdminVideoPanel")) {
+    failed += 1;
+    console.error("FAIL admin overview still contains video classification");
+  } else {
+    console.log("PASS admin overview is separate from video classification");
+  }
+  if (
+    !appSource.includes('path="/admin/videos"') ||
+    !siteHeaderSource.includes('path("/admin/videos")')
+  ) {
+    failed += 1;
+    console.error(
+      "FAIL admin video classification route or navigation is missing",
+    );
+  } else {
+    console.log("PASS admin video classification route and navigation");
+  }
   for (const [status, expected] of [
     [403, "접근 권한이 없어요"],
     [502, "서버 연결이 원활하지 않아요"],

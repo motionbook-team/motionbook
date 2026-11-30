@@ -109,6 +109,7 @@ export default function SiteHeader() {
               <button onClick={() => path(expertApplicationsPath)}>
                 전문가 신청 심사
               </button>
+              <button onClick={() => path("/admin/videos")}>영상 분류</button>
               {summary?.qualificationStatus === "ACTIVE" && (
                 <button onClick={() => path("/expert/manage")}>
                   전문가 콘텐츠 센터
