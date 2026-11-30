@@ -56,6 +56,10 @@ export default function AdminVideoPanel() {
   const [selectedId, setSelectedId] = useState(null);
   const [draft, setDraft] = useState(initialDraft(null));
   const [filter, setFilter] = useState("PENDING");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [familyFilter, setFamilyFilter] = useState("ALL");
+  const [page, setPage] = useState(1);
+  const [similarityOpen, setSimilarityOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -72,12 +76,43 @@ export default function AdminVideoPanel() {
   const similarityError =
     similarityState.referenceId === selectedId ? similarityState.error : "";
   const selectedAiStatus = selected?.classification.aiStatus;
-  const visibleRows = rows.filter(
-    (row) =>
-      filter === "ALL" || row.classification.classificationStatus === filter,
+  function matchesListFilters(
+    row,
+    queryValue = searchQuery,
+    nextFamilyFilter = familyFilter,
+    nextStatusFilter = filter,
+  ) {
+    const query = queryValue.trim().toLocaleLowerCase();
+    const searchable = [
+      row.video.title,
+      row.classification.rawExerciseName,
+      row.classification.displayName,
+      row.suggestion.displayName,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLocaleLowerCase();
+    const rowFamily =
+      row.classification.familyCode || row.suggestion.familyCode || "";
+    return (
+      (nextStatusFilter === "ALL" ||
+        row.classification.classificationStatus === nextStatusFilter) &&
+      (!query || searchable.includes(query)) &&
+      (nextFamilyFilter === "ALL" ||
+        (nextFamilyFilter === "UNASSIGNED"
+          ? !rowFamily
+          : rowFamily === nextFamilyFilter))
+    );
+  }
+  const filteredRows = rows.filter((row) => matchesListFilters(row));
+  const pageSize = 8;
+  const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+  const pageRows = filteredRows.slice((page - 1) * pageSize, page * pageSize);
+  const selectedIndex = filteredRows.findIndex(
+    (row) => row.video.referenceId === selectedId,
   );
 
-  async function refresh(preferId = selectedId) {
+  async function refresh(preferId = selectedId, preferredFilter = filter) {
     const [videos, known] = await Promise.all([
       referenceApi.adminClassificationList(),
       referenceExerciseApi.list(),
@@ -86,10 +121,18 @@ export default function AdminVideoPanel() {
     setFamilies(known);
     setLoadError("");
 
+    const candidates = videos.filter(
+      (row) =>
+        preferredFilter === "ALL" ||
+        row.classification.classificationStatus === preferredFilter,
+    );
     const current =
-      videos.find((row) => row.video.referenceId === preferId) || videos[0];
+      candidates.find((row) => row.video.referenceId === preferId) ||
+      candidates[0] ||
+      null;
     setSelectedId(current?.video.referenceId || null);
     setDraft(initialDraft(current));
+    setPage(1);
   }
 
   useEffect(() => {
@@ -104,8 +147,12 @@ export default function AdminVideoPanel() {
         if (!active) return;
         setRows(videos);
         setFamilies(known);
-        setSelectedId(videos[0]?.video.referenceId || null);
-        setDraft(initialDraft(videos[0]));
+        const first =
+          videos.find(
+            (row) => row.classification.classificationStatus === "PENDING",
+          ) || videos[0];
+        setSelectedId(first?.video.referenceId || null);
+        setDraft(initialDraft(first));
       })
       .catch((error) => {
         if (active) {
@@ -122,7 +169,8 @@ export default function AdminVideoPanel() {
   }, [member?.role, authLoading]);
 
   useEffect(() => {
-    if (!selectedId || member?.role !== "ADMIN") return undefined;
+    if (!selectedId || member?.role !== "ADMIN" || !similarityOpen)
+      return undefined;
 
     let active = true;
     const load = () =>
@@ -152,7 +200,7 @@ export default function AdminVideoPanel() {
       active = false;
       window.clearInterval(timer);
     };
-  }, [selectedId, member?.role]);
+  }, [selectedId, member?.role, similarityOpen]);
 
   useEffect(() => {
     if (!selectedId || selectedAiStatus !== "PROCESSING") return undefined;
@@ -187,9 +235,49 @@ export default function AdminVideoPanel() {
   }
 
   function pick(row) {
-    setSelectedId(row.video.referenceId);
+    setSelectedId(row?.video.referenceId || null);
     setDraft(initialDraft(row));
+    setSimilarityOpen(false);
     setNotice("");
+  }
+
+  function changeFilter(nextFilter) {
+    setFilter(nextFilter);
+    setSearchQuery("");
+    setFamilyFilter("ALL");
+    setPage(1);
+    const next = rows.find((row) =>
+      matchesListFilters(row, "", "ALL", nextFilter),
+    );
+    pick(next || null);
+  }
+
+  function changeSearch(nextQuery) {
+    setSearchQuery(nextQuery);
+    setPage(1);
+    const candidates = rows.filter((row) => matchesListFilters(row, nextQuery));
+    if (!candidates.some((row) => row.video.referenceId === selectedId)) {
+      pick(candidates[0] || null);
+    }
+  }
+
+  function changeFamilyFilter(nextFamily) {
+    setFamilyFilter(nextFamily);
+    setPage(1);
+    const candidates = rows.filter((row) =>
+      matchesListFilters(row, searchQuery, nextFamily),
+    );
+    if (!candidates.some((row) => row.video.referenceId === selectedId)) {
+      pick(candidates[0] || null);
+    }
+  }
+
+  function moveSelection(offset) {
+    const nextIndex = selectedIndex + offset;
+    if (nextIndex < 0 || nextIndex >= filteredRows.length) return;
+    const next = filteredRows[nextIndex];
+    setPage(Math.floor(nextIndex / pageSize) + 1);
+    pick(next);
   }
 
   async function saveClassification() {
@@ -217,6 +305,16 @@ export default function AdminVideoPanel() {
     setBusy(true);
     setNotice("");
     try {
+      const wasPending =
+        selected.classification.classificationStatus === "PENDING";
+      const pendingBeforeSave = rows.filter(
+        (row) => row.classification.classificationStatus === "PENDING",
+      );
+      const currentQueueIndex = pendingBeforeSave.findIndex(
+        (row) => row.video.referenceId === selectedId,
+      );
+      const nextPendingId =
+        pendingBeforeSave[currentQueueIndex + 1]?.video.referenceId || null;
       await referenceApi.adminClassify(selectedId, {
         familyCode: draft.familyCode === "NEW" ? null : draft.familyCode,
         newFamilyName:
@@ -224,11 +322,16 @@ export default function AdminVideoPanel() {
         displayName: draft.displayName.trim(),
         expectedVersion: selected.classification.version,
       });
-      await refresh(selectedId);
-      setFilter("ALL");
-      setNotice(
-        "DB 운동 분류를 저장했습니다. 영상의 YOLO 상태는 변경하지 않았습니다.",
-      );
+      if (wasPending) {
+        await refresh(nextPendingId, "PENDING");
+        setFilter("PENDING");
+        setSearchQuery("");
+        setFamilyFilter("ALL");
+        setNotice("분류를 저장했습니다. 다음 대기 영상으로 이동했습니다.");
+      } else {
+        await refresh(selectedId, filter);
+        setNotice("분류 변경 내용을 저장했습니다.");
+      }
     } catch (error) {
       setNotice("분류 저장 실패: " + error.message);
     } finally {
@@ -247,7 +350,7 @@ export default function AdminVideoPanel() {
     setNotice("");
     try {
       await referenceApi.adminRequestSuggestion(selectedId);
-      await refresh(selectedId);
+      await refresh(selectedId, filter);
       setNotice(
         "Gemini 분류 제안을 요청했습니다. 제안은 DB에 자동 저장되지 않습니다.",
       );
@@ -282,7 +385,7 @@ export default function AdminVideoPanel() {
   async function reload() {
     setLoading(true);
     try {
-      await refresh(selectedId);
+      await refresh(selectedId, filter);
     } catch (error) {
       setLoadError(error.message || "분류 목록을 불러오지 못했습니다.");
     } finally {
@@ -311,9 +414,9 @@ export default function AdminVideoPanel() {
         </div>
       ) : (
         <>
-          <div className="admin-classification-summary">
+          <div className="admin-classification-summary" aria-label="분류 현황">
             <span>
-              분류 대기{" "}
+              대기{" "}
               <strong>
                 {
                   rows.filter(
@@ -321,11 +424,10 @@ export default function AdminVideoPanel() {
                       row.classification.classificationStatus === "PENDING",
                   ).length
                 }
-                건
               </strong>
             </span>
             <span>
-              분류 완료{" "}
+              완료{" "}
               <strong>
                 {
                   rows.filter(
@@ -333,10 +435,42 @@ export default function AdminVideoPanel() {
                       row.classification.classificationStatus === "CLASSIFIED",
                   ).length
                 }
-                건
               </strong>
             </span>
-            <span>전체 {rows.length}건</span>
+            <span>
+              전체 <strong>{rows.length}</strong>
+            </span>
+          </div>
+
+          <div
+            className="admin-classification-tabs"
+            role="tablist"
+            aria-label="분류 상태"
+          >
+            {[
+              { value: "PENDING", label: "분류 대기" },
+              { value: "CLASSIFIED", label: "분류 완료" },
+              { value: "ALL", label: "전체 영상" },
+            ].map((tab) => (
+              <button
+                key={tab.value}
+                type="button"
+                role="tab"
+                aria-selected={filter === tab.value}
+                className={filter === tab.value ? "is-active" : ""}
+                onClick={() => changeFilter(tab.value)}
+              >
+                {tab.label}
+                <span>
+                  {tab.value === "ALL"
+                    ? rows.length
+                    : rows.filter(
+                        (row) =>
+                          row.classification.classificationStatus === tab.value,
+                      ).length}
+                </span>
+              </button>
+            ))}
           </div>
 
           {notice && (
@@ -347,44 +481,156 @@ export default function AdminVideoPanel() {
 
           <div className="admin-classification-layout">
             <aside className="admin-classification-list">
-              <label>
-                분류 상태
-                <select
-                  value={filter}
-                  onChange={(event) => setFilter(event.target.value)}
+              <div className="admin-classification-list-heading">
+                <div>
+                  <strong>영상 목록</strong>
+                  <span>{filteredRows.length}개</span>
+                </div>
+                <button
+                  type="button"
+                  className="admin-classification-refresh"
+                  onClick={reload}
+                  disabled={loading}
                 >
-                  <option value="PENDING">분류 대기</option>
-                  <option value="CLASSIFIED">분류 완료</option>
-                  <option value="ALL">전체</option>
+                  새로고침
+                </button>
+              </div>
+              <label className="admin-classification-search">
+                <span className="sr-only">영상 검색</span>
+                <input
+                  type="search"
+                  value={searchQuery}
+                  placeholder="영상명 또는 운동명 검색"
+                  onChange={(event) => changeSearch(event.target.value)}
+                />
+              </label>
+              <label className="admin-classification-family-filter">
+                <span>운동군</span>
+                <select
+                  value={familyFilter}
+                  onChange={(event) => changeFamilyFilter(event.target.value)}
+                >
+                  <option value="ALL">전체 운동군</option>
+                  <option value="UNASSIGNED">미분류</option>
+                  {families.map((family) => (
+                    <option key={family.exerciseId} value={family.exerciseId}>
+                      {family.name}
+                    </option>
+                  ))}
                 </select>
               </label>
-
-              {visibleRows.length === 0 && <p>해당 상태의 영상이 없습니다.</p>}
-
-              {visibleRows.map((row) => (
+              <div className="admin-classification-rows" aria-live="polite">
+                {pageRows.length === 0 ? (
+                  <p className="admin-classification-empty">
+                    검색 조건에 맞는 영상이 없습니다.
+                  </p>
+                ) : (
+                  pageRows.map((row) => (
+                    <button
+                      key={row.video.referenceId}
+                      type="button"
+                      className="admin-classification-row"
+                      aria-pressed={selectedId === row.video.referenceId}
+                      onClick={() => pick(row)}
+                    >
+                      <span className="admin-classification-row-title">
+                        {row.video.title}
+                      </span>
+                      <span className="admin-classification-row-meta">
+                        {row.classification.rawExerciseName || "운동명 미등록"}
+                      </span>
+                      <span className="admin-classification-row-foot">
+                        <small>{videoStatus(row.video)}</small>
+                        <small
+                          className={
+                            row.classification.classificationStatus ===
+                            "CLASSIFIED"
+                              ? "is-classified"
+                              : "is-pending"
+                          }
+                        >
+                          {
+                            STATUS_LABELS[
+                              row.classification.classificationStatus
+                            ]
+                          }
+                        </small>
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
+              <div className="admin-classification-pagination">
                 <button
-                  key={row.video.referenceId}
                   type="button"
-                  className="admin-classification-row"
-                  aria-pressed={selectedId === row.video.referenceId}
-                  onClick={() => pick(row)}
+                  onClick={() => setPage((value) => Math.max(1, value - 1))}
+                  disabled={page <= 1}
                 >
-                  <strong>{row.video.title}</strong>
-                  <span>{row.classification.rawExerciseName}</span>
-                  <small>
-                    {videoStatus(row.video)} ·{" "}
-                    {STATUS_LABELS[row.classification.classificationStatus]}
-                  </small>
+                  이전
                 </button>
-              ))}
+                <span>
+                  {page} / {pageCount}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPage((value) => Math.min(pageCount, value + 1))
+                  }
+                  disabled={page >= pageCount}
+                >
+                  다음
+                </button>
+              </div>
             </aside>
 
             <div className="admin-classification-detail">
               {!selected ? (
-                <p>분류할 영상을 선택해 주세요.</p>
+                <div className="admin-classification-detail-empty">
+                  <strong>
+                    {filter === "PENDING"
+                      ? "모든 분류 작업을 완료했습니다."
+                      : "영상을 선택해 주세요."}
+                  </strong>
+                  <span>
+                    왼쪽 목록에서 검토할 영상을 선택하면 상세 정보가 표시됩니다.
+                  </span>
+                </div>
               ) : (
                 <>
-                  <h3>{selected.video.title}</h3>
+                  <div className="admin-classification-detail-heading">
+                    <div>
+                      <span className="admin-classification-eyebrow">
+                        VIDEO REVIEW
+                      </span>
+                      <h3>{selected.video.title}</h3>
+                      <p>
+                        {selected.classification.rawExerciseName ||
+                          "운동명 미등록"}
+                      </p>
+                    </div>
+                    <div className="admin-classification-stepper">
+                      <button
+                        type="button"
+                        onClick={() => moveSelection(-1)}
+                        disabled={selectedIndex <= 0}
+                      >
+                        이전 영상
+                      </button>
+                      <span>
+                        {selectedIndex + 1} / {filteredRows.length}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => moveSelection(1)}
+                        disabled={
+                          selectedIndex < 0 ||
+                          selectedIndex >= filteredRows.length - 1
+                        }
+                      >
+                        다음 영상
+                      </button>
+                    </div>
+                  </div>
                   <video
                     key={selectedId}
                     controls
@@ -392,13 +638,12 @@ export default function AdminVideoPanel() {
                     playsInline
                     src={referenceApi.adminClassificationVideoUrl(selectedId)}
                   />
-
                   <div className="admin-classification-status">
                     <span>
-                      영상 상태: <strong>{videoStatus(selected.video)}</strong>
+                      영상 검토 <strong>{videoStatus(selected.video)}</strong>
                     </span>
                     <span>
-                      DB 분류:{" "}
+                      DB 분류{" "}
                       <strong>
                         {
                           STATUS_LABELS[
@@ -412,204 +657,238 @@ export default function AdminVideoPanel() {
                     )}
                   </div>
 
-                  <section className="admin-classification-box">
-                    <h4>AI 분류 제안</h4>
-                    <p>
-                      상태:{" "}
-                      {AI_STATUS_LABELS[selected.classification.aiStatus] ||
-                        "확인 불가"}
-                    </p>
-                    <p>
-                      추천 근거:{" "}
-                      {SUGGESTION_SOURCES[selected.suggestion.source] || "없음"}
-                    </p>
-                    {selected.classification.aiStatus === "COMPLETED" && (
-                      <>
-                        <p>
-                          추천 운동군:{" "}
-                          {selected.suggestion.familyCode === "NEW"
-                            ? selected.suggestion.newFamilyName
-                            : families.find(
-                                (item) =>
-                                  item.exerciseId ===
-                                  selected.suggestion.familyCode,
-                              )?.name ||
-                              selected.suggestion.familyCode ||
-                              "미분류"}
-                        </p>
-                        <p>추천 운동명: {selected.suggestion.displayName}</p>
-                        {selected.suggestion.equipment && (
-                          <p>기구: {selected.suggestion.equipment}</p>
-                        )}
-                        {selected.suggestion.confidence != null && (
-                          <small>
-                            모델 자체 평가{" "}
-                            {(selected.suggestion.confidence * 100).toFixed(0)}%
-                            · 검증된 확률은 아닙니다.
-                          </small>
-                        )}
-                        {selected.suggestion.visualEvidence && (
-                          <small>
-                            영상 근거: {selected.suggestion.visualEvidence}
-                          </small>
-                        )}
-                        {selected.suggestion.movementSummary && (
-                          <small>
-                            동작 특징: {selected.suggestion.movementSummary}
-                          </small>
-                        )}
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={applySuggestion}
-                        >
-                          추천값 가져오기
-                        </button>
-                      </>
-                    )}
-                    {selected.classification.aiError && (
-                      <p role="alert">{selected.classification.aiError}</p>
-                    )}
-                    <button
-                      type="button"
-                      disabled={
-                        busy ||
-                        selected.video.processingStatus !== "READY" ||
-                        selected.classification.aiStatus === "PROCESSING"
-                      }
-                      onClick={requestSuggestion}
-                    >
-                      {selected.classification.aiStatus === "FAILED"
-                        ? "Gemini 제안 다시 요청"
-                        : "Gemini 분류 제안 요청"}
-                    </button>
-                  </section>
-
-                  <section className="admin-classification-box">
-                    <h4>유사 운동 영상</h4>
-                    <p>
-                      {VECTOR_STATUS_LABELS[similarity?.status] ||
-                        "검색 자료 확인 중"}
-                      {similarity?.sourceKind === "TEXT"
-                        ? " · 영상 대신 동작 설명 사용"
-                        : ""}
-                    </p>
-                    {similarityError && <p role="alert">{similarityError}</p>}
-                    {similarity?.error && (
-                      <p role="alert">{similarity.error}</p>
-                    )}
-                    {similarity?.matches?.map((match) => (
-                      <div
-                        className="admin-classification-match"
-                        key={match.referenceId}
-                      >
-                        <strong>{match.exerciseName}</strong>
-                        <span>{match.title}</span>
-                        <small>
-                          동작 유사도 {(match.similarity * 100).toFixed(1)}% ·
-                          정확도 확률이 아닙니다.
-                        </small>
-                      </div>
-                    ))}
-                    {similarity?.status !== "READY" &&
-                      similarity?.status !== "PROCESSING" && (
-                        <button
-                          type="button"
-                          disabled={
-                            busy || selected.video.processingStatus !== "READY"
-                          }
-                          onClick={buildVector}
-                        >
-                          영상 특징 검색 자료 생성
-                        </button>
-                      )}
-                  </section>
-
                   <section className="admin-classification-form">
-                    <h4>DB에 저장할 분류</h4>
-                    <label>
-                      운동군
-                      <select
-                        value={draft.familyCode}
-                        disabled={
-                          busy || selected.video.processingStatus !== "READY"
-                        }
-                        onChange={(event) =>
-                          setDraft((old) => ({
-                            ...old,
-                            familyCode: event.target.value,
-                          }))
-                        }
-                      >
-                        <option value="">선택해 주세요</option>
-                        {families.map((family) => (
-                          <option
-                            key={family.exerciseId}
-                            value={family.exerciseId}
-                          >
-                            {family.name}
-                          </option>
-                        ))}
-                        <option value="NEW">새 운동군 등록</option>
-                      </select>
-                    </label>
-
-                    {draft.familyCode === "NEW" && (
+                    <div className="admin-classification-section-heading">
+                      <div>
+                        <span className="admin-classification-eyebrow">
+                          DATABASE LABEL
+                        </span>
+                        <h4>저장할 운동 분류</h4>
+                      </div>
+                      <small>최종 분류는 관리자가 확정합니다.</small>
+                    </div>
+                    <div className="admin-classification-form-fields">
                       <label>
-                        새 운동군 이름
-                        <input
-                          maxLength={80}
-                          value={draft.newFamilyName}
+                        운동군
+                        <select
+                          value={draft.familyCode}
                           disabled={
                             busy || selected.video.processingStatus !== "READY"
                           }
                           onChange={(event) =>
                             setDraft((old) => ({
                               ...old,
-                              newFamilyName: event.target.value,
+                              familyCode: event.target.value,
+                            }))
+                          }
+                        >
+                          <option value="">선택해 주세요</option>
+                          {families.map((family) => (
+                            <option
+                              key={family.exerciseId}
+                              value={family.exerciseId}
+                            >
+                              {family.name}
+                            </option>
+                          ))}
+                          <option value="NEW">새 운동군 등록</option>
+                        </select>
+                      </label>
+                      {draft.familyCode === "NEW" && (
+                        <label>
+                          새 운동군 이름
+                          <input
+                            maxLength={80}
+                            value={draft.newFamilyName}
+                            disabled={
+                              busy ||
+                              selected.video.processingStatus !== "READY"
+                            }
+                            onChange={(event) =>
+                              setDraft((old) => ({
+                                ...old,
+                                newFamilyName: event.target.value,
+                              }))
+                            }
+                          />
+                        </label>
+                      )}
+                      <label>
+                        운동명
+                        <input
+                          maxLength={80}
+                          value={draft.displayName}
+                          disabled={
+                            busy || selected.video.processingStatus !== "READY"
+                          }
+                          onChange={(event) =>
+                            setDraft((old) => ({
+                              ...old,
+                              displayName: event.target.value,
                             }))
                           }
                         />
                       </label>
+                    </div>
+                    {selected.video.processingStatus !== "READY" && (
+                      <small>
+                        YOLO 검토가 완료된 영상만 분류할 수 있습니다. 이
+                        화면에서는 영상의 검토 결과를 변경하지 않습니다.
+                      </small>
                     )}
-
-                    <label>
-                      운동명
-                      <input
-                        maxLength={80}
-                        value={draft.displayName}
+                    <div className="admin-classification-actions">
+                      <button
+                        type="button"
+                        className="admin-classification-save"
                         disabled={
                           busy || selected.video.processingStatus !== "READY"
                         }
-                        onChange={(event) =>
-                          setDraft((old) => ({
-                            ...old,
-                            displayName: event.target.value,
-                          }))
-                        }
-                      />
-                    </label>
-
-                    <button
-                      type="button"
-                      className="admin-classification-save"
-                      disabled={
-                        busy || selected.video.processingStatus !== "READY"
-                      }
-                      onClick={saveClassification}
-                    >
+                        onClick={saveClassification}
+                      >
+                        {busy
+                          ? "저장 중…"
+                          : selected.classification.classificationStatus ===
+                              "CLASSIFIED"
+                            ? "분류 변경 저장"
+                            : "분류 저장 후 다음 영상"}
+                      </button>
                       {selected.classification.classificationStatus ===
-                      "CLASSIFIED"
-                        ? "분류 수정 저장"
-                        : "DB 분류 저장"}
-                    </button>
-                    {selected.video.processingStatus !== "READY" && (
-                      <small>
-                        YOLO 검토가 통과되면 분류할 수 있습니다. 이 화면에서는
-                        영상의 검토 결과를 변경하지 않습니다.
-                      </small>
-                    )}
+                        "CLASSIFIED" && <span>기존 분류를 수정합니다.</span>}
+                    </div>
                   </section>
+
+                  <details className="admin-classification-advanced">
+                    <summary>
+                      AI 분류 제안{" "}
+                      <span>
+                        {AI_STATUS_LABELS[selected.classification.aiStatus] ||
+                          "상태 확인"}
+                      </span>
+                    </summary>
+                    <div className="admin-classification-advanced-content">
+                      <p>
+                        추천 근거:{" "}
+                        {SUGGESTION_SOURCES[selected.suggestion.source] ||
+                          "없음"}
+                      </p>
+                      {selected.classification.aiStatus === "COMPLETED" && (
+                        <>
+                          <p>
+                            추천 운동군:{" "}
+                            {selected.suggestion.familyCode === "NEW"
+                              ? selected.suggestion.newFamilyName
+                              : families.find(
+                                  (item) =>
+                                    item.exerciseId ===
+                                    selected.suggestion.familyCode,
+                                )?.name ||
+                                selected.suggestion.familyCode ||
+                                "미분류"}
+                          </p>
+                          <p>추천 운동명: {selected.suggestion.displayName}</p>
+                          {selected.suggestion.equipment && (
+                            <p>기구: {selected.suggestion.equipment}</p>
+                          )}
+                          {selected.suggestion.confidence != null && (
+                            <small>
+                              모델 자체 평가{" "}
+                              {(selected.suggestion.confidence * 100).toFixed(
+                                0,
+                              )}
+                              % · 검증된 확률은 아닙니다.
+                            </small>
+                          )}
+                          {selected.suggestion.visualEvidence && (
+                            <small>
+                              영상 근거: {selected.suggestion.visualEvidence}
+                            </small>
+                          )}
+                          {selected.suggestion.movementSummary && (
+                            <small>
+                              동작 특징: {selected.suggestion.movementSummary}
+                            </small>
+                          )}
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={applySuggestion}
+                          >
+                            추천값 가져오기
+                          </button>
+                        </>
+                      )}
+                      {selected.classification.aiError && (
+                        <p role="alert">{selected.classification.aiError}</p>
+                      )}
+                      <button
+                        type="button"
+                        disabled={
+                          busy ||
+                          selected.video.processingStatus !== "READY" ||
+                          selected.classification.aiStatus === "PROCESSING"
+                        }
+                        onClick={requestSuggestion}
+                      >
+                        {selected.classification.aiStatus === "FAILED"
+                          ? "Gemini 제안 다시 요청"
+                          : "Gemini 분류 제안 요청"}
+                      </button>
+                    </div>
+                  </details>
+
+                  <details
+                    className="admin-classification-advanced"
+                    onToggle={(event) =>
+                      setSimilarityOpen(event.currentTarget.open)
+                    }
+                  >
+                    <summary>
+                      유사 운동 영상{" "}
+                      <span>
+                        {VECTOR_STATUS_LABELS[similarity?.status] ||
+                          "검색 자료 확인"}
+                      </span>
+                    </summary>
+                    <div className="admin-classification-advanced-content">
+                      <p>
+                        {VECTOR_STATUS_LABELS[similarity?.status] ||
+                          "검색 자료 확인 중"}
+                        {similarity?.sourceKind === "TEXT"
+                          ? " · 영상 대신 동작 설명 사용"
+                          : ""}
+                      </p>
+                      {similarityError && <p role="alert">{similarityError}</p>}
+                      {similarity?.error && (
+                        <p role="alert">{similarity.error}</p>
+                      )}
+                      {similarity?.matches?.map((match) => (
+                        <div
+                          className="admin-classification-match"
+                          key={match.referenceId}
+                        >
+                          <strong>{match.exerciseName}</strong>
+                          <span>{match.title}</span>
+                          <small>
+                            동작 유사도 {(match.similarity * 100).toFixed(1)}% ·
+                            정확도 확률이 아닙니다.
+                          </small>
+                        </div>
+                      ))}
+                      {similarity?.status !== "READY" &&
+                        similarity?.status !== "PROCESSING" && (
+                          <button
+                            type="button"
+                            disabled={
+                              busy ||
+                              selected.video.processingStatus !== "READY"
+                            }
+                            onClick={buildVector}
+                          >
+                            영상 특징 검색 자료 생성
+                          </button>
+                        )}
+                    </div>
+                  </details>
                 </>
               )}
             </div>
