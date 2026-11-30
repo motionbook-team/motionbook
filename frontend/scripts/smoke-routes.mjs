@@ -23,7 +23,7 @@ const routes = [
     "/report?analysisId=00000000-0000-4000-8000-000000000011",
     "운동 분석 리포트",
   ],
-  ["/precision", "마이페이지"],
+  ["/precision", "__PRECISION_REDIRECT__"],
   ["/report", "동작 비교 리포트"],
   ["/experts", "전문가 찾기"],
   ["/login", "로그인"],
@@ -120,6 +120,19 @@ try {
           appSource.includes("StudioPushupLabPage")
         )
           throw new Error("푸시업 연구실이 별도 화면으로 분리되어 있습니다.");
+        console.log("PASS redirect", path);
+        continue;
+      }
+      if (expected === "__PRECISION_REDIRECT__") {
+        const routeStart = appSource.indexOf('path="/precision"');
+        const routeSource = appSource.slice(routeStart, routeStart + 140);
+        if (
+          routeStart < 0 ||
+          !routeSource.includes('element={<Navigate to="/studio" replace />}')
+        )
+          throw new Error(
+            "기존 정밀 분석 경로가 시연 화면으로 이동하지 않습니다.",
+          );
         console.log("PASS redirect", path);
         continue;
       }

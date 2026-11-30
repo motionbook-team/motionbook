@@ -113,16 +113,11 @@ test("학습실·기록 메뉴를 마이페이지에 모으고 나머지 헤더�
     for (const member of [null, { memberId: "test", role: "USER" }]) {
       const header = render(Header, member);
       assert.doesNotMatch(header, />내 학습실<|>내 기록</);
-      for (const label of [
-        "홈",
-        "라이브러리",
-        "전문가 찾기",
-        "자세 분석 시연",
-        "마이페이지",
-      ])
+      for (const label of ["홈", "라이브러리", "전문가 찾기", "자세 분석 시연"])
         assert.ok(header.includes(label));
       assert.doesNotMatch(header, />운동 패키지</);
-      assert.ok(header.includes(member ? "마이페이지" : "로그인하기"));
+      assert.equal((header.match(/마이페이지/g) ?? []).length, member ? 1 : 0);
+      assert.ok(header.includes(member ? "마이페이지 ↗" : "로그인하기 ↗"));
     }
     assert.match(
       render(Header, { memberId: "expert", role: "USER" }, "expert", "ACTIVE"),

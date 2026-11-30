@@ -122,7 +122,7 @@ export default function SiteHeader() {
               <button onClick={() => page("library")}>라이브러리</button>
               <button onClick={() => page("experts")}>전문가 찾기</button>
               <button onClick={() => page("studio")}>자세 분석 시연</button>
-              <button onClick={() => path("/mypage")}>마이페이지</button>
+              {/* 마이페이지는 우측 대표 버튼으로 통합 */}
             </>
           )}
         </nav>
