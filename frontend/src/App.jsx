@@ -6,9 +6,7 @@ import { AppProvider } from "./context/AppContext.jsx";
 import AuthProvider from "./context/AuthProvider.jsx";
 import ExpertQualificationProvider from "./context/ExpertQualificationProvider.jsx";
 import AuthPage from "./pages/AuthPage.jsx";
-import AccountPage from "./pages/AccountPage.jsx";
 import MemberGate from "./components/members/MemberGate.jsx";
-import RoleAccountPage from "./pages/RoleAccountPage.jsx";
 import AdminMembersPage from "./pages/AdminMembersPage.jsx";
 import AdminMemberDetailPage from "./pages/AdminMemberDetailPage.jsx";
 import {
@@ -76,11 +74,7 @@ export default function App() {
               />
               <Route
                 path="/account"
-                element={
-                  <MemberGate>
-                    <AccountPage />
-                  </MemberGate>
-                }
+                element={<Navigate to="/mypage" replace />}
               />
               <Route
                 path="/account/sales"
@@ -97,19 +91,11 @@ export default function App() {
               />
               <Route
                 path="/expert/account"
-                element={
-                  <MemberGate role="EXPERT">
-                    <RoleAccountPage role="EXPERT" />
-                  </MemberGate>
-                }
+                element={<Navigate to="/mypage" replace />}
               />
               <Route
                 path="/admin/account"
-                element={
-                  <MemberGate role="ADMIN">
-                    <RoleAccountPage role="ADMIN" />
-                  </MemberGate>
-                }
+                element={<Navigate to="/mypage" replace />}
               />
               <Route
                 path="/admin/members"

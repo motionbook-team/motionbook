@@ -164,9 +164,9 @@ test("independent loading, missing API, authentication, empty, and populated sta
     purchases: { data: [{ ...purchase, ...content }] },
   });
   assert.match(partial, /분석 기록 API가 연결되지/);
-  assert.match(partial, /1개/);
+  assert.match(partial, /<strong>1<\/strong>/);
   assert.match(partial, /실제 구매 상품/);
-  assert.match(partial, /학습 진행 데이터가 없어/);
+  assert.match(partial, /최근 구매 콘텐츠/);
   assert.doesNotMatch(partial, /\d+%|전체 0건/);
   assert.match(
     render({ purchases: { error: { status: 401 } } }),
@@ -174,15 +174,15 @@ test("independent loading, missing API, authentication, empty, and populated sta
   );
   const full = render({ analysis: { data: page() }, purchases: { data: [] } });
   assert.match(full, /81점/);
-  assert.match(full, /전체 분석 횟수는 확인할 수 없습니다/);
+  assert.match(full, /최근 조회 범위 기준/);
   assert.ok(full.includes("/report?analysisId=" + id(1)));
   const empty = render({
     analysis: { data: page([], false) },
     purchases: { data: [] },
   });
-  assert.match(empty, /전체 0건/);
-  assert.match(empty, /점수가 있는 완료 기록이 없습니다/);
-  assert.match(empty, /구매 콘텐츠가 없습니다/);
+  assert.match(empty, /전체 분석 기록/);
+  assert.match(empty, /아직 운동 분석 기록이 없습니다/);
+  assert.match(empty, /아직 구매한 콘텐츠가 없습니다/);
 });
 
 test("MyPageActivity preserves default export, member props, and omits duplicate account management link", () => {
@@ -193,6 +193,6 @@ test("MyPageActivity preserves default export, member props, and omits duplicate
       createElement(MyPageActivity, { member }),
     ),
   );
-  assert.match(html, /운동 회원님의 운동과 구매/);
+  assert.match(html, /회원님의 운동 및 구매 기록을 한눈에 확인하세요/);
   assert.doesNotMatch(html, /href="\/account"|프로필 · 회원 정보 관리/);
 });

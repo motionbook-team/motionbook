@@ -22,9 +22,9 @@ class ExpertPublicProfileController {
     @GetMapping
     ResponseEntity<ExpertApplicationService.Page<ExpertPublicProfileService.Card>> list(
         @RequestParam(defaultValue = "") String q, @RequestParam(defaultValue = "0") int page,
-        @RequestParam(defaultValue = "20") int size
+        @RequestParam(defaultValue = "20") int size, @RequestParam(defaultValue = "name") String sort
     ) {
-        return noStore(profiles.list(q, page, size));
+        return noStore(profiles.list(q, page, size, sort));
     }
 
     @GetMapping("/{expertId}")

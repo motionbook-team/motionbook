@@ -1,5 +1,4 @@
-import { Link, useLocation } from "react-router";
-import { memberLinks, memberRoleNames } from "../../pages/memberNavigation.js";
+import { memberRoleNames } from "../../pages/memberNavigation.js";
 import styles from "../../pages/AuthPage.module.css";
 
 export function MemberDetails({ member, createdAt }) {
@@ -28,22 +27,5 @@ export function MemberDetails({ member, createdAt }) {
         </div>
       )}
     </dl>
-  );
-}
-
-export function MemberLinks({ role, expertAccess, salesAccess }) {
-  const { pathname } = useLocation();
-  return (
-    <nav className={styles.links} aria-label="계정 관련 메뉴">
-      {memberLinks(role, expertAccess, salesAccess)
-        .filter((link) => link.to !== pathname)
-        .map((link) => (
-          <Link key={link.to} to={link.to}>
-            {link.label}
-            <span aria-hidden="true"> ↗</span>
-          </Link>
-        ))}
-      {pathname !== "/account" && <Link to="/account">내 계정</Link>}
-    </nav>
   );
 }

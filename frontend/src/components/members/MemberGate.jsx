@@ -72,11 +72,8 @@ function MemberRouteAccess({
               ? "활동 가능 상태의 전문가만 이 페이지를 이용할 수 있습니다."
               : "관리자 계정으로 로그인해야 이 페이지를 이용할 수 있습니다."}
           </p>
-          <Link
-            className="button dark"
-            to={expertRoute ? "/mypage" : "/account"}
-          >
-            {expertRoute ? "마이페이지에서 자격 확인" : "내 계정으로 이동"}
+          <Link className="button dark" to="/mypage">
+            마이페이지로 이동
           </Link>
         </section>
       </main>

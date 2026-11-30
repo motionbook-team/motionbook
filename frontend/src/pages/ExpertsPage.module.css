@@ -72,7 +72,19 @@
 }
 
 .profileCard .profilePhoto {
-  aspect-ratio: 3 / 2;
+  aspect-ratio: 3 / 4;
+}
+
+.demoNotice,
+.apiNotice {
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.apiNotice {
+  color: var(--clay);
 }
 
 .profileCard:hover h2,
@@ -98,6 +110,16 @@
 .profileText {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.mockNotice {
+  margin: 28px 0;
+  padding: 14px 18px;
+  border-left: 3px solid var(--clay);
+  background: var(--extra-14);
+  color: var(--extra-15);
+  font-size: 13px;
+  line-height: 1.7;
 }
 
 .editor {

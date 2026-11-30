@@ -1,49 +1,579 @@
-.root {
-  margin-top: 28px;
-  padding-top: 24px;
-  border-top: 1px solid var(--line);
-}
-.root form + form {
-  margin-top: 24px;
-}
-.root fieldset {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-surface, 8px);
-  padding: 20px;
+.card {
+  position: relative;
   display: grid;
-  gap: 12px;
-  min-width: 0;
-}
-.root legend {
-  padding: 0 8px;
-  font-weight: 700;
-}
-.root input {
-  width: 100%;
-  min-width: 0;
-  padding: 12px;
+  gap: 0;
+  margin-top: 34px;
+  padding: 18px 22px;
   border: 1px solid var(--line);
+  border-radius: 12px;
   background: var(--white);
 }
-.root p {
-  font-size: 14px;
-  line-height: 1.7;
+.mainRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-width: 0;
+}
+.profileIdentity {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  min-width: 0;
+}
+.avatarButton {
+  position: relative;
+  display: block;
+  width: 60px;
+  height: 60px;
+  flex: none;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--extra-9);
+  cursor: pointer;
+}
+.avatarButton img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.avatarEdit {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 4px 0 5px;
+  background: rgb(24 37 30 / 76%);
+  color: white;
+  font-size: 9px;
+  font-weight: 700;
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+.avatarButton:hover .avatarEdit,
+.avatarButton:focus-visible .avatarEdit,
+.avatarButton[aria-expanded="true"] .avatarEdit {
+  opacity: 1;
+}
+.identityCopy {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.nicknameLine {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  min-width: 0;
+}
+.nicknameLine strong {
+  color: var(--forest);
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -0.04em;
   overflow-wrap: anywhere;
 }
-.avatar {
-  width: 96px;
-  height: 96px;
-  object-fit: cover;
-  border-radius: 50%;
+.textAction {
+  padding: 3px 0;
+  color: var(--clay);
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-.actions {
+.memberMeta {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
+  gap: 6px 10px;
+  min-width: 0;
+}
+.role {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #edf1eb;
+  color: var(--forest);
+  font-size: 10px;
+  font-weight: 700;
+}
+.email {
+  color: var(--extra-6);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.accountActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: none;
+}
+.actionButton,
+.logoutButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--white);
+  color: var(--forest);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.actionButton:hover,
+.logoutButton:hover {
+  border-color: var(--forest);
+  background: #f7f9f5;
+}
+.actionButton span {
+  display: inline-grid;
+  width: 17px;
+  height: 17px;
+  place-items: center;
+  border-radius: 50%;
+  background: #edf1eb;
+  font-size: 13px;
+  line-height: 1;
+}
+.logoutButton {
+  border-color: var(--forest);
+  background: var(--forest);
+  color: var(--white);
+}
+.logoutButton:hover {
+  background: #344b3d;
+  color: var(--white);
+}
+.editor,
+.passwordEditor {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr) auto;
+  align-items: center;
   gap: 10px;
+  margin-top: 15px;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+}
+.editor > label,
+.passwordEditor label {
+  color: var(--forest);
+  font-size: 11px;
+  font-weight: 700;
+}
+.editor input,
+.passwordEditor input {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fafbf8;
+  color: var(--ink);
+  font-size: 12px;
+}
+.editor input:focus,
+.passwordEditor input:focus {
+  border-color: #9aaa9b;
+  outline: none;
+  background: var(--white);
+  box-shadow: 0 0 0 3px rgb(41 60 48 / 7%);
+}
+.editor > button,
+.photoActions button,
+.passwordFooter button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 68px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--forest);
+  border-radius: 7px;
+  background: var(--forest);
+  color: var(--white);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.photoControls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px 12px;
+  min-width: 0;
+}
+.fileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.fileInput:focus-visible + .fileLabel {
+  outline: 2px solid var(--forest);
+  outline-offset: 3px;
+}
+.fileLabel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--white);
+  color: var(--forest);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fileName {
+  min-width: 0;
+  color: var(--extra-6);
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+.photoActions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+}
+.photoActions .secondaryButton {
+  border-color: var(--line);
+  background: var(--white);
+  color: var(--extra-0);
+}
+.passwordEditor {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: end;
+}
+.passwordEditor label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.passwordEditor input {
+  height: 36px;
+}
+.passwordFooter {
+  display: grid;
+  justify-items: end;
+  gap: 7px;
+}
+.passwordFooter span {
+  color: var(--extra-6);
+  font-size: 9px;
+  white-space: nowrap;
+}
+.error,
+.notice {
+  margin-top: 12px;
+  font-size: 11px;
+  line-height: 1.55;
 }
 .error {
   color: #9a321e;
 }
 .notice {
   color: var(--forest);
+}
+.card button:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: 3px;
+}
+.card button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+@media (max-width: 760px) {
+  .card {
+    margin-top: 26px;
+    padding: 16px;
+  }
+  .mainRow {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .accountActions {
+    justify-content: flex-end;
+    width: 100%;
+  }
+  .passwordEditor {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .passwordFooter {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+@media (max-width: 480px) {
+  .profileIdentity {
+    gap: 11px;
+  }
+  .avatarButton {
+    width: 52px;
+    height: 52px;
+  }
+  .nicknameLine strong {
+    font-size: 16px;
+  }
+  .editor {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .editor > label {
+    grid-column: 1/-1;
+  }
+  .photoControls {
+    grid-column: 1/-1;
+  }
+  .photoActions {
+    width: 100%;
+    margin-left: 0;
+  }
+  .photoActions button {
+    flex: 1;
+  }
+  .accountActions {
+    justify-content: flex-start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .avatarEdit {
+    transition: none;
+  }
+}
+
+.photoDialog {
+  width: min(440px, calc(100vw - 32px));
+  max-width: none;
+  max-height: min(90vh, 620px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: 0 24px 80px rgb(17 29 21 / 24%);
+}
+
+.photoDialog::backdrop {
+  background: rgb(17 27 21 / 48%);
+  backdrop-filter: blur(3px);
+}
+
+.photoModal {
+  display: grid;
+  gap: 0;
+  padding: 22px 24px 20px;
+}
+
+.photoModalHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.photoModalHeader h2 {
+  margin: 0;
+  color: var(--forest);
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+}
+
+.photoModalHeader p {
+  margin: 6px 0 0;
+  color: var(--extra-6);
+  font-size: 11px;
+}
+
+.modalClose {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  place-items: center;
+  margin: -5px -7px 0 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--extra-6);
+  font-size: 23px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.modalClose:hover {
+  background: #f0f2ed;
+  color: var(--forest);
+}
+
+.photoPreview {
+  display: grid;
+  width: 124px;
+  height: 124px;
+  place-items: center;
+  overflow: hidden;
+  margin: 24px auto 18px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #f0f2ed;
+}
+
+.photoPreview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photoPicker {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fafbf8;
+}
+
+.photoPicker .fileLabel {
+  flex: none;
+  height: 34px;
+}
+
+.photoPicker .fileName {
+  flex: 1;
+  font-size: 11px;
+}
+
+.photoHint {
+  margin: 8px 1px 0;
+  color: var(--extra-6);
+  font-size: 10px;
+}
+
+.modalError {
+  margin: 12px 0 0;
+  color: #9a321e;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.photoModalActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 22px;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+}
+
+.photoModalRight {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+}
+
+.photoDeleteButton,
+.photoCancelButton,
+.photoSaveButton {
+  display: inline-flex;
+  min-width: 68px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--white);
+  color: var(--forest);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.photoDeleteButton {
+  color: #9a321e;
+}
+
+.photoSaveButton {
+  border-color: var(--forest);
+  background: var(--forest);
+  color: var(--white);
+}
+
+.photoDeleteButton:hover,
+.photoCancelButton:hover {
+  border-color: var(--forest);
+  background: #f7f9f5;
+}
+
+.photoSaveButton:hover {
+  background: #344b3d;
+}
+
+.photoModal button:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: 3px;
+}
+
+.photoModal button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+@media (max-width: 480px) {
+  .photoModal {
+    padding: 19px 17px 16px;
+  }
+
+  .photoPreview {
+    width: 112px;
+    height: 112px;
+    margin: 20px auto 15px;
+  }
+
+  .photoPicker {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .photoModalActions {
+    align-items: stretch;
+  }
+
+  .photoDeleteButton {
+    min-width: 0;
+  }
+
+  .photoModalRight {
+    flex: 1;
+  }
+
+  .photoModalRight button {
+    flex: 1;
+  }
 }

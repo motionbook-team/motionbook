@@ -11,5 +11,5 @@ export function kakaoPaymentHashReturn({ pathname, search, hash }) {
   )
     return null;
   const route = memberReturnPath(pathname + search);
-  return route === "/account" ? null : "/#" + route;
+  return route === "/mypage" ? null : "/#" + route;
 }

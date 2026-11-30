@@ -10,6 +10,7 @@ import { useApp } from "../context/appContext.js";
 import { useAuth } from "../context/authContext.js";
 import { formatAnalysisDate } from "../data/analysisReport.js";
 import styles from "./HistoryPage.module.css";
+import LoginRequiredNotice from "../components/members/LoginRequiredNotice.jsx";
 import AnalysisHistorySection from "../components/analysis/AnalysisHistorySection.jsx";
 
 const mockRecords = [
@@ -364,24 +365,15 @@ export default function HistoryPage() {
           로그인 상태를 확인하고 있습니다.
         </div>
       ) : !member ? (
-        <div className="empty">
-          <h2>로그인이 필요합니다.</h2>
-          {error && <p role="alert">{error}</p>}
-          <p>
-            {tab === "learning"
+        <LoginRequiredNotice
+          error={error}
+          description={
+            tab === "learning"
               ? "로그인하면 구매한 콘텐츠를 확인할 수 있습니다."
-              : "로그인하면 운동 기록을 확인할 수 있습니다."}
-          </p>
-          <Link
-            className="button dark"
-            to="/login"
-            state={{
-              from: tab === "analysis" ? "/history" : "/history?tab=" + tab,
-            }}
-          >
-            로그인 ↗
-          </Link>
-        </div>
+              : "로그인하면 운동 기록을 확인할 수 있습니다."
+          }
+          returnPath={tab === "analysis" ? "/history" : "/history?tab=" + tab}
+        />
       ) : (
         <>
           <div

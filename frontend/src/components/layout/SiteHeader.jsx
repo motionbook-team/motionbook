@@ -97,11 +97,6 @@ export default function SiteHeader() {
           )}
           {activeRole === "expert" ? (
             <>
-              {member && (
-                <button onClick={() => path("/expert/account")}>
-                  전문가 개인 페이지
-                </button>
-              )}
               <button onClick={() => page("expert-manage")}>
                 전문가 콘텐츠 센터
               </button>
@@ -110,9 +105,6 @@ export default function SiteHeader() {
             </>
           ) : activeRole === "admin" ? (
             <>
-              <button onClick={() => path("/admin/account")}>
-                관리자 개인 페이지
-              </button>
               <button onClick={() => path("/admin/members")}>회원 조회</button>
               <button onClick={() => path(expertApplicationsPath)}>
                 전문가 신청 심사
@@ -138,14 +130,14 @@ export default function SiteHeader() {
           className="nav-action"
           disabled={loading}
           onClick={() => {
-            if (member) path("/account");
+            if (member) path("/mypage");
             else {
               setMenu(false);
               login();
             }
           }}
         >
-          {loading ? "확인 중" : member ? "내 계정" : "로그인하기"} ↗
+          {loading ? "확인 중" : member ? "마이페이지" : "로그인하기"} ↗
         </button>
         <button
           className="mobile-toggle"

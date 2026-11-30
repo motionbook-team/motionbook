@@ -221,7 +221,7 @@ test("payment callback login returns accept only the fixed route and expected pa
     "https://example.com" + path,
     path + `?state=bad&result=cancel`,
   ])
-    assert.equal(memberReturnPath(candidate), "/account");
+    assert.equal(memberReturnPath(candidate), "/mypage");
 });
 
 test("ordinary success, fail and cancel callbacks enter HashRouter without losing parameters", () => {
