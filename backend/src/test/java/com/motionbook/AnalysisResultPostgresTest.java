@@ -48,9 +48,9 @@ class AnalysisResultPostgresTest {
         db = new JdbcTemplate(new SingleConnectionDataSource(connection, true));
         assertEquals(database, db.queryForObject("SELECT current_database()", String.class));
         assertEquals(user, db.queryForObject("SELECT current_user", String.class));
-        assertEquals(11, db.queryForObject("""
+        assertEquals(23, db.queryForObject("""
             SELECT count(*) FROM public.flyway_schema_history
-            WHERE success AND version IN ('1','2','3','4','5','6','7','8','9','10','11')
+            WHERE success AND version IS NOT NULL
             """, Integer.class));
 
         connection.setAutoCommit(false);
@@ -112,6 +112,37 @@ class AnalysisResultPostgresTest {
         assertEquals(Boolean.TRUE, db.queryForObject("""
             SELECT squat_details_json IS NULL FROM public.motionbook_analysis_results
             WHERE analysis_id = ?
+            """, Boolean.class, analysisId));
+    }
+
+    @Test
+    void savesObservationWithNullScoreAndVersionedPlankDetailsAndArtifacts() {
+        db.update("UPDATE public.user_video_uploads SET exercise_id = 'PLANK' WHERE upload_id = ?", uploadId);
+        var details = Map.<String, Object>of(
+            "observationStatus", "SUPPORTED_SET_CANDIDATES",
+            "sets", List.of(Map.of("setId", 1, "observedSupportSeconds", 18.5))
+        );
+        var artifacts = List.of(Map.<String, Object>of(
+            "key", "SETS",
+            "mediaType", "text/csv",
+            "sizeBytes", 128,
+            "sha256", "a".repeat(64)
+        ));
+        String algorithmVersion = "plank-research-v1+sha256." + "b".repeat(64);
+        storage.save(AnalysisResultPayload.observation(
+            analysisId, "PLANK", List.of("관측 후보를 확인했습니다."),
+            algorithmVersion, 1, details, artifacts
+        ));
+
+        var result = reader.find(analysisId);
+        assertNull(result.get("score"));
+        assertEquals("OBSERVATION", result.get("resultKind"));
+        assertEquals(1, result.get("resultSchemaVersion"));
+        assertEquals(algorithmVersion, result.get("algorithmVersion"));
+        assertEquals(details, result.get("plankDetails"));
+        assertEquals(artifacts, result.get("artifacts"));
+        assertEquals(Boolean.TRUE, db.queryForObject("""
+            SELECT score IS NULL FROM public.motionbook_analysis_results WHERE analysis_id = ?
             """, Boolean.class, analysisId));
     }
 

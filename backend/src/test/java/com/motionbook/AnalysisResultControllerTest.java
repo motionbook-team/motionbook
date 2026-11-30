@@ -7,6 +7,9 @@ import com.motionbook.auth.MemberAuthService;
 import com.motionbook.auth.MemberRepository;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
@@ -72,7 +75,11 @@ class AnalysisResultControllerTest {
             """);
         db.execute("""
             CREATE TABLE motionbook_analysis_results (analysis_id UUID, exercise_id VARCHAR,
-                score DOUBLE PRECISION, feedback_json VARCHAR, squat_details_json VARCHAR)
+                score DOUBLE PRECISION, feedback_json VARCHAR, squat_details_json VARCHAR,
+                result_kind VARCHAR(16) DEFAULT 'SCORED',
+                result_schema_version INTEGER DEFAULT 1,
+                algorithm_version VARCHAR(160) DEFAULT 'legacy-scored-v1',
+                plank_details_json VARCHAR, artifacts_json VARCHAR DEFAULT '[]')
             """);
         db.execute("""
             CREATE TABLE motionbook_model_results (analysis_id UUID, exercise_id VARCHAR,
@@ -110,6 +117,48 @@ class AnalysisResultControllerTest {
                 .andExpect(jsonPath("$.analysisId").value(id.toString())).andExpect(jsonPath("$.analysisMode").value(mode))
                 .andExpect(jsonPath("$.score").value(92.0)).andExpect(jsonPath("$.feedback[0]").value("saved"));
         }
+    }
+
+    @Test
+    void plankArtifactDownloadRequiresOwnerAndListedIntegrityCheckedFile() throws Exception {
+        UUID id = job(alice, PRECISION, "COMPLETED");
+        db.update("""
+            UPDATE user_video_uploads SET exercise_id = 'PLANK'
+            WHERE upload_id = (SELECT upload_id FROM analysis_jobs WHERE analysis_id = ?)
+            """, id);
+        byte[] bytes = "set_id,observed_support_seconds\n1,18.5\n".getBytes(StandardCharsets.UTF_8);
+        Path artifact = uploads.resolve("runs").resolve(id.toString()).resolve("analysis").resolve("sets.csv");
+        Files.createDirectories(artifact.getParent());
+        Files.write(artifact, bytes);
+        String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        String artifacts = JsonMapper.builder().build().writeValueAsString(List.of(
+            java.util.Map.of(
+                "key", "SETS",
+                "mediaType", "text/csv",
+                "sizeBytes", bytes.length,
+                "sha256", hash
+            )
+        ));
+        db.update("""
+            INSERT INTO motionbook_analysis_results
+                (analysis_id, exercise_id, score, feedback_json, result_kind,
+                 result_schema_version, algorithm_version, plank_details_json, artifacts_json)
+            VALUES (?, 'PLANK', NULL, '[]', 'OBSERVATION', 1, 'plank-research-v1', '{}', ?)
+            """, id, artifacts);
+
+        mvc.perform(get("/api/analyses/{id}/artifacts/SETS", id).session(session(alice)))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Cache-Control", "no-store"))
+            .andExpect(content().contentType("text/csv"))
+            .andExpect(content().bytes(bytes));
+        mvc.perform(get("/api/analyses/{id}/artifacts/SETS", id).session(session(bob)))
+            .andExpect(status().isNotFound());
+        mvc.perform(get("/api/analyses/{id}/artifacts/SETS", id).session(session(admin)))
+            .andExpect(status().isNotFound());
+        mvc.perform(get("/api/analyses/{id}/artifacts/SETS", id))
+            .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/analyses/{id}/artifacts/unknown", id).session(session(alice)))
+            .andExpect(status().isNotFound());
     }
 
     @Test

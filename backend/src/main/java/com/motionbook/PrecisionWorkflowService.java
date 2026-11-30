@@ -1,12 +1,17 @@
 package com.motionbook;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
@@ -36,6 +41,7 @@ public class PrecisionWorkflowService {
     private final JdbcTemplate db;
     private final VideoCatalog catalog;
     private final VideoFiles videos;
+    private final PlankAnalysisClient plank;
     private final ObjectProvider<AnalysisResultStorage> storage;
     private final TransactionTemplate transaction;
     private final Path root;
@@ -62,6 +68,7 @@ public class PrecisionWorkflowService {
 
     public PrecisionWorkflowService(
         JdbcTemplate db, VideoCatalog catalog, VideoFiles videos,
+        PlankAnalysisClient plank,
         ObjectProvider<AnalysisResultStorage> storage,
         ObjectMapper json,
         PlatformTransactionManager manager,
@@ -71,6 +78,7 @@ public class PrecisionWorkflowService {
         this.db = db;
         this.catalog = catalog;
         this.videos = videos;
+        this.plank = plank;
         this.storage = storage;
         this.json = json;
         this.transaction = new TransactionTemplate(manager);
@@ -88,14 +96,17 @@ public class PrecisionWorkflowService {
             throw new ApiException(HttpStatus.CONFLICT, "Reference video is not ready.");
         }
         String exercise = reference.exerciseId();
-        if (!List.of("PUSHUP", "SQUAT").contains(exercise)) {
+        if (!List.of("PUSHUP", "SQUAT", "PLANK").contains(exercise)) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
                 "This precision analyzer is not available yet.");
         }
-        Path squatProfile = root.resolve("precision-squat-profiles").resolve(referenceId + ".json");
-        if ("SQUAT".equals(exercise) && !Files.isRegularFile(squatProfile)) {
-            throw new ApiException(HttpStatus.CONFLICT,
-                "Squat precision reference profile must be prepared first.");
+        Path squatProfile = null;
+        if ("SQUAT".equals(exercise)) {
+            squatProfile = root.resolve("precision-squat-profiles").resolve(referenceId + ".json");
+            if (!Files.isRegularFile(squatProfile)) {
+                throw new ApiException(HttpStatus.CONFLICT,
+                    "Squat precision reference profile must be prepared first.");
+            }
         }
         videos.find(referenceId, "references");
         return enqueue(referenceId, exercise, video, squatProfile, userId);
@@ -141,6 +152,10 @@ public class PrecisionWorkflowService {
                 WHERE analysis_id = ? AND status = 'QUEUED' AND analysis_mode = 'PRECISION'
                 """, id);
             if (claimed != 1) return;
+            if ("PLANK".equals(exercise)) {
+                executePlank(id, referenceId, uploadId);
+                return;
+            }
             Path workDir = root.resolve("analysis-runs").resolve(id.toString());
             Path referencePose = root.resolve("poses").resolve(referenceId + ".json");
             Path referenceVideo = videos.find(referenceId, "references");
@@ -193,9 +208,132 @@ public class PrecisionWorkflowService {
                     throw new IllegalStateException("Job status changed during result save.");
                 }
             });
+        } catch (PlankAnalysisClient.Failure error) {
+            finishWithOutcome(id, "FAILED", error.code(), error.getMessage());
         } catch (Exception error) {
             LOG.error("Precision analysis {} failed", id, error);
             fail(id, "ANALYSIS_ERROR", "Precision analysis could not be completed.");
+        }
+    }
+
+    private void executePlank(UUID id, UUID referenceId, UUID uploadId) throws IOException {
+        Path userFile = videos.find(uploadId, "submissions/precision");
+        Path referenceFile = videos.find(referenceId, "references");
+        PlankAnalysisClient.Request request = new PlankAnalysisClient.Request(
+            1,
+            "PLANK",
+            id,
+            uploadId,
+            sharedFile(userFile),
+            new PlankAnalysisClient.ReferenceFile(referenceId, null, sharedFile(referenceFile)),
+            null,
+            false
+        );
+        PlankAnalysisClient.Response response = plank.analyze(request);
+        if (response != null && "FAILED".equals(response.jobStatus())) {
+            String code = response.error() == null ? "PLANK_ANALYSIS_FAILED" : response.error().code();
+            String message = response.error() == null
+                ? "PLANK 분석을 완료하지 못했습니다."
+                : response.error().message();
+            fail(id, code, message);
+            return;
+        }
+        if (response == null
+            || !id.equals(response.analysisId())
+            || !"PLANK".equals(response.exerciseId())
+            || !"PRECISION".equals(response.analysisMode())
+            || !"OBSERVATION".equals(response.resultKind())
+            || response.resultSchemaVersion() != 1
+            || response.algorithmVersion() == null
+            || response.algorithmVersion().isBlank()
+            || response.score() != null
+            || response.plankDetails() == null
+            || response.feedback() == null
+            || response.feedback().stream().anyMatch(value -> value == null || value.isBlank())
+            || response.artifacts() == null
+            || !List.of("COMPLETED", "NOT_COMPARABLE").contains(response.jobStatus())
+            || response.artifacts().stream().anyMatch(artifact ->
+                artifact.key() == null || artifact.key().isBlank()
+                    || artifact.mediaType() == null || artifact.mediaType().isBlank()
+                    || artifact.sizeBytes() <= 0
+                    || artifact.sha256() == null
+                    || !artifact.sha256().matches("[0-9a-f]{64}"))) {
+            fail(id, "PLANK_INVALID_RESPONSE", "PLANK 분석 결과 형식이 올바르지 않습니다.");
+            return;
+        }
+        var artifactKeys = response.artifacts().stream()
+            .map(PlankAnalysisClient.Artifact::key)
+            .collect(java.util.stream.Collectors.toSet());
+        if (!artifactKeys.containsAll(Set.of(
+            "SETS", "REFERENCE_DEFINITIONS", "EVENT_CANDIDATES",
+            "SUPPORT_TIMELINE", "FEATURE_TIMELINE"
+        ))) {
+            fail(id, "PLANK_INCOMPLETE_ARTIFACTS", "PLANK 분석 근거 파일이 완전하지 않습니다.");
+            return;
+        }
+        if (db.update("""
+            UPDATE analysis_jobs SET status = 'COMPARING', updated_at = now()
+            WHERE analysis_id = ? AND status = 'EXTRACTING'
+            """, id) != 1) {
+            throw new IllegalStateException("PLANK job state changed before result save.");
+        }
+        AnalysisResultStorage writer = storage.getIfAvailable();
+        if (writer == null) {
+            fail(id, "RESULT_STORE_UNAVAILABLE", "Result storage is not connected.");
+            return;
+        }
+        List<Map<String, Object>> artifacts = response.artifacts().stream()
+            .map(artifact -> Map.<String, Object>of(
+                "key", artifact.key(),
+                "mediaType", artifact.mediaType(),
+                "sizeBytes", artifact.sizeBytes(),
+                "sha256", artifact.sha256()
+            ))
+            .toList();
+        transaction.executeWithoutResult(ignored -> {
+            writer.save(AnalysisResultPayload.observation(
+                id,
+                "PLANK",
+                List.copyOf(response.feedback()),
+                response.algorithmVersion(),
+                response.resultSchemaVersion(),
+                response.plankDetails(),
+                artifacts
+            ));
+            if (db.update("""
+                UPDATE analysis_jobs SET status = ?, updated_at = now(),
+                    finished_at = now(), error_code = NULL, error_message = NULL
+                WHERE analysis_id = ? AND status = 'COMPARING'
+                """, response.jobStatus(), id) != 1) {
+                throw new IllegalStateException("PLANK job state changed during result save.");
+            }
+        });
+    }
+
+    private PlankAnalysisClient.SharedFile sharedFile(Path file) throws IOException {
+        Path realRoot = root.toRealPath();
+        Path normalized = file.toAbsolutePath().normalize();
+        Path realFile = normalized.toRealPath();
+        if (Files.isSymbolicLink(normalized) || !realFile.equals(normalized)
+            || !realFile.startsWith(realRoot) || !Files.isRegularFile(realFile)) {
+            throw new IOException("PLANK shared upload path is not a registered regular file.");
+        }
+        String storageKey = realRoot.relativize(realFile).toString()
+            .replace(java.io.File.separatorChar, '/');
+        return new PlankAnalysisClient.SharedFile(storageKey, Files.size(realFile), sha256(realFile));
+    }
+
+    private String sha256(Path file) throws IOException {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            try (InputStream input = Files.newInputStream(file)) {
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = input.read(buffer)) != -1) digest.update(buffer, 0, read);
+            }
+            return HexFormat.of().formatHex(digest.digest());
+        } catch (NoSuchAlgorithmException error) {
+            throw new IllegalStateException("SHA-256 is unavailable.", error);
         }
     }
 

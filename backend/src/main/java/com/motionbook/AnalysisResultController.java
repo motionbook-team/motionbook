@@ -7,7 +7,10 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -43,6 +46,23 @@ public class AnalysisResultController {
     ) throws IOException {
         response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
         return reports.commonDetails(analysisId, current.require(request).memberId());
+    }
+
+    @GetMapping("/{analysisId}/artifacts/{artifactKey}")
+    public ResponseEntity<Resource> artifact(
+        @PathVariable UUID analysisId,
+        @PathVariable String artifactKey,
+        HttpServletRequest request,
+        HttpServletResponse response
+    ) throws IOException {
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
+        AnalysisReportService.ArtifactFile file = reports.memberArtifact(
+            analysisId, current.require(request).memberId(), artifactKey
+        );
+        return ResponseEntity.ok()
+            .contentType(MediaType.parseMediaType(file.mediaType()))
+            .header(HttpHeaders.CONTENT_DISPOSITION, "inline")
+            .body(new FileSystemResource(file.path()));
     }
 
     @ExceptionHandler(AuthFailure.class)

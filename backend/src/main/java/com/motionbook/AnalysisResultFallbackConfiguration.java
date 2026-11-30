@@ -11,7 +11,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
-/** Local fallback until the result-storage owner supplies the integration bean. */
 @Configuration(proxyBeanMethods = false)
 public class AnalysisResultFallbackConfiguration {
     @Bean
@@ -20,30 +19,61 @@ public class AnalysisResultFallbackConfiguration {
         JdbcTemplate db, ObjectMapper json
     ) {
         return result -> {
-            if (!Double.isFinite(result.score())
+            boolean scored = "SCORED".equals(result.resultKind());
+            boolean observation = "OBSERVATION".equals(result.resultKind());
+            if (!scored && !observation) {
+                throw new IllegalArgumentException("Unsupported analysis result kind.");
+            }
+            if (scored && (result.score() == null
+                || !Double.isFinite(result.score())
                 || result.score() < 0
                 || result.score() > 100
                 || result.feedback() == null
-                || result.feedback().isEmpty()) {
-                throw new IllegalArgumentException("Invalid analysis result.");
+                || result.feedback().isEmpty()
+                || result.plankDetails() != null)) {
+                throw new IllegalArgumentException("Invalid scored analysis result.");
+            }
+            if (observation && (!"PLANK".equals(result.exerciseId())
+                || result.score() != null
+                || result.resultSchemaVersion() != 1
+                || result.algorithmVersion() == null
+                || result.algorithmVersion().isBlank()
+                || result.plankDetails() == null
+                || result.feedback() == null
+                || result.feedback().stream().anyMatch(value -> value == null || value.isBlank())
+                || result.artifacts() == null)) {
+                throw new IllegalArgumentException("Invalid observation analysis result.");
             }
 
             String feedback = json.writeValueAsString(result.feedback());
-            String details = result.squatDetails() == null
+            String squatDetails = result.squatDetails() == null
                 ? null
                 : json.writeValueAsString(result.squatDetails());
+            String plankDetails = result.plankDetails() == null
+                ? null
+                : json.writeValueAsString(result.plankDetails());
+            String artifacts = json.writeValueAsString(
+                result.artifacts() == null ? List.of() : result.artifacts()
+            );
 
             int inserted = db.update("""
                 INSERT INTO motionbook_analysis_results
-                    (analysis_id, exercise_id, score, feedback_json, squat_details_json)
-                VALUES (?, ?, ?, ?, ?)
+                    (analysis_id, exercise_id, score, feedback_json, squat_details_json,
+                     result_kind, result_schema_version, algorithm_version,
+                     plank_details_json, artifacts_json)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS jsonb), CAST(? AS jsonb))
                 ON CONFLICT (analysis_id) DO NOTHING
                 """,
                 result.analysisId(),
                 result.exerciseId(),
                 result.score(),
                 feedback,
-                details
+                squatDetails,
+                result.resultKind(),
+                result.resultSchemaVersion(),
+                result.algorithmVersion(),
+                plankDetails,
+                artifacts
             );
             if (inserted != 1) {
                 throw new IllegalStateException("Analysis result already exists.");
@@ -92,7 +122,9 @@ public class AnalysisResultFallbackConfiguration {
             }
             List<Map<String, Object>> rows = db.query("""
                 SELECT r.analysis_id, r.exercise_id, r.score, r.feedback_json,
-                       r.squat_details_json, j.analysis_mode
+                       r.squat_details_json, r.result_kind, r.result_schema_version,
+                       r.algorithm_version, r.plank_details_json, r.artifacts_json,
+                       j.analysis_mode
                 FROM motionbook_analysis_results r
                 JOIN analysis_jobs j ON j.analysis_id = r.analysis_id
                 WHERE r.analysis_id = ?
@@ -101,7 +133,10 @@ public class AnalysisResultFallbackConfiguration {
                 result.put("analysisId", rs.getObject("analysis_id", UUID.class));
                 result.put("exerciseId", rs.getString("exercise_id"));
                 result.put("analysisMode", rs.getString("analysis_mode"));
-                result.put("score", rs.getDouble("score"));
+                result.put("score", rs.getObject("score", Double.class));
+                result.put("resultKind", rs.getString("result_kind"));
+                result.put("resultSchemaVersion", rs.getInt("result_schema_version"));
+                result.put("algorithmVersion", rs.getString("algorithm_version"));
                 result.put(
                     "feedback",
                     json.readValue(
@@ -120,6 +155,23 @@ public class AnalysisResultFallbackConfiguration {
                         )
                     );
                 }
+                String plankDetails = rs.getString("plank_details_json");
+                if (plankDetails != null) {
+                    result.put(
+                        "plankDetails",
+                        json.readValue(
+                            plankDetails,
+                            new TypeReference<Map<String, Object>>() {}
+                        )
+                    );
+                }
+                result.put(
+                    "artifacts",
+                    json.readValue(
+                        rs.getString("artifacts_json"),
+                        new TypeReference<List<Map<String, Object>>>() {}
+                    )
+                );
                 return result;
             }, id);
 

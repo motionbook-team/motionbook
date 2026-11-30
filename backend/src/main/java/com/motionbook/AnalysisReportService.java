@@ -1,8 +1,13 @@
 package com.motionbook;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -51,6 +56,67 @@ public class AnalysisReportService {
             throw new ApiException(HttpStatus.NOT_FOUND, "Common comparison details are unavailable.");
         }
         return mapper.readValue(result.toFile(), new TypeReference<>() {});
+    }
+
+    record ArtifactFile(Path path, String mediaType) {}
+
+    ArtifactFile memberArtifact(UUID analysisId, UUID memberId, String artifactKey) throws IOException {
+        Map<String, Object> result = memberResult(analysisId, memberId);
+        if (!"PLANK".equals(result.get("exerciseId"))
+            || !"OBSERVATION".equals(result.get("resultKind"))) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Analysis artifact not found.");
+        }
+        String fileName = switch (artifactKey) {
+            case "SETS" -> "sets.csv";
+            case "REFERENCE_DEFINITIONS" -> "references.csv";
+            case "EVENT_CANDIDATES" -> "events.csv";
+            case "SUPPORT_TIMELINE" -> "frames.csv";
+            case "FEATURE_TIMELINE" -> "posture.csv";
+            case "ANNOTATED_VIDEO" -> "analysis.mp4";
+            case "FEATURE_TIMESERIES" -> "features-timeseries.png";
+            default -> null;
+        };
+        if (fileName == null || !(result.get("artifacts") instanceof List<?> artifacts)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Analysis artifact not found.");
+        }
+        Map<?, ?> metadata = artifacts.stream()
+            .filter(item -> item instanceof Map<?, ?> map && artifactKey.equals(map.get("key")))
+            .map(item -> (Map<?, ?>) item)
+            .findFirst()
+            .orElse(null);
+        if (metadata == null || !(metadata.get("sizeBytes") instanceof Number size)
+            || !(metadata.get("sha256") instanceof String expectedHash)
+            || !(metadata.get("mediaType") instanceof String mediaType)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Analysis artifact not found.");
+        }
+        Path runDirectory = uploadRoot.resolve("runs").resolve(analysisId.toString()).normalize();
+        Path analysisDirectory = runDirectory.resolve("analysis").normalize();
+        Path file = analysisDirectory.resolve(fileName).normalize();
+        if (!file.startsWith(analysisDirectory)
+            || Files.isSymbolicLink(runDirectory)
+            || Files.isSymbolicLink(analysisDirectory)
+            || Files.isSymbolicLink(file)
+            || !Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)
+            || !file.toRealPath().equals(file)
+            || Files.size(file) != size.longValue()
+            || !sha256(file).equals(expectedHash)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Analysis artifact not found.");
+        }
+        return new ArtifactFile(file, mediaType);
+    }
+
+    private String sha256(Path file) throws IOException {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            try (InputStream input = Files.newInputStream(file)) {
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = input.read(buffer)) != -1) digest.update(buffer, 0, read);
+            }
+            return HexFormat.of().formatHex(digest.digest());
+        } catch (NoSuchAlgorithmException error) {
+            throw new IllegalStateException("SHA-256 is unavailable.", error);
+        }
     }
 
     private List<String> memberStatuses(UUID analysisId, UUID memberId, boolean includePrecision) {

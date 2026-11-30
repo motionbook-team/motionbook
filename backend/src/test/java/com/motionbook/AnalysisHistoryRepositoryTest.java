@@ -19,7 +19,7 @@ class AnalysisHistoryRepositoryTest {
         db = new JdbcTemplate(source);
         db.execute("CREATE TABLE user_video_uploads(upload_id UUID PRIMARY KEY, exercise_id VARCHAR(32), original_file_name TEXT, duration_seconds DOUBLE PRECISION)");
         db.execute("CREATE TABLE analysis_jobs(analysis_id UUID PRIMARY KEY, upload_id UUID, user_id UUID, analysis_mode VARCHAR(24), status VARCHAR(24), created_at TIMESTAMP WITH TIME ZONE, finished_at TIMESTAMP WITH TIME ZONE)");
-        db.execute("CREATE TABLE motionbook_analysis_results(analysis_id UUID PRIMARY KEY, exercise_id VARCHAR(32), score DOUBLE PRECISION, feedback_json TEXT)");
+        db.execute("CREATE TABLE motionbook_analysis_results(analysis_id UUID PRIMARY KEY, exercise_id VARCHAR(32), score DOUBLE PRECISION, feedback_json TEXT, result_kind VARCHAR(16) DEFAULT 'SCORED')");
     }
     static void insert(JdbcTemplate db, UUID id, UUID owner, String mode, String status, String exercise, Instant created, Double score) {
         UUID upload = UUID.randomUUID();
@@ -64,6 +64,32 @@ class AnalysisHistoryRepositoryTest {
         assertFalse(repository.mine(owner,1,2).hasMore());
         assertTrue(repository.mine(owner,2,2).items().isEmpty());
     }
+    @Test void observationHistoryKeepsNullScoreAndObservationKind() {
+        UUID owner = UUID.randomUUID();
+        UUID upload = UUID.randomUUID();
+        UUID analysis = UUID.randomUUID();
+        Instant created = Instant.parse("2026-11-29T12:00:00Z");
+        db.update(
+            "INSERT INTO user_video_uploads(upload_id,exercise_id,original_file_name,duration_seconds) VALUES(?,?,?,?)",
+            upload, "PLANK", "plank-history.mp4", 12
+        );
+        db.update("""
+            INSERT INTO analysis_jobs(analysis_id,upload_id,user_id,analysis_mode,status,created_at,finished_at)
+            VALUES(?,?,?,'PRECISION','COMPLETED',?,?)
+            """, analysis, upload, owner, Timestamp.from(created), Timestamp.from(created.plusSeconds(30)));
+        db.update("""
+            INSERT INTO motionbook_analysis_results(analysis_id,exercise_id,score,feedback_json,result_kind)
+            VALUES(?, 'PLANK', NULL, '[]', 'OBSERVATION')
+            """, analysis);
+
+        var item = new AnalysisHistoryRepository(db).mine(owner, 0, 10).items().get(0);
+
+        assertEquals(analysis, item.analysisId());
+        assertEquals("PLANK", item.exerciseId());
+        assertNull(item.score());
+        assertEquals("OBSERVATION", item.resultKind());
+    }
+
     @Test void onlyOwnFormalRecordsIncludeAllStatesAndNullableFields() { verifyOwnershipAndStatuses(db); }
     @Test void newestFirstAndStablePagesIncludeJobsWithoutResults() { verifyPagination(db); }
     @Test void invalidPageAndMissingServerMemberAreRejected() {

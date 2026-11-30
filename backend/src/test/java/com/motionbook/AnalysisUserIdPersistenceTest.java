@@ -122,7 +122,8 @@ class AnalysisUserIdPersistenceTest {
         });
 
         precision = new PrecisionWorkflowService(
-            db, catalog, videos, mock(ObjectProvider.class), mock(ObjectMapper.class),
+            db, catalog, videos, mock(PlankAnalysisClient.class),
+            mock(ObjectProvider.class), mock(ObjectMapper.class),
             new DataSourceTransactionManager(db.getDataSource()), root.toString(), "http://127.0.0.1:1"
         );
 
