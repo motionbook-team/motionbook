@@ -70,11 +70,13 @@ UUID memberId = member.memberId();
 
 | 경로 | 접근 | 내용 |
 | --- | --- | --- |
-| `/account` | 로그인 회원 | 본인 정보, 역할에 맞는 이동 메뉴, 로그아웃 |
-| `/expert/account` | EXPERT | 본인 정보와 기존 영상 관리·전문가 목록 연결 |
-| `/admin/account` | ADMIN | 본인 정보, 회원 조회·기존 영상 관리 연결 |
+| `/mypage` | 로그인 회원 | 공통 계정·활동 허브, 전문가 활동, 관리자 운영 메뉴 |
+| `/account`, `/expert/account`, `/admin/account` | 기존 링크 | `/mypage`로 이동하는 호환 경로 |
+| `/admin` | ADMIN | 기존 관리자 진입 주소. `/mypage#admin`으로 이동 |
 | `/admin/members` | ADMIN | 검색, 역할 필터, 페이지 이동, 상세 진입 |
 | `/admin/members/:memberId` | ADMIN | 읽기 전용 회원 상세 |
+| `/admin/expert-applications` | ADMIN | 전문가 신청 심사 목록·상세 |
+| `/admin/videos` | ADMIN | 영상 분류 전용 작업실 |
 
 미인증 사용자는 로그인 후 요청했던 A 경로로 돌아옵니다. 허용된 A 내부 경로만 복귀 대상으로
 사용해 외부 주소로의 리다이렉트를 막습니다. 역할이 맞지 않으면 접근 거부와 내 계정 이동을 표시합니다.
@@ -86,7 +88,7 @@ UUID memberId = member.memberId();
 
 로그인한 헤더는 DB에서 받은 실제 역할에 맞춰 메뉴를 표시합니다. 비로그인 상태의 역할 선택은
 기존 B 화면을 확인하는 시연입니다. 시연 선택으로 A의 권한을 얻지 못합니다.
-기존 `/expert/manage`, `/admin`, `/history`, `/library`는 각 담당 화면으로 연결만 합니다.
+`/mypage`를 사용자·전문가·관리자의 공통 진입점으로 사용합니다. `/admin`은 기존 주소와 북마크 호환을 위해 `/mypage#admin`으로 이동하며, 회원 조회·전문가 신청 심사·영상 분류의 실제 작업 화면과 서버 권한 검사는 각각 유지합니다.
 특히 B의 영상 관리·운영자 영상 API의 기존 개발용 인증 처리까지 수정한 것은 아닙니다.
 
 ## 기존 검증 기록 — A 계정 기능 구현 당시

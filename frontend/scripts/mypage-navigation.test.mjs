@@ -107,6 +107,8 @@ test("학습실·기록 메뉴를 마이페이지에 모으고 나머지 헤더�
     assert.doesNotMatch(memberPage, /href="\/admin\/members"/);
     const adminPage = render(MyPage, { memberId: "admin", role: "ADMIN" });
     assert.match(adminPage, /href="\/admin\/members"/);
+    assert.match(adminPage, /href="\/admin\/videos"/);
+    assert.doesNotMatch(adminPage, /href="\/admin"/);
     assert.doesNotMatch(adminPage, /href="\/expert\/manage"/);
     assert.doesNotMatch(page, /내 라이브러리|자세 분석하기/);
     assert.doesNotMatch(page, /href="\/(?:library|studio)"/);
@@ -136,14 +138,18 @@ test("학습실·기록 메뉴를 마이페이지에 모으고 나머지 헤더�
       ),
       /전문가 개인 페이지/,
     );
+    const adminHeader = render(
+      Header,
+      { memberId: "admin", role: "ADMIN" },
+      "admin",
+    );
     assert.doesNotMatch(
-      render(Header, { memberId: "admin", role: "ADMIN" }, "admin"),
-      /전문가 콘텐츠 센터/,
+      adminHeader,
+      /회원 조회|전문가 신청 심사|영상 분류|운영 관리/,
     );
-    assert.match(
-      render(Header, { memberId: "admin", role: "ADMIN" }, "admin"),
-      /회원 조회/,
-    );
+    assert.match(adminHeader, /마이페이지 ↗/);
+    for (const label of ["홈", "라이브러리", "전문가 찾기", "자세 분석 시연"])
+      assert.ok(adminHeader.includes(label));
   } finally {
     await vite.close();
   }

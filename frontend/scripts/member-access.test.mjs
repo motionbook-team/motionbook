@@ -19,6 +19,7 @@ test("login return path accepts only A private routes", () => {
     "/expert/manage",
     "/admin",
     "/admin/members",
+    "/admin/videos",
     "/admin/expert-applications",
     "/admin/expert-applications/00000000-0000-4000-8000-000000000001",
     "/admin/members/00000000-0000-4000-8000-000000000001",
@@ -96,6 +97,8 @@ test("account settings are shared while workspace links stay role-specific", () 
   const adminPaths = memberLinks("ADMIN", true).map(({ to }) => to);
   assert.ok(adminPaths.includes("/admin/members"));
   assert.ok(adminPaths.includes("/admin/expert-applications"));
+  assert.ok(adminPaths.includes("/admin/videos"));
+  assert.ok(!adminPaths.includes("/admin"));
   assert.ok(!adminPaths.includes("/admin/account"));
 });
 
@@ -125,6 +128,8 @@ test("revoked members retain only read-only sales in their expert navigation", (
     assert.ok(!paths.includes("/expert/account"));
     if (role === "ADMIN") {
       assert.ok(paths.includes("/admin/members"));
+      assert.ok(paths.includes("/admin/videos"));
+      assert.ok(!paths.includes("/admin"));
       assert.ok(!paths.includes("/admin/account"));
     }
   }

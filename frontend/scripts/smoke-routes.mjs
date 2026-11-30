@@ -82,8 +82,12 @@ try {
     new URL("../src/pages/StudioPage.jsx", import.meta.url),
     "utf8",
   );
-  const adminPageSource = readFileSync(
-    new URL("../src/pages/AdminPage.jsx", import.meta.url),
+  const myPageSource = readFileSync(
+    new URL("../src/pages/MyPage.jsx", import.meta.url),
+    "utf8",
+  );
+  const memberNavigationSource = readFileSync(
+    new URL("../src/pages/memberNavigation.js", import.meta.url),
     "utf8",
   );
   const siteHeaderSource = readFileSync(
@@ -97,22 +101,32 @@ try {
   const { default: StatusView } = await vite.ssrLoadModule(
     "/src/components/errors/StatusView.jsx",
   );
-  if (adminPageSource.includes("AdminVideoPanel")) {
+  if (
+    appSource.includes('import AdminPage from "./pages/AdminPage.jsx"') ||
+    !appSource.includes('<Navigate to="/mypage#admin" replace />') ||
+    !myPageSource.includes('id="admin"')
+  ) {
     failed += 1;
-    console.error("FAIL admin overview still contains video classification");
+    console.error("FAIL admin overview is not integrated into the mypage hub");
   } else {
-    console.log("PASS admin overview is separate from video classification");
+    console.log(
+      "PASS admin overview redirects to the mypage management section",
+    );
   }
   if (
     !appSource.includes('path="/admin/videos"') ||
-    !siteHeaderSource.includes('path("/admin/videos")')
+    !memberNavigationSource.includes(
+      '{ to: "/admin/videos", label: "영상 분류" }',
+    ) ||
+    siteHeaderSource.includes('path("/admin/members")') ||
+    siteHeaderSource.includes('path("/admin/videos")')
   ) {
     failed += 1;
-    console.error(
-      "FAIL admin video classification route or navigation is missing",
-    );
+    console.error("FAIL admin tools are not centralized in the mypage hub");
   } else {
-    console.log("PASS admin video classification route and navigation");
+    console.log(
+      "PASS admin tools are centralized in mypage with dedicated work routes",
+    );
   }
   for (const [status, expected] of [
     [403, "접근 권한이 없어요"],

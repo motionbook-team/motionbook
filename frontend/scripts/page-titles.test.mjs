@@ -12,6 +12,8 @@ test("main routes use descriptive titles for Chrome history", () => {
     ["/videos/123", "", "영상 상세 | MotionBook"],
     ["/packages/123", "", "패키지 상세 | MotionBook"],
     ["/mypage", "", "마이페이지 | MotionBook"],
+    ["/admin", "", "마이페이지 | MotionBook"],
+    ["/admin/videos", "", "영상 분류 | MotionBook"],
     ["/admin/members/123", "", "회원 상세 | MotionBook"],
   ];
   for (const [path, query, title] of cases) {

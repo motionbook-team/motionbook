@@ -102,7 +102,7 @@ export function AppProvider({ children }) {
         report: "/report",
         experts: "/experts",
         "expert-manage": "/expert/manage",
-        admin: "/admin",
+        admin: "/mypage#admin",
         history: "/history",
       };
       if (targetId !== undefined) I(targetId);
