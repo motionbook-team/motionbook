@@ -13,15 +13,16 @@ import { formatAnalysisDate } from "../data/analysisReport.js";
 import styles from "./MyPage.module.css";
 
 function ResourceNotice({ state, analysis, onRetry }) {
-  if (!state)
+  if (!state) {
     return (
       <p role="status">
-        {analysis ? "운동 분석 활동" : "구매 콘텐츠"}을 불러오는 중입니다.
+        {analysis ? "운동 분석 활동" : "구매 콘텐츠"}를 불러오는 중입니다.
       </p>
     );
+  }
   const status = state.error?.status;
   return (
-    <div role="alert">
+    <div className={styles.resourceNotice} role="alert">
       <p>
         {status === 401
           ? "로그인 세션이 만료되었습니다. 다시 로그인해 주세요."
@@ -39,8 +40,17 @@ function ResourceNotice({ state, analysis, onRetry }) {
   );
 }
 
+function SummaryCard({ label, value, detail }) {
+  return (
+    <article className={styles.summaryCard}>
+      <span>{label}</span>
+      <strong>{value}</strong>
+      <small>{detail}</small>
+    </article>
+  );
+}
+
 export function MyPageActivityView({
-  member,
   analysis,
   purchases,
   onAnalysisRetry,
@@ -48,24 +58,82 @@ export function MyPageActivityView({
 }) {
   const activity = analysis?.data ? analysisActivity(analysis.data) : null;
   const bought = purchases?.data ? purchaseActivity(purchases.data) : null;
+  const analysisCount = activity
+    ? activity.total === null
+      ? `${analysis.data.items.length}+`
+      : activity.total
+    : "—";
+  const completedCount = activity ? activity.completed : "—";
+  const purchaseCount = bought ? bought.count : "—";
+
   return (
     <section className={styles.activity} aria-label="마이페이지 활동 요약">
       <div className={styles.activityHeading}>
         <div>
-          <div className="eyeline">MY ACTIVITY</div>
+          <div className={styles.sectionEyeline}>MY ACTIVITY</div>
           <h2>내 활동 요약</h2>
-          <p>
-            {member.nickname || member.email || "회원"}님의 운동과 구매
-            기록입니다.
-          </p>
+          <p>회원님의 운동 및 구매 기록을 한눈에 확인하세요.</p>
         </div>
       </div>
+
+      <div className={styles.summaryGrid} aria-label="활동 통계">
+        <SummaryCard
+          label="운동 분석"
+          value={analysisCount}
+          detail={
+            !activity
+              ? analysis?.error
+                ? "조회 실패"
+                : "데이터 조회 중"
+              : activity.total === null
+                ? "최근 조회 범위 기준"
+                : "전체 분석 기록"
+          }
+        />
+        <SummaryCard
+          label="구매 콘텐츠"
+          value={purchaseCount}
+          detail={
+            !bought
+              ? purchases?.error
+                ? "조회 실패"
+                : "데이터 조회 중"
+              : "환불 제외 콘텐츠 기준"
+          }
+        />
+        <SummaryCard
+          label="완료 분석"
+          value={completedCount}
+          detail={
+            !activity
+              ? analysis?.error
+                ? "조회 실패"
+                : "데이터 조회 중"
+              : activity.total === null
+                ? "최근 조회 범위 기준"
+                : "완료 상태 기록"
+          }
+        />
+      </div>
+
       <div className={styles.activityGrid}>
         <section
           className={styles.activityPanel}
           aria-labelledby="analysis-activity-title"
         >
-          <h3 id="analysis-activity-title">운동 분석 활동</h3>
+          <div className={styles.panelHeading}>
+            <div>
+              <span className={styles.panelEyeline}>TRAINING HISTORY</span>
+              <h3 id="analysis-activity-title">최근 운동 활동</h3>
+            </div>
+            <Link
+              className={styles.panelArrow}
+              to="/history"
+              aria-label="운동 기록 전체 보기"
+            >
+              ↗
+            </Link>
+          </div>
           {!activity ? (
             <ResourceNotice
               state={analysis}
@@ -74,95 +142,62 @@ export function MyPageActivityView({
             />
           ) : (
             <>
-              <p className={styles.activityNumber}>
-                {activity.total === null
-                  ? `최근 조회 ${analysis.data.items.length}건`
-                  : `전체 ${activity.total}건`}
-              </p>
-              {activity.total === null && (
-                <p>
-                  첫 페이지 조회 범위이며 전체 분석 횟수는 확인할 수 없습니다.
-                </p>
-              )}
               <dl className={styles.activityCounts}>
                 <div>
                   <dt>완료</dt>
-                  <dd>{activity.completed}건</dd>
+                  <dd>{activity.completed}</dd>
                 </div>
                 <div>
-                  <dt>분석 중·대기</dt>
-                  <dd>{activity.pending}건</dd>
+                  <dt>진행 중</dt>
+                  <dd>{activity.pending}</dd>
                 </div>
                 <div>
                   <dt>실패</dt>
-                  <dd>{activity.failed}건</dd>
+                  <dd>{activity.failed}</dd>
                 </div>
                 <div>
                   <dt>비교 불가</dt>
-                  <dd>{activity.notComparable}건</dd>
+                  <dd>{activity.notComparable}</dd>
                 </div>
               </dl>
-              <h4>최근 점수가 있는 완료 분석</h4>
-              {activity.scored ? (
-                <p>
-                  <strong className={styles.activityScore}>
-                    {Math.round(activity.scored.score)}점
-                  </strong>{" "}
-                  ·
-                  {exerciseNames[activity.scored.exerciseId] ||
-                    activity.scored.exerciseId ||
-                    "운동 미지정"}{" "}
-                  ·
-                  {activity.scored.analysisMode === "PRECISION"
-                    ? "정밀 분석"
-                    : "공통 비교 분석"}
-                  <br />
-                  <time dateTime={activity.scored.createdAt}>
-                    {formatAnalysisDate(activity.scored.createdAt)}
-                  </time>{" "}
-                  <Link
-                    to={
-                      "/report?analysisId=" +
-                      encodeURIComponent(activity.scored.analysisId)
-                    }
-                  >
-                    상세 결과
-                  </Link>
-                </p>
-              ) : (
-                <p>조회 범위에 점수가 있는 완료 기록이 없습니다.</p>
-              )}
-              <h4>최근 운동 분석 기록</h4>
               {!activity.records.length ? (
-                <p>아직 운동 분석 기록이 없습니다.</p>
+                <p className={styles.emptyActivity}>
+                  아직 운동 분석 기록이 없습니다.
+                </p>
               ) : (
                 <ul className={styles.activityList}>
                   {activity.records.map((item) => (
-                    <li key={item.analysisId}>
-                      <span>
-                        {exerciseNames[item.exerciseId] ||
-                          item.exerciseId ||
-                          "운동 미지정"}{" "}
-                        · {analysisStatusLabels[item.status]}
-                      </span>
-                      <time dateTime={item.createdAt}>
-                        {formatAnalysisDate(item.createdAt)}
-                      </time>
-                      <span>
-                        {hasDiaryScore(item)
-                          ? `${Math.round(item.score)}점`
-                          : "점수 없음"}
-                      </span>
-                      {hasDiaryScore(item) && (
-                        <Link
-                          to={
-                            "/report?analysisId=" +
-                            encodeURIComponent(item.analysisId)
-                          }
+                    <li className={styles.activityItem} key={item.analysisId}>
+                      <div className={styles.itemCopy}>
+                        <strong>
+                          {exerciseNames[item.exerciseId] ||
+                            item.exerciseId ||
+                            "운동 미지정"}
+                        </strong>
+                        <span>
+                          {formatAnalysisDate(item.createdAt)}
+                          {hasDiaryScore(item)
+                            ? ` · ${Math.round(item.score)}점`
+                            : ""}
+                        </span>
+                      </div>
+                      <div className={styles.itemActions}>
+                        <span
+                          className={`${styles.statusBadge} ${item.status === "COMPLETED" ? styles.statusActive : item.status === "FAILED" ? styles.statusRejected : styles.statusPending}`}
                         >
-                          결과 보기
-                        </Link>
-                      )}
+                          {analysisStatusLabels[item.status] || "상태 확인 중"}
+                        </span>
+                        {hasDiaryScore(item) && (
+                          <Link
+                            to={
+                              "/report?analysisId=" +
+                              encodeURIComponent(item.analysisId)
+                            }
+                          >
+                            결과 보기
+                          </Link>
+                        )}
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -173,42 +208,51 @@ export function MyPageActivityView({
             운동 기록 전체 보기 ↗
           </Link>
         </section>
+
         <section
           className={styles.activityPanel}
           aria-labelledby="purchase-activity-title"
         >
-          <h3 id="purchase-activity-title">구매 콘텐츠</h3>
+          <div className={styles.panelHeading}>
+            <div>
+              <span className={styles.panelEyeline}>YOUR LIBRARY</span>
+              <h3 id="purchase-activity-title">최근 구매 콘텐츠</h3>
+            </div>
+            <span className={styles.panelArrow} aria-hidden="true">
+              ↗
+            </span>
+          </div>
           {!bought ? (
             <ResourceNotice state={purchases} onRetry={onPurchaseRetry} />
+          ) : !bought.recent.length ? (
+            <p className={styles.emptyActivity}>
+              아직 구매한 콘텐츠가 없습니다.
+            </p>
           ) : (
-            <>
-              <p className={styles.activityNumber}>{bought.count}개</p>
-              <p>
-                전체 구매 내역의 환불 제외 상품 기준입니다. 패키지는 콘텐츠
-                1개로 집계합니다.
-              </p>
-              <h4>최근 구매 콘텐츠</h4>
-              {!bought.recent.length ? (
-                <p>현재 이용 가능한 구매 콘텐츠가 없습니다.</p>
-              ) : (
-                <ul className={styles.activityList}>
-                  {bought.recent.map((item) => (
-                    <li key={item.purchaseId}>
+            <ul className={styles.activityList}>
+              {bought.recent.map((item) => (
+                <li className={styles.activityItem} key={item.purchaseId}>
+                  <div className={styles.itemCopy}>
+                    <strong>
                       <Link to={activityPurchaseLink(item)}>
                         {item.productName ||
                           (item.productType === "PACKAGE"
                             ? "운동 패키지"
                             : "구매 콘텐츠")}
                       </Link>
-                      <time dateTime={item.purchasedAt}>
-                        {formatAnalysisDate(item.purchasedAt)}
-                      </time>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <p>학습 진행 데이터가 없어 학습 진행률은 표시하지 않습니다.</p>
-            </>
+                    </strong>
+                    <span>{formatAnalysisDate(item.purchasedAt)}</span>
+                  </div>
+                  <Link
+                    className={styles.itemOpen}
+                    to={activityPurchaseLink(item)}
+                    aria-label="콘텐츠 열기"
+                  >
+                    ↗
+                  </Link>
+                </li>
+              ))}
+            </ul>
           )}
           <Link className={styles.activityMore} to="/history?tab=learning">
             구매 내역 전체 보기 ↗
@@ -250,7 +294,6 @@ export default function MyPageActivity({ member }) {
   }, [member.memberId, purchaseRevision]);
   return (
     <MyPageActivityView
-      member={member}
       analysis={analysis}
       purchases={purchases}
       onAnalysisRetry={() => {

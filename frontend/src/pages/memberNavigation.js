@@ -8,11 +8,8 @@ const privatePaths = new Set([
   "/history",
   "/my-learning",
   expertProfileEditorPath,
-  "/account",
   "/account/sales",
-  "/expert/account",
   "/expert/manage",
-  "/admin/account",
   "/admin",
   "/admin/members",
   expertApplicationsPath,
@@ -35,16 +32,16 @@ export function isLoginReturnId(value) {
 }
 
 export function memberReturnPath(candidate) {
-  if (typeof candidate !== "string") return "/account";
+  if (typeof candidate !== "string") return "/mypage";
   const [path, query, extra] = candidate.split("?");
-  if (extra !== undefined || /[\\#\s]/.test(candidate)) return "/account";
+  if (extra !== undefined || /[\\#\s]/.test(candidate)) return "/mypage";
   if (
     query === undefined &&
     (privatePaths.has(path) || detailPath.test(path) || path === "/compare")
   ) {
     return path;
   }
-  if (!query) return "/account";
+  if (!query) return "/mypage";
   const params = new URLSearchParams(query);
   if (
     new RegExp("^/payments/kakaopay/" + memberIdPattern + "$", "i").test(path)
@@ -60,7 +57,7 @@ export function memberReturnPath(candidate) {
         ? !/^[^\u0000-\u0020\u007f]{1,1000}$/.test(params.get("pg_token") || "")
         : params.has("pg_token"))
     )
-      return "/account";
+      return "/mypage";
     return path + "?" + params.toString();
   }
   const tab = params.get("tab");
@@ -78,7 +75,7 @@ export function memberReturnPath(candidate) {
   ) {
     return "/report?" + params.toString();
   }
-  if (path !== "/compare") return "/account";
+  if (path !== "/compare") return "/mypage";
   const keys = [...params.keys()];
   const mode = params.get("mode");
   if (
@@ -88,7 +85,7 @@ export function memberReturnPath(candidate) {
     (mode !== null && mode !== "COMMON_COMPARISON" && mode !== "PRECISION") ||
     (params.has("analysisId") && !isLoginReturnId(params.get("analysisId")))
   )
-    return "/account";
+    return "/mypage";
 
   return "/compare?" + params.toString();
 }
@@ -115,29 +112,32 @@ export function memberLinks(
   expertAccess = false,
   salesAccess = expertAccess,
 ) {
-  const links = [
-    { to: "/library", label: "운동 영상 둘러보기" },
-    { to: "/history", label: "내 분석 기록" },
-    ...(salesAccess ? [{ to: "/account/sales", label: "판매 내역" }] : []),
-  ];
-  if (expertAccess && role !== "ADMIN")
+  if (role === "ADMIN") {
     return [
-      { to: "/expert/account", label: "전문가 개인 페이지" },
-      { to: "/expert/manage", label: "전문가 콘텐츠 센터" },
-      { to: "/experts", label: "전문가 둘러보기" },
-      ...links,
-    ];
-  if (role === "ADMIN")
-    return [
-      { to: "/admin/account", label: "관리자 개인 페이지" },
       { to: "/admin/members", label: "회원 조회" },
       { to: expertApplicationsPath, label: "전문가 신청 심사" },
       ...(expertAccess
         ? [{ to: "/expert/manage", label: "전문가 콘텐츠 센터" }]
         : []),
+      ...(salesAccess ? [{ to: "/account/sales", label: "판매 내역" }] : []),
       { to: "/admin", label: "운동 분류 관리" },
+    ];
+  }
+
+  const links = [
+    { to: "/library", label: "운동 영상 둘러보기" },
+    { to: "/history", label: "내 분석 기록" },
+    ...(salesAccess ? [{ to: "/account/sales", label: "판매 내역" }] : []),
+  ];
+
+  if (expertAccess) {
+    return [
+      { to: "/expert/manage", label: "전문가 콘텐츠 센터" },
+      { to: "/experts", label: "전문가 둘러보기" },
       ...links,
     ];
+  }
+
   return links;
 }
 

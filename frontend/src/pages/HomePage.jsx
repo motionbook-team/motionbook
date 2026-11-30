@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import ExpertPhoto from "../components/experts/ExpertPhoto.jsx";
-import ExpertState from "../components/experts/ExpertState.jsx";
 import usePublicExperts from "../components/experts/usePublicExperts.js";
+import mockExperts from "../data/mockExperts.js";
+import CatalogCarousel from "../components/videos/CatalogCarousel.jsx";
+import carouselStyles from "../components/videos/CatalogCarousel.module.css";
 
 const heroImages = [
   {
@@ -27,8 +29,11 @@ import VideoState from "../components/videos/VideoState.jsx";
 
 export default function HomePage() {
   const { go, photos } = useApp();
-  const expertList = usePublicExperts("", 0, 3);
-  const experts = expertList.items;
+  const expertList = usePublicExperts("", 0, 6, "latest");
+  const experts = useMemo(
+    () => [...expertList.items, ...mockExperts].slice(0, 6),
+    [expertList.items],
+  );
   const [references, setReferences] = useState([]);
   const [referencesLoading, setReferencesLoading] = useState(true);
   const [referencesError, setReferencesError] = useState(null);
@@ -143,20 +148,23 @@ export default function HomePage() {
           </div>
           <div className="intro-right">
             <p>
-              다양한 분야의 전문가를 살펴보고, 관심 있는 사람의 프로필을 확인해
-              보세요.
+              다양한 분야의 전문가를 만나고,
+              <br />
+              나에게 맞는 운동과 코칭을 찾아보세요.
             </p>
             <button className="underlink" onClick={() => go("experts")}>
               전문가 전체 보기 ↗
             </button>
           </div>
         </div>
-        {expertList.loading ? (
-          <p role="status">전문가를 불러오는 중입니다.</p>
-        ) : expertList.error ? (
-          <ExpertState type="error" onAction={expertList.retry} />
-        ) : experts.length ? (
-          <div className="home-expert-grid">
+        {expertList.loading && (
+          <p role="status">등록된 전문가 목록을 확인하는 중입니다.</p>
+        )}
+        {expertList.error && (
+          <p role="status">등록된 전문가 목록을 불러오지 못했습니다.</p>
+        )}
+        <CatalogCarousel items={experts} label="전문가 프로필">
+          <div className={carouselStyles.profileTrack}>
             {experts.map((person) => (
               <Link
                 className="home-expert-card"
@@ -168,7 +176,10 @@ export default function HomePage() {
                     name={person.displayName}
                     url={person.profileImageUrl}
                   />
-                  <span>프로필 보기 ↗</span>
+                  {person.isMock && (
+                    <span className="expert-demo-badge">MOCK</span>
+                  )}
+                  <span className="home-expert-cta">프로필 보기 ↗</span>
                 </div>
                 <div className="home-expert-info">
                   <div>
@@ -187,9 +198,7 @@ export default function HomePage() {
               </Link>
             ))}
           </div>
-        ) : (
-          <p>공개된 전문가 프로필이 없습니다.</p>
-        )}
+        </CatalogCarousel>
       </section>
       <section className="feature">
         <div className="shell feature-inner">

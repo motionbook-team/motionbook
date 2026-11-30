@@ -13,13 +13,10 @@ import {
 
 test("login return path accepts only A private routes", () => {
   for (const path of [
-    "/account",
     "/account/sales",
     "/mypage",
     "/expert/manage/profile",
-    "/expert/account",
     "/expert/manage",
-    "/admin/account",
     "/admin",
     "/admin/members",
     "/admin/expert-applications",
@@ -29,6 +26,9 @@ test("login return path accepts only A private routes", () => {
     assert.equal(memberReturnPath(path), path);
   for (const path of [
     undefined,
+    "/account",
+    "/expert/account",
+    "/admin/account",
     "https://example.com",
     "//example.com",
     "/\\example.com",
@@ -36,7 +36,7 @@ test("login return path accepts only A private routes", () => {
     {},
     "javascript:alert(1)",
   ])
-    assert.equal(memberReturnPath(path), "/account");
+    assert.equal(memberReturnPath(path), "/mypage");
 });
 
 test("login returns to the original workout or product with only supported route parameters", () => {
@@ -76,42 +76,44 @@ test("login returns to the original workout or product with only supported route
     "/history?tab=learning&tab=analysis",
     "/expert/manage?tab=unexpected",
   ]) {
-    assert.equal(memberReturnPath(invalid), "/account");
+    assert.equal(memberReturnPath(invalid), "/mypage");
     assert.equal(loginCancelPath(invalid), "/");
   }
 });
 
-test("account links expose only the current role's A workspace", () => {
-  assert.ok(
-    !memberLinks("USER").some(
-      ({ to }) => to.startsWith("/admin") || to.startsWith("/expert"),
-    ),
-  );
-  assert.ok(
-    memberLinks("EXPERT", true).some(({ to }) => to === "/expert/account"),
-  );
-  assert.ok(!memberLinks("EXPERT").some(({ to }) => to.startsWith("/admin")));
-  assert.ok(memberLinks("ADMIN").some(({ to }) => to === "/admin/members"));
+test("account settings are shared while workspace links stay role-specific", () => {
+  const userPaths = memberLinks("USER").map(({ to }) => to);
+  assert.ok(userPaths.includes("/library"));
+  assert.ok(userPaths.includes("/history"));
+  assert.ok(!userPaths.some((path) => path.startsWith("/admin")));
+  assert.ok(!userPaths.some((path) => path.startsWith("/expert")));
+
+  const expertPaths = memberLinks("USER", true).map(({ to }) => to);
+  assert.ok(expertPaths.includes("/expert/manage"));
+  assert.ok(expertPaths.includes("/experts"));
+  assert.ok(!expertPaths.includes("/expert/account"));
+
+  const adminPaths = memberLinks("ADMIN", true).map(({ to }) => to);
+  assert.ok(adminPaths.includes("/admin/members"));
+  assert.ok(adminPaths.includes("/admin/expert-applications"));
+  assert.ok(!adminPaths.includes("/admin/account"));
 });
 
-test("approved users keep member links and gain expert links without admin access", () => {
+test("approved users keep member links and gain expert tools without admin access", () => {
   const paths = memberLinks("USER", true).map(({ to }) => to);
-  for (const path of [
-    "/library",
-    "/history",
-    "/expert/account",
-    "/expert/manage",
-  ]) {
+  for (const path of ["/library", "/history", "/experts", "/expert/manage"]) {
     assert.ok(paths.includes(path));
   }
+  assert.ok(!paths.includes("/expert/account"));
   assert.ok(!paths.some((path) => path.startsWith("/admin")));
 });
 
-test("active administrators retain both expert and administrator links", () => {
+test("active administrators retain expert tools and administrator tools without a duplicate account page", () => {
   const paths = memberLinks("ADMIN", true).map(({ to }) => to);
   assert.ok(paths.includes("/expert/manage"));
   assert.ok(paths.includes("/admin/members"));
   assert.ok(paths.includes("/account/sales"));
+  assert.ok(!paths.includes("/admin/account"));
 });
 
 test("revoked members retain only read-only sales in their expert navigation", () => {
@@ -121,7 +123,10 @@ test("revoked members retain only read-only sales in their expert navigation", (
     assert.ok(paths.includes("/account/sales"));
     assert.ok(!paths.includes("/expert/manage"));
     assert.ok(!paths.includes("/expert/account"));
-    if (role === "ADMIN") assert.ok(paths.includes("/admin/members"));
+    if (role === "ADMIN") {
+      assert.ok(paths.includes("/admin/members"));
+      assert.ok(!paths.includes("/admin/account"));
+    }
   }
 });
 

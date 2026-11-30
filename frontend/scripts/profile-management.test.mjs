@@ -110,19 +110,21 @@ test("profile forms expose current values and accessible controls without exposi
       createElement(
         AuthContext.Provider,
         { value: { refresh: async () => member, expire() {} } },
-        createElement(ProfileManagement, { member }),
+        createElement(ProfileManagement, { member, memberType: "일반회원" }),
       ),
     ),
   );
   for (const label of [
-    "내 정보 관리",
-    "닉네임 저장",
-    "사진 등록·변경",
-    "사진 삭제",
+    "프로필 사진 편집",
+    "닉네임 수정",
     "비밀번호 변경",
+    "로그아웃",
   ])
     assert.ok(html.includes(label));
-  assert.ok(html.includes('value="운동회원"'));
-  assert.equal((html.match(/type="password"/g) ?? []).length, 3);
+  assert.ok(html.includes("<strong>운동회원</strong>"));
+  assert.equal((html.match(/type="password"/g) ?? []).length, 0);
   assert.ok(html.includes(member.profileImageUrl));
+  assert.ok(html.includes("<dialog"));
+  assert.ok(html.includes('aria-labelledby="profile-photo-title"'));
+  assert.ok(html.includes("프로필 사진 미리보기"));
 });

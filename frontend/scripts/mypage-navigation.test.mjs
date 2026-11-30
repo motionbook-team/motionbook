@@ -86,16 +86,10 @@ test("학습실·기록 메뉴를 마이페이지에 모으고 나머지 헤더�
         ),
       );
     const page = render(MyPage);
-    for (const [path, label] of [
-      ["/history", "내 운동 기록"],
-      ["/history?tab=learning", "구매 내역"],
-      ["/login", "로그인"],
-    ]) {
-      assert.ok(page.includes(`href="${path}"`));
-      assert.ok(page.includes(label));
-    }
-    assert.equal((page.match(/<li/g) ?? []).length, 2);
-    assert.match(page, /aria-labelledby="mypage-activity"/);
+    assert.match(page, /class="empty login-required-notice"/);
+    assert.match(page, /href="\/login"/);
+    assert.doesNotMatch(page, /href="\/history/);
+    assert.doesNotMatch(page, /aria-labelledby="mypage-activity"/);
     assert.doesNotMatch(page, /href="\/expert\/manage/);
     const memberPage = render(MyPage, {
       memberId: "test",
@@ -128,9 +122,13 @@ test("학습실·기록 메뉴를 마이페이지에 모으고 나머지 헤더�
       ])
         assert.ok(header.includes(label));
       assert.doesNotMatch(header, />운동 패키지</);
-      assert.ok(header.includes(member ? "내 계정" : "로그인하기"));
+      assert.ok(header.includes(member ? "마이페이지" : "로그인하기"));
     }
     assert.match(
+      render(Header, { memberId: "expert", role: "USER" }, "expert", "ACTIVE"),
+      /전문가 콘텐츠 센터/,
+    );
+    assert.doesNotMatch(
       render(Header, { memberId: "expert", role: "USER" }, "expert", "ACTIVE"),
       /전문가 개인 페이지/,
     );

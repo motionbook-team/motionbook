@@ -56,17 +56,18 @@ class ExpertPublicProfileService {
         this.images = images;
     }
 
-    ExpertApplicationService.Page<Card> list(String query, int page, int size) {
+    ExpertApplicationService.Page<Card> list(String query, int page, int size, String sort) {
         if (page < 0 || size < 1 || size > 100) throw MemberProfileFailure.invalid("페이지 값을 확인해 주세요.");
         String search = text(query, 100);
+        String order = "latest".equals(sort) ? "p.created_at DESC, p.member_id" : "lower(m.nickname), p.member_id";
         var rows = db.query("""
             SELECT p.member_id, m.nickname, p.specialties, p.bio,
                    p.show_profile_image AND m.profile_image_key IS NOT NULL AS has_photo
             """ + FROM_PUBLIC_PROFILE + VISIBLE + """
             AND strpos(lower(m.nickname), lower(?)) > 0
-            ORDER BY lower(m.nickname), p.member_id
+            ORDER BY %s
             LIMIT ? OFFSET ?
-            """, (row, index) -> {
+            """.formatted(order), (row, index) -> {
                 UUID id = row.getObject("member_id", UUID.class);
                 return new Card(id, row.getString("nickname"), specialties(row), row.getString("bio"), photoUrl(row, id));
             }, search, size + 1, (long) page * size);

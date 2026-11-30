@@ -6,10 +6,12 @@ import { commerceApi } from "../services/commerce.js";
 import { expertProfileApi } from "../services/expertProfiles.js";
 import { mergePublicCatalog } from "../services/publicCatalog.js";
 import { referenceApi } from "../services/references.js";
+import mockExperts from "../data/mockExperts.js";
 import styles from "./ExpertsPage.module.css";
 
 export default function ExpertDetailPage() {
   const { expertId } = useParams();
+  const mockProfile = mockExperts.find((item) => item.expertId === expertId);
   const [attempt, setAttempt] = useState(0);
   const [response, setResponse] = useState(null);
   const key = expertId + ":" + attempt;
@@ -20,6 +22,11 @@ export default function ExpertDetailPage() {
       if (!abort.signal.aborted) setResponse({ key, ...data });
     };
     async function load() {
+      if (mockProfile) {
+        update({ profile: mockProfile, items: [] });
+        return;
+      }
+
       let profile;
       try {
         profile = await expertProfileApi.detail(expertId, abort.signal);
@@ -48,7 +55,7 @@ export default function ExpertDetailPage() {
     }
     load();
     return () => abort.abort();
-  }, [expertId, key]);
+  }, [expertId, key, mockProfile]);
 
   const current = response?.key === key ? response : null;
   const expert = current?.profile;
@@ -89,6 +96,11 @@ export default function ExpertDetailPage() {
               )}
             </div>
           </div>
+          {expert.isMock && (
+            <p className={styles.mockNotice}>
+              데모용 가상 전문가 계정입니다. 실제 회원이나 자격 정보가 아닙니다.
+            </p>
+          )}
           <div className="expert-panel">
             {expert.bio && (
               <section>

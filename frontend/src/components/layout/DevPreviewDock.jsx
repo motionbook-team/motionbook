@@ -20,14 +20,14 @@ const groups = {
       { label: "전문가 찾기", to: "/experts" },
       { label: "자세 분석 시연", to: "/studio" },
       { label: "내 분석 기록", to: "/history" },
-      { label: "내 계정", to: "/account" },
+      { label: "마이페이지", to: "/mypage" },
     ],
   },
   expert: {
     label: "전문가",
     entry: "/expert/manage",
     pages: [
-      { label: "전문가 개인 페이지", to: "/expert/account" },
+      { label: "마이페이지", to: "/mypage" },
       { label: "전문가 콘텐츠 센터", to: "/expert/manage" },
       { label: "전문가 찾기", to: "/experts" },
       { label: "라이브러리", to: "/library" },
@@ -37,7 +37,7 @@ const groups = {
     label: "운영자",
     entry: "/admin",
     pages: [
-      { label: "관리자 개인 페이지", to: "/admin/account" },
+      { label: "마이페이지", to: "/mypage" },
       { label: "회원 조회", to: "/admin/members" },
       { label: "전문가 신청 심사", to: expertApplicationsPath },
       { label: "운영 관리", to: "/admin" },

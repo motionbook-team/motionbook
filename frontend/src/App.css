@@ -1264,6 +1264,14 @@ button:active {
   min-width: 0;
   text-align: left;
   padding: 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+.home-expert-card:hover .home-expert-info h3,
+.home-expert-card:focus-visible .home-expert-info h3 {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
 }
 .home-expert-photo {
   position: relative;
@@ -1282,7 +1290,7 @@ button:active {
 .home-expert-card:hover .home-expert-photo img {
   transform: scale(1.035);
 }
-.home-expert-photo > span {
+.home-expert-cta {
   position: absolute;
   right: 18px;
   bottom: 18px;
@@ -1291,6 +1299,18 @@ button:active {
   color: #293c30;
   font-size: 12px;
   font-weight: 800;
+}
+.expert-demo-badge {
+  position: absolute;
+  z-index: 1;
+  top: 14px;
+  left: 14px;
+  padding: 8px 10px;
+  background: var(--lime);
+  color: var(--forest);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
 }
 .home-expert-info {
   display: flex;
@@ -1359,6 +1379,7 @@ button:active {
   min-width: 0;
 }
 .expert-profile-photo {
+  position: relative;
   aspect-ratio: 3 / 4;
   overflow: hidden;
   background: #e1e4dc;
@@ -1403,11 +1424,17 @@ button:active {
   .expert-profile-card h2 {
     font-size: 20px;
   }
-  .home-expert-photo > span {
+  .home-expert-cta {
     right: 8px;
     bottom: 8px;
     padding: 8px;
     font-size: 10px;
+  }
+  .expert-demo-badge {
+    top: 8px;
+    left: 8px;
+    padding: 7px 8px;
+    font-size: 9px;
   }
 }
 @media (max-width: 420px) {

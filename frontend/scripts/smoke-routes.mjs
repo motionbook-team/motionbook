@@ -3,6 +3,7 @@
  * 브라우저를 띄우지 않고 모든 React 페이지를 서버 렌더링해 문법/누락 변수를 확인합니다.
  * 클릭·카메라 권한 등 실제 브라우저 동작은 별도 수동 확인이 필요합니다.
  */
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { MemoryRouter } from "react-router";
@@ -27,10 +28,10 @@ const routes = [
   ["/experts", "전문가 찾기"],
   ["/login", "로그인"],
   ["/signup", "회원가입"],
-  ["/account", "회원 정보를 확인하고 있습니다."],
+  ["/account", "__ACCOUNT_REDIRECT__"],
   ["/account/sales", "회원 정보를 확인하고 있습니다."],
-  ["/expert/account", "회원 정보를 확인하고 있습니다."],
-  ["/admin/account", "회원 정보를 확인하고 있습니다."],
+  ["/expert/account", "__ACCOUNT_REDIRECT__"],
+  ["/admin/account", "__ACCOUNT_REDIRECT__"],
   ["/admin/members", "회원 정보를 확인하고 있습니다."],
   ["/admin/expert-applications", "회원 정보를 확인하고 있습니다."],
   [
@@ -72,6 +73,10 @@ let failed = 0;
 try {
   // Vite가 JSX와 스타일 import를 변환한 모듈을 가져옵니다.
   const { default: App } = await vite.ssrLoadModule("/src/App.jsx");
+  const appSource = readFileSync(
+    new URL("../src/App.jsx", import.meta.url),
+    "utf8",
+  );
   const { default: StatusView } = await vite.ssrLoadModule(
     "/src/components/errors/StatusView.jsx",
   );
@@ -98,6 +103,20 @@ try {
         createElement(App),
       );
       const html = renderToString(tree);
+      if (expected === "__ACCOUNT_REDIRECT__") {
+        const routeStart = appSource.indexOf(`path="${path}"`);
+        const routeSource = appSource.slice(routeStart, routeStart + 160);
+        if (
+          routeStart < 0 ||
+          !routeSource.includes(
+            'element={<Navigate to="/mypage" replace />}',
+          ) ||
+          html.includes("회원 정보를 확인하고 있습니다.")
+        )
+          throw new Error("공통 계정 설정으로 이동하는 경로가 아닙니다.");
+        console.log("PASS redirect", path);
+        continue;
+      }
       if (!html.includes(expected))
         throw new Error("기대 문구 누락: " + expected);
       if (
@@ -119,7 +138,7 @@ try {
         throw new Error("푸시업 연구 화면의 분리 또는 연구용 고지 누락");
       if (
         path === "/mypage" &&
-        (!html.includes("회원 정보를 확인하고 있습니다.") ||
+        (!html.includes("로그인 상태를 확인하고 있습니다.") ||
           html.includes('href="/my-learning"') ||
           html.includes('href="/account/sales"'))
       )

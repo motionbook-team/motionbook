@@ -1,5 +1,10 @@
-.root { min-width: 0; position: relative; isolation: isolate; }
-.root::before, .root::after {
+.root {
+  min-width: 0;
+  position: relative;
+  isolation: isolate;
+}
+.root::before,
+.root::after {
   content: "";
   position: absolute;
   z-index: 1;
@@ -8,8 +13,14 @@
   width: 26px;
   pointer-events: none;
 }
-.root::before { left: -12px; background: linear-gradient(to right, #f7f8f5, transparent); }
-.root::after { right: -12px; background: linear-gradient(to left, #f7f8f5, transparent); }
+.root::before {
+  left: -12px;
+  background: linear-gradient(to right, #f7f8f5, transparent);
+}
+.root::after {
+  right: -12px;
+  background: linear-gradient(to left, #f7f8f5, transparent);
+}
 .viewport {
   overflow-x: auto;
   overflow-y: hidden;
@@ -20,9 +31,56 @@
   padding: 12px 12px 44px;
   margin: -12px -12px 0;
 }
-.controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; margin-top: 16px; color: #89938a; font-size: 11px; }
-.controls button { border: 1px solid #d7e0d5; border-radius: 8px; padding: 4px 12px; color: #293c30; background: #fff; font-size: 17px; }
-.controls button:hover, .controls button:focus-visible { background: #edf1e9; outline-color: #587c37; }
-@media (max-width: 520px) { .controls span { font-size: 10px; } }
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  margin-top: 16px;
+  color: #89938a;
+  font-size: 11px;
+}
+.controls button {
+  border: 1px solid #d7e0d5;
+  border-radius: 8px;
+  padding: 4px 12px;
+  color: #293c30;
+  background: #fff;
+  font-size: 17px;
+}
+.controls button:hover,
+.controls button:focus-visible {
+  background: #edf1e9;
+  outline-color: #587c37;
+}
+@media (max-width: 520px) {
+  .controls span {
+    font-size: 10px;
+  }
+}
 
-.viewport::-webkit-scrollbar { display: none; }
+.viewport::-webkit-scrollbar {
+  display: none;
+}
+
+/* Profile cards use the same horizontal browsing controls as the library. */
+.profileTrack {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 46px) / 3);
+  gap: 23px;
+  align-items: start;
+}
+@media (max-width: 800px) {
+  .profileTrack {
+    grid-auto-columns: calc((100% - 18px) / 2);
+    gap: 18px;
+  }
+}
+@media (max-width: 520px) {
+  .profileTrack {
+    grid-auto-columns: min(82%, 340px);
+    gap: 14px;
+  }
+}

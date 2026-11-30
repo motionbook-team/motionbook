@@ -43,8 +43,8 @@ export default function AdminMembersPage() {
   return (
     <main className="shell inner-page">
       <section className={styles.panel}>
-        <Link className={styles.back} to="/admin/account">
-          ← 관리자 개인 페이지
+        <Link className={styles.back} to="/mypage">
+          ← 마이페이지
         </Link>
         <div className="eyeline">MEMBER DIRECTORY</div>
         <h1>회원 조회</h1>

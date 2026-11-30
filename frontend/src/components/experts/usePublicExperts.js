@@ -1,17 +1,22 @@
 import { useEffect, useState } from "react";
 import { expertProfileApi } from "../../services/expertProfiles.js";
 
-export default function usePublicExperts(query = "", page = 0, size = 20) {
+export default function usePublicExperts(
+  query = "",
+  page = 0,
+  size = 20,
+  sort = "name",
+) {
   const [attempt, setAttempt] = useState(0);
   const [response, setResponse] = useState(null);
-  const key = JSON.stringify([query, page, size, attempt]);
+  const key = JSON.stringify([query, page, size, sort, attempt]);
 
   useEffect(() => {
     const abort = new AbortController();
     const timer = window.setTimeout(
       () => {
         expertProfileApi
-          .list({ query, page, size }, abort.signal)
+          .list({ query, page, size, sort }, abort.signal)
           .then((data) => {
             if (!abort.signal.aborted) setResponse({ key, data });
           })
@@ -25,7 +30,7 @@ export default function usePublicExperts(query = "", page = 0, size = 20) {
       window.clearTimeout(timer);
       abort.abort();
     };
-  }, [key, query, page, size]);
+  }, [key, query, page, size, sort]);
 
   const current = response?.key === key ? response : null;
   return {
