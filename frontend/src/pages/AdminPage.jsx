@@ -1,16 +1,13 @@
 import { Link } from "react-router";
-import AdminVideoPanel from "../components/videos/AdminVideoPanel.jsx";
 import { expertApplicationsPath } from "./memberNavigation.js";
 
 /** Account login and role assignment are provided by the account/auth owner. */
 export default function AdminPage() {
   return (
     <main className="shell inner-page">
-      <div className="eyeline">Administration / Exercise taxonomy</div>
+      <div className="eyeline">Administration / Workspace</div>
       <h1>관리자 화면</h1>
-      <p className="lead">
-        운동 분류, 전문가 신청 심사, 회원 조회를 관리합니다.
-      </p>
+      <p className="lead">회원 조회와 전문가 신청 심사를 관리합니다.</p>
       <div className="expert-grid">
         <section className="expert-panel">
           <h2>전문가 신청 심사</h2>
@@ -26,7 +23,6 @@ export default function AdminPage() {
             회원 목록
           </Link>
         </section>
-        <AdminVideoPanel />
       </div>
     </main>
   );

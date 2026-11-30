@@ -14,6 +14,7 @@ const routeTitles = {
   "/expert/manage": "콘텐츠 관리",
   "/my-learning": "구매한 콘텐츠",
   "/admin": "관리자 화면",
+  "/admin/videos": "영상 분류",
   "/mypage": "마이페이지",
 };
 
