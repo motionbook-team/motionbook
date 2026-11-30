@@ -22,7 +22,6 @@ import ReferenceDetailPage from "./pages/ReferenceDetailPage.jsx";
 import ComparePage from "./pages/ComparePage.jsx";
 import ExerciseDetailPage from "./pages/ExerciseDetailPage.jsx";
 import StudioPage from "./pages/StudioPage.jsx";
-import StudioPushupLabPage from "./pages/StudioPushupLabPage.jsx";
 import StudioEngineReport from "./pages/StudioEngineReport.jsx";
 import { getPageTitle } from "./services/pageTitles.js";
 import ReportPage from "./pages/ReportPage.jsx";
@@ -148,7 +147,7 @@ export default function App() {
                 <>
                   <Route
                     path="/studio/pushup-lab"
-                    element={<StudioPushupLabPage />}
+                    element={<Navigate to="/studio" replace />}
                   />
                   <Route
                     path="/studio/pushup-report"

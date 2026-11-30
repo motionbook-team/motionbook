@@ -102,3 +102,11 @@
 - 연구 데이터 경로 예시: `MOTIONBOOK_RESEARCH_DATA_DIR=C:\research\push_up\push_up`
 - 실행 환경 변수 예시: `MOTIONBOOK_STUDIO_RESEARCH_LAB_ENABLED=1`
 - 결과는 연구용 영상 단위 판정이며, 반복별 오류 진단이나 임상·전문가 수준의 검증 결과로 표현하지 않는다.
+
+## 2026-11-30 Studio 운동 선택 연동
+
+- 푸시업 연구 모델은 별도 `/studio/pushup-lab` 화면이 아니라 기존 `/studio`의 운동 선택 버튼에서 진입한다.
+- 개발 환경에서 푸시업 버튼을 누르면 기존 XGBoost 분석 입력 영역 대신 `YOLO26n + kinematic8` 모델 상태와 푸시업 영상 입력 영역을 표시한다.
+- 푸시업 패널이 실제 선택된 경우에만 `/studio-engine/model-status`를 호출한다. 다른 운동을 선택하면 기존 XGBoost 흐름을 유지한다.
+- 이전 `/studio/pushup-lab` 주소는 `/studio`로 이동시키며, 푸시업 분석 결과 화면 `/studio/pushup-report`는 유지한다.
+- YOLO 가중치와 kinematic8 모델 파일은 저장소에 존재하는 것을 확인했다. 모델 준비 상태 확인 후 실제 YOLO 추론은 영상 분석 요청에서 수행한다.

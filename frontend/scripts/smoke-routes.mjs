@@ -17,7 +17,7 @@ const routes = [
   ["/exercises/1", "스쿼트"],
   ["/exercises/2", "플랭크"],
   ["/studio", "자체 학습 AI 자세 분석"],
-  ["/studio/pushup-lab", "푸시업 자세 AI 연구 분석"],
+  ["/studio/pushup-lab", "__STUDIO_REDIRECT__"],
   ["/compare", "전문가 영상과 내 동작 비교"],
   [
     "/report?analysisId=00000000-0000-4000-8000-000000000011",
@@ -77,6 +77,14 @@ try {
     new URL("../src/App.jsx", import.meta.url),
     "utf8",
   );
+  const studioSource = readFileSync(
+    new URL("../src/pages/StudioPage.jsx", import.meta.url),
+    "utf8",
+  );
+  const pushupEnginePanelSource = readFileSync(
+    new URL("../src/pages/StudioPushupEnginePanel.jsx", import.meta.url),
+    "utf8",
+  );
   const { default: StatusView } = await vite.ssrLoadModule(
     "/src/components/errors/StatusView.jsx",
   );
@@ -103,6 +111,18 @@ try {
         createElement(App),
       );
       const html = renderToString(tree);
+      if (expected === "__STUDIO_REDIRECT__") {
+        const routeStart = appSource.indexOf('path="/studio/pushup-lab"');
+        const routeSource = appSource.slice(routeStart, routeStart + 180);
+        if (
+          routeStart < 0 ||
+          !routeSource.includes('to="/studio"') ||
+          appSource.includes("StudioPushupLabPage")
+        )
+          throw new Error("푸시업 연구실이 별도 화면으로 분리되어 있습니다.");
+        console.log("PASS redirect", path);
+        continue;
+      }
       if (expected === "__ACCOUNT_REDIRECT__") {
         const routeStart = appSource.indexOf(`path="${path}"`);
         const routeSource = appSource.slice(routeStart, routeStart + 160);
@@ -125,17 +145,18 @@ try {
           !html.includes("영상 파일 선택") ||
           !html.includes("카메라로 촬영") ||
           !html.includes("02</span> XGBoost 모델 상태") ||
+          !studioSource.includes("setPushupEngineSelected(") ||
+          !studioSource.includes('exercise.code === "PUSHUP"') ||
+          !studioSource.includes("pushupEngineActive ? (") ||
+          !studioSource.includes("<StudioPushupEnginePanel") ||
+          !pushupEnginePanelSource.includes('fetch(ENGINE + "/model-status"') ||
+          !pushupEnginePanelSource.includes("YOLO26n + kinematic8") ||
+          pushupEnginePanelSource.includes('id="pushup-lab"') ||
           html.includes("02</span> 기준 영상") ||
           html.includes("전문가 동작 영상 선택") ||
           html.includes("공통 동작 비교 / 정밀 분석"))
       )
         throw new Error("시연 화면의 기준 영상·썸네일·촬영 UI 조건 불충족");
-      if (
-        path === "/studio/pushup-lab" &&
-        (!html.includes("푸시업 자세 AI 연구 분석") ||
-          !html.includes("연구·실험용 기능"))
-      )
-        throw new Error("푸시업 연구 화면의 분리 또는 연구용 고지 누락");
       if (
         path === "/mypage" &&
         (!html.includes("로그인 상태를 확인하고 있습니다.") ||

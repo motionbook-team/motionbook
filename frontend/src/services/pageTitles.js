@@ -7,7 +7,6 @@ const routeTitles = {
   "/admin/members": "회원 관리",
   "/compare": "전문가 영상과 내 동작 비교",
   "/studio": "AI 자세 분석",
-  "/studio/pushup-lab": "푸시업 자세 연구",
   "/studio/pushup-report": "푸시업 분석 결과",
   "/precision": "AI 자세 분석",
   "/report": "운동 분석 리포트",

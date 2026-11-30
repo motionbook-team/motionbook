@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { useApp } from "../context/appContext.js";
 import CameraCapture from "../components/camera/CameraCapture.jsx";
+import StudioPushupEnginePanel from "./StudioPushupEnginePanel.jsx";
 import { analysisApi, studioModelApi } from "../services/analyses.js";
 import {
   isStudioModelReady,
@@ -29,6 +30,8 @@ export default function StudioPage() {
   const [uploadResult, setUploadResult] = useState(null);
   const [uploadError, setUploadError] = useState("");
   const [inputMode, setInputMode] = useState("upload");
+  const [pushupEngineSelected, setPushupEngineSelected] = useState(false);
+  const [pushupEngineBusy, setPushupEngineBusy] = useState(false);
   const activeRequest = useRef(0);
   const activeRun = useRef(null);
   const submissionLock = useRef(false);
@@ -38,6 +41,8 @@ export default function StudioPage() {
   const status = uploadResult?.status;
   const analysisId = uploadResult?.analysisId;
   const running = uploading || processing.includes(status);
+  const pushupEngineActive =
+    import.meta.env.DEV && pushupEngineSelected && item.code === "PUSHUP";
 
   const refreshModels = useCallback(async (signal) => {
     setModelsLoading(true);
@@ -197,14 +202,10 @@ export default function StudioPage() {
       <div className="eyeline">MotionBook AI Studio · Future technology</div>
       <h1>자체 학습 AI 자세 분석</h1>
       <p className="lead">
-        전문가 기준 영상 없이, 정상·오류 동작을 학습한 XGBoost 모델로 자세를
-        판별하는 미래 기술 시연입니다.
+        {pushupEngineActive
+          ? "YOLO26n 자세 추정과 kinematic8 학습 모델을 결합한 푸시업 연구 분석입니다."
+          : "전문가 기준 영상 없이, 정상·오류 동작을 학습한 XGBoost 모델로 자세를 판별하는 미래 기술 시연입니다."}
       </p>
-      {import.meta.env.DEV && (
-        <p className="fineprint">
-          <Link to="/studio/pushup-lab">푸시업 연구실 (실험 기능)</Link>
-        </p>
-      )}
       <div className="studio-grid">
         <div>
           <h2 className="step">
@@ -218,181 +219,200 @@ export default function StudioPage() {
                   type="button"
                   className={id === exercise.id ? "active" : ""}
                   key={exercise.id}
-                  disabled={running}
+                  disabled={running || pushupEngineBusy}
                   aria-pressed={id === exercise.id}
                   onClick={() => {
-                    if (!running) {
+                    if (!running && !pushupEngineBusy) {
                       clearAnalysis();
                       chooseFile(null);
                       I(exercise.id);
+                      setPushupEngineSelected(
+                        import.meta.env.DEV && exercise.code === "PUSHUP",
+                      );
                     }
                   }}
                 >
                   <img src={exercise.img} alt="" />
                   {exercise.name}
                   <small>
-                    {isStudioModelReady(model) ? "모델 준비 완료" : "준비 중"}
+                    {exercise.code === "PUSHUP" && import.meta.env.DEV
+                      ? pushupEngineActive
+                        ? "YOLO26n + kinematic8 선택됨"
+                        : "선택 시 연구 모델 불러오기"
+                      : isStudioModelReady(model)
+                        ? "모델 준비 완료"
+                        : "준비 중"}
                   </small>
                 </button>
               );
             })}
           </div>
 
-          <h2 className="step">
-            <span>02</span> XGBoost 모델 상태
-          </h2>
-          <div className="selected-video" role="status">
-            {modelsLoading ? (
-              <p>학습 모델을 확인하고 있습니다.</p>
-            ) : modelsError ? (
-              <p>모델 상태를 불러오지 못했습니다. {modelsError}</p>
-            ) : supported ? (
-              <>
-                <strong>{item.name} · 학습 모델 준비 완료</strong>
-                <p>모델 버전: {selectedModel.modelVersion}</p>
-                <p>
-                  촬영 방향:{" "}
-                  {selectedModel.cameraView === "FRONT" ? "정면" : "측면"}
-                </p>
-              </>
-            ) : (
-              <>
-                <strong>{item.name} 모델 준비 중</strong>
-                <p>
-                  학습과 검증을 완료한 모델이 등록되면 실제 분석이 활성화됩니다.
-                </p>
-              </>
-            )}
-            {!modelsLoading && !running && (
-              <button type="button" onClick={() => void refreshModels()}>
-                모델 상태 새로고침
-              </button>
-            )}
-          </div>
-
-          <h2 className="step">
-            <span>03</span> 운동 영상 준비
-          </h2>
-          <div className="capture-tabs">
-            <button
-              type="button"
-              className={inputMode === "upload" ? "active" : ""}
-              disabled={running}
-              onClick={() => setInputMode("upload")}
-            >
-              영상 파일 선택
-            </button>
-            <button
-              type="button"
-              className={inputMode === "camera" ? "active" : ""}
-              disabled={running}
-              onClick={() => setInputMode("camera")}
-            >
-              카메라로 촬영
-            </button>
-          </div>
-          {inputMode === "upload" ? (
-            <>
-              {file ? (
-                <div className="selected-video studio-upload-preview">
-                  <strong>선택한 영상: {file.name}</strong>
-                  {videoUrl && (
-                    <video
-                      src={videoUrl}
-                      controls
-                      playsInline
-                      preload="metadata"
-                    />
-                  )}
-                  <div className="selected-video-actions">
-                    <span>
-                      전문가 기준 영상 없이 자체 학습 모델로 분석합니다.
-                    </span>
-                    <button
-                      type="button"
-                      disabled={running}
-                      onClick={() => selectVideo(null)}
-                    >
-                      영상 삭제
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <label className="upload">
-                  <input
-                    type="file"
-                    accept="video/mp4,video/webm,video/quicktime"
-                    disabled={running}
-                    onChange={(e) => selectVideo(e.target.files?.[0] || null)}
-                  />
-                  <span className="upload-icon">↑</span>
-                  <strong>분석할 운동 영상을 선택하세요</strong>
-                  <small>MP4 · MOV · WebM, 최대 200MB</small>
-                  <span className="file-button">파일 선택</span>
-                </label>
-              )}
-              <label className="native-camera-label">
-                휴대폰 카메라로 촬영
-                <input
-                  type="file"
-                  accept="video/mp4,video/webm,video/quicktime"
-                  capture="environment"
-                  disabled={running}
-                  onChange={(e) => selectVideo(e.target.files?.[0] || null)}
-                />
-              </label>
-            </>
+          {pushupEngineActive ? (
+            <StudioPushupEnginePanel onBusyChange={setPushupEngineBusy} />
           ) : (
-            <CameraCapture
-              onRecorded={(recorded) => {
-                selectVideo(recorded);
-                setInputMode("upload");
-              }}
-            />
-          )}
-          <button
-            type="button"
-            className="button dark block"
-            disabled={!file?.size || !supported || modelsLoading || running}
-            onClick={() => void submit()}
-          >
-            {uploading
-              ? "영상 전송 중..."
-              : running
-                ? "XGBoost 분석 중..."
-                : "자체 AI 자세 분석 시작"}
-          </button>
-          {uploadError && <p role="alert">{uploadError}</p>}
-          {analysisId && (
-            <div className="selected-video" role="status">
-              <strong>{statusNames[status] || status}</strong>
-              <p>분석 번호: {analysisId}</p>
-              {["FAILED", "NOT_COMPARABLE"].includes(status) && (
-                <p>
-                  {uploadResult.errorMessage || "분석을 완료하지 못했습니다."}
-                </p>
-              )}
-              {status === "COMPLETED" && resultLoading && (
-                <p>결과를 불러오는 중입니다.</p>
-              )}
-              {status === "COMPLETED" &&
-                !resultLoading &&
-                !uploadResult.result && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void readResult(uploadResult, activeRequest.current)
-                    }
-                  >
-                    결과 다시 확인
+            <>
+              <h2 className="step">
+                <span>02</span> XGBoost 모델 상태
+              </h2>
+              <div className="selected-video" role="status">
+                {modelsLoading ? (
+                  <p>학습 모델을 확인하고 있습니다.</p>
+                ) : modelsError ? (
+                  <p>모델 상태를 불러오지 못했습니다. {modelsError}</p>
+                ) : supported ? (
+                  <>
+                    <strong>{item.name} · 학습 모델 준비 완료</strong>
+                    <p>모델 버전: {selectedModel.modelVersion}</p>
+                    <p>
+                      촬영 방향:{" "}
+                      {selectedModel.cameraView === "FRONT" ? "정면" : "측면"}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <strong>{item.name} 모델 준비 중</strong>
+                    <p>
+                      학습과 검증을 완료한 모델이 등록되면 실제 분석이
+                      활성화됩니다.
+                    </p>
+                  </>
+                )}
+                {!modelsLoading && !running && (
+                  <button type="button" onClick={() => void refreshModels()}>
+                    모델 상태 새로고침
                   </button>
                 )}
-            </div>
+              </div>
+
+              <h2 className="step">
+                <span>03</span> 운동 영상 준비
+              </h2>
+              <div className="capture-tabs">
+                <button
+                  type="button"
+                  className={inputMode === "upload" ? "active" : ""}
+                  disabled={running}
+                  onClick={() => setInputMode("upload")}
+                >
+                  영상 파일 선택
+                </button>
+                <button
+                  type="button"
+                  className={inputMode === "camera" ? "active" : ""}
+                  disabled={running}
+                  onClick={() => setInputMode("camera")}
+                >
+                  카메라로 촬영
+                </button>
+              </div>
+              {inputMode === "upload" ? (
+                <>
+                  {file ? (
+                    <div className="selected-video studio-upload-preview">
+                      <strong>선택한 영상: {file.name}</strong>
+                      {videoUrl && (
+                        <video
+                          src={videoUrl}
+                          controls
+                          playsInline
+                          preload="metadata"
+                        />
+                      )}
+                      <div className="selected-video-actions">
+                        <span>
+                          전문가 기준 영상 없이 자체 학습 모델로 분석합니다.
+                        </span>
+                        <button
+                          type="button"
+                          disabled={running}
+                          onClick={() => selectVideo(null)}
+                        >
+                          영상 삭제
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <label className="upload">
+                      <input
+                        type="file"
+                        accept="video/mp4,video/webm,video/quicktime"
+                        disabled={running}
+                        onChange={(e) =>
+                          selectVideo(e.target.files?.[0] || null)
+                        }
+                      />
+                      <span className="upload-icon">↑</span>
+                      <strong>분석할 운동 영상을 선택하세요</strong>
+                      <small>MP4 · MOV · WebM, 최대 200MB</small>
+                      <span className="file-button">파일 선택</span>
+                    </label>
+                  )}
+                  <label className="native-camera-label">
+                    휴대폰 카메라로 촬영
+                    <input
+                      type="file"
+                      accept="video/mp4,video/webm,video/quicktime"
+                      capture="environment"
+                      disabled={running}
+                      onChange={(e) => selectVideo(e.target.files?.[0] || null)}
+                    />
+                  </label>
+                </>
+              ) : (
+                <CameraCapture
+                  onRecorded={(recorded) => {
+                    selectVideo(recorded);
+                    setInputMode("upload");
+                  }}
+                />
+              )}
+              <button
+                type="button"
+                className="button dark block"
+                disabled={!file?.size || !supported || modelsLoading || running}
+                onClick={() => void submit()}
+              >
+                {uploading
+                  ? "영상 전송 중..."
+                  : running
+                    ? "XGBoost 분석 중..."
+                    : "자체 AI 자세 분석 시작"}
+              </button>
+              {uploadError && <p role="alert">{uploadError}</p>}
+              {analysisId && (
+                <div className="selected-video" role="status">
+                  <strong>{statusNames[status] || status}</strong>
+                  <p>분석 번호: {analysisId}</p>
+                  {["FAILED", "NOT_COMPARABLE"].includes(status) && (
+                    <p>
+                      {uploadResult.errorMessage ||
+                        "분석을 완료하지 못했습니다."}
+                    </p>
+                  )}
+                  {status === "COMPLETED" && resultLoading && (
+                    <p>결과를 불러오는 중입니다.</p>
+                  )}
+                  {status === "COMPLETED" &&
+                    !resultLoading &&
+                    !uploadResult.result && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void readResult(uploadResult, activeRequest.current)
+                        }
+                      >
+                        결과 다시 확인
+                      </button>
+                    )}
+                </div>
+              )}
+              <p className="fineprint">
+                이 페이지는 자체 학습 AI의 미래 기술 시연으로, 기존 전문가 영상
+                비교 서비스와 독립적으로 운영됩니다.
+              </p>
+            </>
           )}
-          <p className="fineprint">
-            이 페이지는 자체 학습 AI의 미래 기술 시연으로, 기존 전문가 영상 비교
-            서비스와 독립적으로 운영됩니다.
-          </p>
         </div>
         <aside className="tips">
           <img src={item.img} alt={item.name + " 운동"} />
@@ -400,7 +420,12 @@ export default function StudioPage() {
             <div className="eyeline">촬영 가이드</div>
             <h2>{item.name}</h2>
             <p>
-              카메라를 {selectedModel?.cameraView === "FRONT" ? "정면" : "측면"}
+              카메라를{" "}
+              {pushupEngineActive
+                ? "측면"
+                : selectedModel?.cameraView === "FRONT"
+                  ? "정면"
+                  : "측면"}
               에 고정하고 전신이 보이게 촬영해 주세요.
             </p>
             <ul>
