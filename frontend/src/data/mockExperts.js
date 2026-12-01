@@ -1,6 +1,6 @@
 const mockExperts = [
   {
-    expertId: "mock-expert-01",
+    expertId: "e107566f-77ce-43c2-8a72-2d807a252441",
     displayName: "김도윤",
     profileImageUrl: "/mock-expert-1.jpg",
     specialties: ["웨이트 트레이닝", "스쿼트"],
@@ -12,7 +12,7 @@ const mockExperts = [
     isMock: true,
   },
   {
-    expertId: "mock-expert-02",
+    expertId: "a1000000-0000-4000-8000-000000000002",
     displayName: "이서연",
     profileImageUrl: "/mock-expert-2.jpg",
     specialties: ["필라테스", "코어 컨디셔닝"],
@@ -24,7 +24,7 @@ const mockExperts = [
     isMock: true,
   },
   {
-    expertId: "mock-expert-03",
+    expertId: "a1000000-0000-4000-8000-000000000003",
     displayName: "박준호",
     profileImageUrl: "/mock-expert-3.jpg",
     specialties: ["러닝", "러닝 폼"],
@@ -36,7 +36,7 @@ const mockExperts = [
     isMock: true,
   },
   {
-    expertId: "mock-expert-04",
+    expertId: "a1000000-0000-4000-8000-000000000004",
     displayName: "최민지",
     profileImageUrl: "/mock-expert-4.jpg",
     specialties: ["요가", "모빌리티"],
@@ -48,10 +48,10 @@ const mockExperts = [
     isMock: true,
   },
   {
-    expertId: "mock-expert-05",
+    expertId: "a1000000-0000-4000-8000-000000000005",
     displayName: "정우진",
     profileImageUrl: "/mock-expert-5.jpg",
-    specialties: ["스트렝스", "데드리프트"],
+    specialties: ["스트렝스", "데드리프트", "바벨 트레이닝"],
     bio: "전신 협응과 힘 전달에 집중한 바벨 트레이닝을 다룹니다.",
     experienceSummary: "데모 경력: 스트렝스 및 바벨 기본기 지도",
     coachingPhilosophy:
@@ -60,7 +60,7 @@ const mockExperts = [
     isMock: true,
   },
   {
-    expertId: "mock-expert-06",
+    expertId: "a1000000-0000-4000-8000-000000000006",
     displayName: "한유나",
     profileImageUrl: "/mock-expert-6.jpg",
     specialties: ["댄스", "바디 컨트롤"],

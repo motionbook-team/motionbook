@@ -4,6 +4,7 @@ import {
   videoThumbnailUrl,
   packageThumbnailUrl,
 } from "../../services/thumbnails.js";
+import { getMockContentPresentation } from "../../data/mockExpertPresentation.js";
 
 /**
  * Shared media surface for single videos and packages.
@@ -30,13 +31,16 @@ export default function ContentPoster({
     : ownerExpertId
       ? referenceApi.previewUrl(videoId, ownerExpertId)
       : referenceApi.publicVideoUrl(videoId);
+  const presentation = getMockContentPresentation(item);
   const coverSrc = isPackage
-    ? packageThumbnailUrl(item.packageId)
-    : getThumbnail(videoId) || videoThumbnailUrl(videoId);
+    ? presentation?.thumbnail || packageThumbnailUrl(item.packageId)
+    : getThumbnail(videoId) ||
+      presentation?.thumbnail ||
+      videoThumbnailUrl(videoId);
 
   return (
     <div className={className}>
-      {videoId && canPreview && (
+      {videoId && canPreview && !presentation && (
         <video
           className={videoClassName}
           src={mediaSrc}

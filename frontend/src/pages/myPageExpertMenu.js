@@ -21,8 +21,10 @@ const expertMenus = {
     description: "심사가 완료되면 이곳에서 자격 상태를 확인할 수 있습니다.",
   },
   REJECTED: {
-    status: "전문가 신청 거절",
-    description: "전문가 재신청 기준을 준비 중입니다.",
+    status: "재심사 신청 가능",
+    description:
+      "기존 거절 이력은 보존됩니다. 새 신청을 접수해 전문가 심사를 다시 요청할 수 있습니다.",
+    canApply: true,
   },
   NONE: {
     status: "전문가 자격 없음",

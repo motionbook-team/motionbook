@@ -3,7 +3,10 @@ import { Link } from "react-router";
 import ExpertPhoto from "../components/experts/ExpertPhoto.jsx";
 import ExpertState from "../components/experts/ExpertState.jsx";
 import usePublicExperts from "../components/experts/usePublicExperts.js";
-import { searchMockExperts } from "../data/mockExperts.js";
+import {
+  getMockExpertPresentation,
+  isDemoExpert,
+} from "../data/mockExpertPresentation.js";
 import styles from "./ExpertsPage.module.css";
 
 export default function ExpertsPage() {
@@ -14,8 +17,7 @@ export default function ExpertsPage() {
     page,
   );
 
-  const demoItems = page === 0 ? searchMockExperts(query) : [];
-  const visibleItems = [...items, ...demoItems];
+  const visibleItems = items;
 
   function search(value) {
     setQuery(value);
@@ -40,15 +42,6 @@ export default function ExpertsPage() {
           />
         </label>
       </div>
-      <p className={styles.demoNotice}>
-        MOCK 표시는 화면 확인을 위한 가상 계정이며 실제 회원이나 자격 정보가
-        아닙니다.
-      </p>
-      {error && visibleItems.length > 0 && (
-        <p className={styles.apiNotice} role="status">
-          실제 등록 전문가를 불러오지 못해 가상 계정만 표시하고 있습니다.
-        </p>
-      )}
       {loading && visibleItems.length === 0 ? (
         <p role="status">전문가를 불러오는 중입니다.</p>
       ) : error && visibleItems.length === 0 ? (
@@ -64,10 +57,13 @@ export default function ExpertsPage() {
               <div className={"expert-profile-photo " + styles.profilePhoto}>
                 <ExpertPhoto
                   name={expert.displayName}
-                  url={expert.profileImageUrl}
+                  url={
+                    expert.profileImageUrl ||
+                    getMockExpertPresentation(expert)?.profileImage
+                  }
                 />
-                {expert.isMock && (
-                  <span className="expert-demo-badge">MOCK</span>
+                {isDemoExpert(expert.expertId) && (
+                  <span className="expert-demo-badge">DEMO</span>
                 )}
               </div>
               <span className="home-expert-field">
