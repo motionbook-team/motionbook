@@ -162,6 +162,49 @@ class AnalysisResultControllerTest {
     }
 
     @Test
+    void ownerCanReadNotComparablePlankObservationAndListedArtifacts() throws Exception {
+        UUID id = job(alice, PRECISION, "NOT_COMPARABLE");
+        db.update("""
+            UPDATE user_video_uploads SET exercise_id = 'PLANK'
+            WHERE upload_id = (SELECT upload_id FROM analysis_jobs WHERE analysis_id = ?)
+            """, id);
+        byte[] bytes = "set_id,observed_support_seconds\n1,8.0\n".getBytes(StandardCharsets.UTF_8);
+        Path artifact = uploads.resolve("runs").resolve(id.toString()).resolve("analysis").resolve("sets.csv");
+        Files.createDirectories(artifact.getParent());
+        Files.write(artifact, bytes);
+        String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        String artifacts = JsonMapper.builder().build().writeValueAsString(List.of(
+            java.util.Map.of(
+                "key", "SETS",
+                "mediaType", "text/csv",
+                "sizeBytes", bytes.length,
+                "sha256", hash
+            )
+        ));
+        db.update("""
+            INSERT INTO motionbook_analysis_results
+                (analysis_id, exercise_id, score, feedback_json, result_kind,
+                 result_schema_version, algorithm_version, plank_details_json, artifacts_json)
+            VALUES (?, 'PLANK', NULL, '[]', 'OBSERVATION', 1, 'plank-research-v1',
+                    '{"observationStatus":"INSUFFICIENT_OBSERVATION"}', ?)
+            """, id, artifacts);
+
+        mvc.perform(get(RESULT, id).session(session(alice)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.exerciseId").value("PLANK"))
+            .andExpect(jsonPath("$.resultKind").value("OBSERVATION"))
+            .andExpect(jsonPath("$.score").value(org.hamcrest.Matchers.nullValue()))
+            .andExpect(jsonPath("$.plankDetails.observationStatus").value("INSUFFICIENT_OBSERVATION"));
+        mvc.perform(get("/api/analyses/{id}/artifacts/SETS", id).session(session(alice)))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType("text/csv"))
+            .andExpect(content().bytes(bytes));
+        mvc.perform(get(RESULT, id).session(session(bob))).andExpect(status().isNotFound());
+        mvc.perform(get(RESULT, id).session(session(admin))).andExpect(status().isNotFound());
+        mvc.perform(get(RESULT, id)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void otherMemberAdminAndAnonymousCannotReadOrDistinguishResultState() throws Exception {
         UUID completed = job(alice, COMMON, "COMPLETED");
         UUID queued = job(alice, PRECISION, "QUEUED");
