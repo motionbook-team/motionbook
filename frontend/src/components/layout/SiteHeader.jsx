@@ -4,15 +4,16 @@ import { useApp } from "../../context/appContext.js";
 import { useAuth } from "../../context/authContext.js";
 import { useExpertQualification } from "../../context/expertQualificationContext.js";
 import {
+  activateWorkspace,
   expertApplicationsPath,
   memberWorkspaces,
 } from "../../pages/memberNavigation.js";
 import useLoginReturn from "../useLoginReturn.js";
 
 const groups = [
-  { key: "user", label: "사용자", entry: "/" },
-  { key: "expert", label: "전문가", entry: "/expert/manage" },
-  { key: "admin", label: "관리자", entry: "/mypage#admin" },
+  { key: "user", label: "사용자" },
+  { key: "expert", label: "전문가" },
+  { key: "admin", label: "관리자" },
 ];
 
 export default function SiteHeader() {
@@ -43,9 +44,8 @@ export default function SiteHeader() {
     navigate(to);
   }
   function preview(next) {
-    if (!workspaces.includes(next)) return;
-    SetRole(next);
-    path(groups.find((group) => group.key === next).entry);
+    if (!activateWorkspace(next, workspaces, SetRole)) return;
+    setMenu(false);
   }
 
   const workspaceButtons = permitted.map(({ key, label }) => (
