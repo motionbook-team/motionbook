@@ -13,6 +13,7 @@ import { isUsableCommonReference } from "../services/analysisReport.js";
 import { referenceApi } from "../services/references.js";
 import { commerceApi } from "../services/commerce.js";
 import { useAuth } from "../context/authContext.js";
+import LoginRequiredNotice from "../components/members/LoginRequiredNotice.jsx";
 import useLoginReturn from "../components/useLoginReturn.js";
 import { isLoginReturnId } from "./memberNavigation.js";
 import styles from "./ComparePage.module.css";
@@ -370,23 +371,17 @@ export default function ComparePage() {
 
   if (sessionLoading || !memberId) {
     return (
-      <main className="shell inner-page">
+      <main className="shell inner-page history">
         <h1>
           {precision ? "운동 정밀 자세 분석" : "전문가 영상과 내 동작 비교"}
         </h1>
         {sessionLoading ? (
           <p role="status">로그인 상태를 확인하고 있습니다.</p>
         ) : (
-          <>
-            <p>공통·정밀 분석을 시작하려면 로그인해 주세요.</p>
-            <button
-              type="button"
-              className="button dark"
-              onClick={() => login()}
-            >
-              로그인하고 분석하기
-            </button>
-          </>
+          <LoginRequiredNotice
+            description="로그인하면 선택한 전문가 영상을 시청할 수 있습니다."
+            returnPath={compareReturn}
+          />
         )}
       </main>
     );

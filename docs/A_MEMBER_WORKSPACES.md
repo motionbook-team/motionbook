@@ -75,7 +75,15 @@ UUID memberId = member.memberId();
 | `/admin` | ADMIN | 기존 관리자 진입 주소. `/mypage#admin`으로 이동 |
 | `/admin/members` | ADMIN | 검색, 역할 필터, 페이지 이동, 상세 진입 |
 | `/admin/members/:memberId` | ADMIN | 읽기 전용 회원 상세 |
-| `/admin/expert-applications` | ADMIN | 전문가 신청 심사 목록·상세 |
+| `/admin/expert-applications` | ADMIN | 전문가 신청 심사 목록·상세 및 재심사 |
+
+거절된 신청은 삭제하지 않고 새 신청을 생성해 이전 신청과 연결합니다.
+관리자는 PENDING 및 REJECTED 상태의 신청을 조회할 수 있습니다.
+회원 재신청은 `POST /api/expert-applications`로 처리하며,
+관리자는 `GET /api/admin/expert-applications?status=REJECTED`로 거절된 신청을 조회한 뒤
+`POST /api/admin/expert-applications/{applicationId}/reapply`로 재심사를 요청할 수 있습니다.
+이전 신청은 `previous_application_id`, 재심사 요청자는 `reopened_by`,
+요청 경로는 `reapplication_source`에 기록합니다. 회원별 PENDING 신청은 동시에 1건만 허용합니다.
 | `/admin/videos` | ADMIN | 영상 분류 전용 작업실 |
 
 미인증 사용자는 로그인 후 요청했던 A 경로로 돌아옵니다. 허용된 A 내부 경로만 복귀 대상으로

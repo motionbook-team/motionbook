@@ -1,7 +1,7 @@
 param(
     [switch]$Status,
     [switch]$NoBrowser,
-    [ValidateSet('All', 'Frontend', 'Backend', 'AI')]
+    [ValidateSet('All', 'Frontend', 'Backend', 'AI', 'PLANK')]
     [string]$Service = 'All'
 )
 
@@ -40,7 +40,8 @@ function Show-Status {
     foreach ($entry in @(
         @{ Name = 'Frontend'; Port = 5173; Url = 'http://127.0.0.1:5173' },
         @{ Name = 'Backend'; Port = 8081; Url = 'http://127.0.0.1:8081' },
-        @{ Name = 'AI'; Port = 8000; Url = 'http://127.0.0.1:8000/internal/health' }
+        @{ Name = 'AI'; Port = 8000; Url = 'http://127.0.0.1:8000/internal/health' },
+        @{ Name = 'PLANK'; Port = 8769; Url = 'http://127.0.0.1:8769' }
     )) {
         $state = if (Test-Port $entry.Port) { 'RUNNING' } else { 'STOPPED' }
         Write-Host ("{0,-8} | {1,4} | {2,-7} | {3}" -f $entry.Name, $entry.Port, $state, $entry.Url)
@@ -132,6 +133,17 @@ function Run-Service([string]$name) {
             & $python -m uvicorn server.app:app --host 127.0.0.1 --port 8000 --workers 1
             if ($LASTEXITCODE -ne 0) { throw 'AI exited with an error.' }
         }
+        'PLANK' {
+            if ([string]::IsNullOrWhiteSpace($env:MOTIONBOOK_PLANK_INTERNAL_KEY)) {
+                throw 'MOTIONBOOK_PLANK_INTERNAL_KEY is required.'
+            }
+            if ([string]::IsNullOrWhiteSpace($env:MOTIONBOOK_PLANK_PROTOTYPE_DIR)) {
+                throw 'MOTIONBOOK_PLANK_PROTOTYPE_DIR must point to the unchanged PLANK research CLI.'
+            }
+            $launcher = Join-Path $root 'ai-server/run-plank-service.ps1'
+            & $launcher
+            if ($LASTEXITCODE -ne 0) { throw 'PLANK service exited with an error.' }
+        }
     }
 }
 
@@ -154,6 +166,12 @@ $services = @(
     @{ Name = 'Backend'; Port = 8081 },
     @{ Name = 'AI'; Port = 8000 }
 )
+if (-not [string]::IsNullOrWhiteSpace($env:MOTIONBOOK_PLANK_INTERNAL_KEY) -and
+    -not [string]::IsNullOrWhiteSpace($env:MOTIONBOOK_PLANK_PROTOTYPE_DIR)) {
+    $services += @{ Name = 'PLANK'; Port = 8769 }
+} else {
+    Write-Host 'Skipping PLANK: set MOTIONBOOK_PLANK_INTERNAL_KEY and MOTIONBOOK_PLANK_PROTOTYPE_DIR to enable it.'
+}
 foreach ($entry in $services) {
     if (Test-Port $entry.Port) {
         Write-Host ("Skipping {0}: port {1} is already in use." -f $entry.Name, $entry.Port)

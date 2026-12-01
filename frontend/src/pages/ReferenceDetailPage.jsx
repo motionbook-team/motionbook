@@ -4,7 +4,12 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { referenceApi } from "../services/references.js";
 import { commerceApi } from "../services/commerce.js";
+import { expertProfileApi } from "../services/expertProfiles.js";
+import { mockExpertForReference } from "../data/mockExpertAssignments.js";
+import { getMockExpertPresentation } from "../data/mockExpertPresentation.js";
 import ContentVideoPlayer from "../components/videos/ContentVideoPlayer.jsx";
+import ExpertPhoto from "../components/experts/ExpertPhoto.jsx";
+import LoginRequiredNotice from "../components/members/LoginRequiredNotice.jsx";
 import KakaoPayButton from "../components/videos/KakaoPayButton.jsx";
 import { useAuth } from "../context/authContext.js";
 import useLoginReturn from "../components/useLoginReturn.js";
@@ -35,6 +40,8 @@ export default function ReferenceDetailPage() {
   const login = useLoginReturn();
   const [access, setAccess] = useState(null);
   const [productSale, setProductSale] = useState(null);
+  const [expertProfile, setExpertProfile] = useState(null);
+  const [expertProfileStatus, setExpertProfileStatus] = useState("loading");
   const [purchaseNotice, setPurchaseNotice] = useState("");
   const [video, setVideo] = useState(null);
   const [feedback, setFeedback] = useState(blank);
@@ -42,6 +49,7 @@ export default function ReferenceDetailPage() {
   const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showVideoLoginNotice, setShowVideoLoginNotice] = useState(false);
   const [rating, setRating] = useState(5);
   const [review, setReview] = useState("");
   const [comment, setComment] = useState("");
@@ -66,6 +74,23 @@ export default function ReferenceDetailPage() {
           sale = await commerceApi.productSaleStatus(id).catch(() => null);
         }
         if (!alive) return;
+        setExpertProfile(null);
+        setExpertProfileStatus("loading");
+        const assignedExpert = mockExpertForReference(item.referenceId);
+        expertProfileApi
+          .detail(assignedExpert?.expertId ?? item.expertId)
+          .then((profile) => {
+            if (!alive) return;
+            setExpertProfile(profile);
+            setExpertProfileStatus("ready");
+          })
+          .catch((profileError) => {
+            if (!alive) return;
+            setExpertProfile(null);
+            setExpertProfileStatus(
+              profileError.status === 404 ? "unpublished" : "error",
+            );
+          });
         setProductSale(sale);
         setAccess(rights);
         setVideo(item);
@@ -99,6 +124,10 @@ export default function ReferenceDetailPage() {
   }
 
   function startPractice() {
+    if (!member) {
+      setShowVideoLoginNotice(true);
+      return;
+    }
     if (!isUsableCommonReference(video, access?.accessible)) return;
     navigate("/compare?referenceId=" + encodeURIComponent(video.referenceId));
   }
@@ -342,8 +371,66 @@ export default function ReferenceDetailPage() {
           )}
         </section>
         <aside className="motion-side">
-          <section className="motion-side-card">
-            <p className="motion-hint">전문가 정보가 연동될 영역입니다</p>
+          <section className="motion-side-card motion-expert-summary">
+            {expertProfileStatus === "ready" && expertProfile ? (
+              <Link
+                className="motion-expert-summary-link"
+                to={"/experts/" + expertProfile.expertId}
+                aria-label={expertProfile.displayName + " 전문가 프로필 보기"}
+              >
+                <span className="motion-expert-summary-avatar">
+                  <ExpertPhoto
+                    name={expertProfile.displayName}
+                    url={
+                      expertProfile.profileImageUrl ||
+                      getMockExpertPresentation(expertProfile)?.profileImage
+                    }
+                  />
+                </span>
+                <span className="motion-expert-summary-copy">
+                  <span className="motion-expert-summary-label">
+                    이 영상의 전문가
+                  </span>
+                  <strong>{expertProfile.displayName}</strong>
+                  <span className="motion-expert-summary-specialty">
+                    {expertProfile.specialties?.slice(0, 2).join(" · ") ||
+                      expertProfile.bio ||
+                      "전문가 프로필 보기"}
+                  </span>
+                </span>
+                <span
+                  className="motion-expert-summary-arrow"
+                  aria-hidden="true"
+                >
+                  ↗
+                </span>
+              </Link>
+            ) : (
+              <div
+                className="motion-expert-summary-empty"
+                role={expertProfileStatus === "loading" ? "status" : undefined}
+              >
+                <span className="motion-expert-summary-mark" aria-hidden="true">
+                  전
+                </span>
+                <span className="motion-expert-summary-empty-copy">
+                  <strong>
+                    {expertProfileStatus === "loading"
+                      ? "전문가 정보 확인 중"
+                      : expertProfileStatus === "unpublished"
+                        ? "전문가 프로필 미공개"
+                        : "전문가 정보를 불러오지 못했습니다"}
+                  </strong>
+                  <small>
+                    {expertProfileStatus === "loading"
+                      ? "잠시만 기다려 주세요."
+                      : expertProfileStatus === "unpublished"
+                        ? "공개된 프로필이 등록되면 표시됩니다."
+                        : "잠시 후 다시 확인해 주세요."}
+                  </small>
+                </span>
+              </div>
+            )}
           </section>
           <section className="motion-side-card">
             <div className="motion-purchase">
@@ -363,22 +450,29 @@ export default function ReferenceDetailPage() {
               전문가 영상 시청과 해당 영상을 기준으로 한 AI 비교 분석
               이용권입니다.
             </p>
-            <button
-              className="motion-cta"
-              type="button"
-              disabled={!comparable}
-              onClick={startPractice}
-            >
-              {comparable
-                ? "이 영상과 내 동작 비교하기 ↗"
-                : free
-                  ? "기준 영상 분석 준비 중"
-                  : canView
+            {showVideoLoginNotice ? (
+              <LoginRequiredNotice
+                description="기준 영상은 로그인 없이 시청할 수 있습니다. 내 자세를 등록해 이 영상과 비교하려면 로그인해 주세요."
+                returnPath={"/videos/" + video.referenceId}
+              />
+            ) : (
+              <button
+                className="motion-cta"
+                type="button"
+                disabled={!comparable}
+                onClick={startPractice}
+              >
+                {comparable
+                  ? "이 영상과 내 동작 비교하기 ↗"
+                  : free
                     ? "기준 영상 분석 준비 중"
-                    : packageOnly
-                      ? "패키지 이용권 필요"
-                      : "구매 후 이용 가능"}
-            </button>
+                    : canView
+                      ? "기준 영상 분석 준비 중"
+                      : packageOnly
+                        ? "패키지 이용권 필요"
+                        : "구매 후 이용 가능"}
+              </button>
+            )}
             {!canView && !free && access?.individuallyPurchasable === false && (
               <p>현재 개별 구매할 수 없는 영상입니다.</p>
             )}

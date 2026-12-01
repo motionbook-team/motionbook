@@ -78,6 +78,9 @@ class ExpertApplicationPostgresTest {
         assertEquals(1, db.queryForObject("""
             SELECT count(*) FROM flyway_schema_history WHERE version = '19' AND success
             """, Integer.class));
+        assertEquals(1, db.queryForObject("""
+            SELECT count(*) FROM flyway_schema_history WHERE version = '24' AND success
+            """, Integer.class));
         mvc = MockMvcBuilders.webAppContextSetup(context).build();
         member(user, "USER");
         member(other, "USER");
@@ -151,17 +154,77 @@ class ExpertApplicationPostgresTest {
 
     @Test
     void pendingAndRejectedSubmissionsAreHandledSeparately() throws Exception {
-        UUID id = submit(user);
+        UUID rejectedId = submit(user);
         mvc.perform(post(APPLICATIONS).session(session(user)).header(HEADER, "1"))
             .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("APPLICATION_PENDING"));
-        mvc.perform(post(ADMIN + "/" + id + "/reject").session(session(admin)).header(HEADER, "1"))
+        mvc.perform(post(ADMIN + "/" + rejectedId + "/reject").session(session(admin)).header(HEADER, "1"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("REJECTED"));
         assertEquals(0, qualificationCount(user));
+
+        var response = mvc.perform(post(APPLICATIONS).session(session(user)).header(HEADER, "1"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.status").value("PENDING"))
+            .andExpect(jsonPath("$.previousApplicationId").value(rejectedId.toString()))
+            .andExpect(jsonPath("$.reapplicationSource").value("MEMBER"))
+            .andExpect(jsonPath("$.reviewedBy").doesNotExist())
+            .andReturn();
+        UUID reapplicationId = jsonId(response.getResponse().getContentAsString(), "applicationId");
+
+        assertNotEquals(rejectedId, reapplicationId);
+        assertEquals("REJECTED", statusOf(rejectedId));
+        assertEquals("PENDING", statusOf(reapplicationId));
         mvc.perform(post(APPLICATIONS).session(session(user)).header(HEADER, "1"))
-            .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("REAPPLICATION_POLICY_PENDING"));
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("APPLICATION_PENDING"));
+        mvc.perform(get(APPLICATIONS + "/me").session(session(user))).andExpect(status().isOk())
+            .andExpect(jsonPath("$.latestApplication.applicationId").value(reapplicationId.toString()))
+            .andExpect(jsonPath("$.latestApplication.status").value("PENDING"));
         mvc.perform(get(APPLICATIONS + "/me/history").session(session(user))).andExpect(status().isOk())
-            .andExpect(jsonPath("$.items.length()").value(1))
-            .andExpect(jsonPath("$.items[0].status").value("REJECTED"));
+            .andExpect(jsonPath("$.items.length()").value(2))
+            .andExpect(jsonPath("$.items[0].applicationId").value(reapplicationId.toString()))
+            .andExpect(jsonPath("$.items[0].previousApplicationId").value(rejectedId.toString()))
+            .andExpect(jsonPath("$.items[1].applicationId").value(rejectedId.toString()))
+            .andExpect(jsonPath("$.items[1].status").value("REJECTED"));
+    }
+
+    @Test
+    void administratorCanCreateANewReviewCycleWithoutChangingTheRejectedRecord() throws Exception {
+        UUID rejectedId = submit(user);
+        mvc.perform(post(ADMIN + "/" + rejectedId + "/reject").session(session(admin)).header(HEADER, "1"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("REJECTED"));
+
+        String rejectedList = mvc.perform(get(ADMIN).session(session(admin)).param("status", "REJECTED"))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(rejectedList.contains(rejectedId.toString()));
+        mvc.perform(get(ADMIN).session(session(admin)).param("status", "UNKNOWN"))
+            .andExpect(status().isBadRequest());
+
+        mvc.perform(post(ADMIN + "/" + rejectedId + "/reapply").header(HEADER, "1"))
+            .andExpect(status().isUnauthorized());
+        mvc.perform(post(ADMIN + "/" + rejectedId + "/reapply").session(session(user)).header(HEADER, "1"))
+            .andExpect(status().isForbidden());
+        mvc.perform(post(ADMIN + "/" + rejectedId + "/reapply").session(session(admin)).header(HEADER, "1")
+            .header("Sec-Fetch-Site", "cross-site"))
+            .andExpect(status().isForbidden());
+
+        var response = mvc.perform(post(ADMIN + "/" + rejectedId + "/reapply")
+            .session(session(admin)).header(HEADER, "1"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.status").value("PENDING"))
+            .andExpect(jsonPath("$.previousApplicationId").value(rejectedId.toString()))
+            .andExpect(jsonPath("$.reopenedBy").value(admin.toString()))
+            .andExpect(jsonPath("$.reapplicationSource").value("ADMIN"))
+            .andReturn();
+        UUID reapplicationId = jsonId(response.getResponse().getContentAsString(), "applicationId");
+
+        assertEquals("REJECTED", statusOf(rejectedId));
+        assertEquals("PENDING", statusOf(reapplicationId));
+        mvc.perform(get(ADMIN).session(session(admin)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.items").isArray());
+        mvc.perform(post(ADMIN + "/" + rejectedId + "/reapply").session(session(admin)).header(HEADER, "1"))
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("APPLICATION_PENDING"));
+        mvc.perform(post(ADMIN + "/" + reapplicationId + "/reapply").session(session(admin)).header(HEADER, "1"))
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("APPLICATION_NOT_REJECTED"));
     }
 
     @Test

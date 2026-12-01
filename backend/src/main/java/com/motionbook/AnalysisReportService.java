@@ -36,7 +36,19 @@ public class AnalysisReportService {
     }
 
     Map<String, Object> memberResult(UUID analysisId, UUID memberId) {
-        requireCompleted(memberStatuses(analysisId, memberId, true));
+        List<MemberResultAccess> access = memberResultAccess(analysisId, memberId);
+        if (access.isEmpty()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "분석 요청을 찾을 수 없습니다.");
+        }
+        MemberResultAccess item = access.get(0);
+        boolean completed = "COMPLETED".equals(item.status());
+        boolean plankNotComparable = "NOT_COMPARABLE".equals(item.status())
+            && "PRECISION".equals(item.analysisMode())
+            && "PLANK".equals(item.exerciseId())
+            && "OBSERVATION".equals(item.resultKind());
+        if (!completed && !plankNotComparable) {
+            throw new ApiException(HttpStatus.CONFLICT, "Analysis is not completed.");
+        }
         return reader.find(analysisId);
     }
 
@@ -117,6 +129,28 @@ public class AnalysisReportService {
         } catch (NoSuchAlgorithmException error) {
             throw new IllegalStateException("SHA-256 is unavailable.", error);
         }
+    }
+
+    private record MemberResultAccess(
+        String status, String analysisMode, String exerciseId, String resultKind
+    ) {}
+
+    private List<MemberResultAccess> memberResultAccess(UUID analysisId, UUID memberId) {
+        return db.query("""
+            SELECT j.status, j.analysis_mode,
+                   COALESCE(r.exercise_id, u.exercise_id) AS exercise_id,
+                   r.result_kind
+            FROM analysis_jobs j
+            JOIN user_video_uploads u ON u.upload_id = j.upload_id
+            LEFT JOIN motionbook_analysis_results r ON r.analysis_id = j.analysis_id
+            WHERE j.analysis_id = ? AND j.user_id = ?
+              AND j.analysis_mode IN ('COMMON_COMPARISON', 'PRECISION')
+            """, (rs, row) -> new MemberResultAccess(
+                rs.getString("status"),
+                rs.getString("analysis_mode"),
+                rs.getString("exercise_id"),
+                rs.getString("result_kind")
+            ), analysisId, memberId);
     }
 
     private List<String> memberStatuses(UUID analysisId, UUID memberId, boolean includePrecision) {

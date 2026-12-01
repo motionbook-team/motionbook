@@ -16,15 +16,15 @@ test("six demo experts have unique ids and local portrait assets", () => {
 test("demo expert search matches names and specialties", () => {
   assert.deepEqual(
     searchMockExperts("김도윤").map((expert) => expert.expertId),
-    ["mock-expert-01"],
+    ["e107566f-77ce-43c2-8a72-2d807a252441"],
   );
   assert.deepEqual(
     searchMockExperts("필라테스").map((expert) => expert.expertId),
-    ["mock-expert-02"],
+    ["a1000000-0000-4000-8000-000000000002"],
   );
   assert.deepEqual(
     searchMockExperts("모빌리티").map((expert) => expert.expertId),
-    ["mock-expert-04"],
+    ["a1000000-0000-4000-8000-000000000004"],
   );
   assert.equal(searchMockExperts("없는 분야").length, 0);
   assert.equal(searchMockExperts("  ").length, 6);

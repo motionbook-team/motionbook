@@ -1,8 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import ExpertPhoto from "../components/experts/ExpertPhoto.jsx";
 import usePublicExperts from "../components/experts/usePublicExperts.js";
-import mockExperts from "../data/mockExperts.js";
+import {
+  getMockExpertPresentation,
+  isDemoExpert,
+} from "../data/mockExpertPresentation.js";
 import CatalogCarousel from "../components/videos/CatalogCarousel.jsx";
 import carouselStyles from "../components/videos/CatalogCarousel.module.css";
 
@@ -30,10 +33,7 @@ import VideoState from "../components/videos/VideoState.jsx";
 export default function HomePage() {
   const { go, photos } = useApp();
   const expertList = usePublicExperts("", 0, 6, "latest");
-  const experts = useMemo(
-    () => [...expertList.items, ...mockExperts].slice(0, 6),
-    [expertList.items],
-  );
+  const experts = expertList.items;
   const [references, setReferences] = useState([]);
   const [referencesLoading, setReferencesLoading] = useState(true);
   const [referencesError, setReferencesError] = useState(null);
@@ -174,10 +174,13 @@ export default function HomePage() {
                 <div className="home-expert-photo">
                   <ExpertPhoto
                     name={person.displayName}
-                    url={person.profileImageUrl}
+                    url={
+                      person.profileImageUrl ||
+                      getMockExpertPresentation(person)?.profileImage
+                    }
                   />
-                  {person.isMock && (
-                    <span className="expert-demo-badge">MOCK</span>
+                  {isDemoExpert(person.expertId) && (
+                    <span className="expert-demo-badge">DEMO</span>
                   )}
                   <span className="home-expert-cta">프로필 보기 ↗</span>
                 </div>

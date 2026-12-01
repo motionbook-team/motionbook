@@ -153,7 +153,11 @@ function ExpertSection({ expire, qualification }) {
                       disabled={sending}
                       onClick={apply}
                     >
-                      {sending ? "신청 중…" : "전문가 활동 신청 ↗"}
+                      {sending
+                        ? "신청 중…"
+                        : applicationStatus === "REJECTED"
+                          ? "재심사 신청 ↗"
+                          : "전문가 활동 신청 ↗"}
                     </button>
                   )}
                 </div>

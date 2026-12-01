@@ -90,11 +90,15 @@ try {
       await expertApplicationApi.detail(id, signal);
       await expertApplicationApi.approve(id, signal);
       await expertApplicationApi.reject(id, signal);
+      await expertApplicationApi.rejected(1, signal);
+      await expertApplicationApi.reapply(id, signal);
       assert.deepEqual(seen, [
         [base + "?page=1&size=20", "GET"],
         [base + "/" + id, "GET"],
         [base + "/" + id + "/approve", "POST"],
         [base + "/" + id + "/reject", "POST"],
+        [base + "?page=1&size=20&status=REJECTED", "GET"],
+        [base + "/" + id + "/reapply", "POST"],
       ]);
     } finally {
       globalThis.fetch = originalFetch;

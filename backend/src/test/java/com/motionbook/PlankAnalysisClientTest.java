@@ -72,6 +72,7 @@ class PlankAnalysisClientTest {
 
         assertEquals(504, failure.status());
         assertEquals("ANALYSIS_TIMEOUT", failure.code());
+        assertFalse(failure.retryable());
         assertEquals(1, attempts.get());
     }
 

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -219,8 +220,23 @@ test("정밀 스쿼트 화면과 기존 API 계약", async (t) => {
       `/compare?referenceId=${referenceId}&mode=PRECISION`,
       null,
     );
-    assert.match(guestHtml, /로그인하고 분석하기/);
+    assert.match(guestHtml, /class="shell inner-page history"/);
+    assert.match(guestHtml, /class="empty login-required-notice"/);
+    assert.match(guestHtml, /로그인이 필요합니다\./);
+    assert.match(
+      guestHtml,
+      /로그인하면 선택한 전문가 영상을 시청할 수 있습니다\./,
+    );
+    assert.match(guestHtml, /href="\/login"/);
+    assert.doesNotMatch(guestHtml, /공통·정밀 분석을 시작하려면 로그인/);
     assert.doesNotMatch(guestHtml, /type="file"/);
+    assert.match(
+      readFileSync(
+        new URL("../src/pages/ComparePage.jsx", import.meta.url),
+        "utf8",
+      ),
+      /returnPath=\{compareReturn\}/,
+    );
     const html = render(`/compare?referenceId=${referenceId}&mode=PRECISION`);
     assert.match(html, /<h1>스쿼트 AI 자세 분석<\/h1>/);
     assert.match(html, /기준 프로필이 준비되지 않은 영상/);

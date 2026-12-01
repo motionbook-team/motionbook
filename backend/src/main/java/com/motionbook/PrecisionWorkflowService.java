@@ -3,11 +3,13 @@ package com.motionbook;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
@@ -38,6 +40,8 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 public class PrecisionWorkflowService {
     private static final Logger LOG = LoggerFactory.getLogger(PrecisionWorkflowService.class);
+    private static final Duration PLANK_RESULT_RECOVERY_LIMIT = Duration.ofSeconds(280);
+    private static final long MAX_PLANK_RESULT_BYTES = 1_048_576L;
     private final JdbcTemplate db;
     private final VideoCatalog catalog;
     private final VideoFiles videos;
@@ -216,7 +220,79 @@ public class PrecisionWorkflowService {
         }
     }
 
-    private void executePlank(UUID id, UUID referenceId, UUID uploadId) throws IOException {
+    PlankAnalysisClient.Response analyzePlankOrRecover(
+        UUID id, PlankAnalysisClient.Request request
+    ) throws IOException, InterruptedException {
+        Instant requestStarted = Instant.now();
+        try {
+            return plank.analyze(request);
+        } catch (PlankAnalysisClient.Failure failure) {
+            Path runsDirectory = root.resolve("runs").normalize();
+            Path runDirectory = runsDirectory.resolve(id.toString()).normalize();
+            if (!runDirectory.startsWith(runsDirectory)
+                || !Files.exists(runDirectory, LinkOption.NOFOLLOW_LINKS)) {
+                throw failure;
+            }
+            Instant recoveryDeadline = requestStarted.plus(PLANK_RESULT_RECOVERY_LIMIT);
+            while (true) {
+                PlankAnalysisClient.Response recovered = readPublishedPlankResult(id);
+                if (recovered != null) return recovered;
+                if (!Instant.now().isBefore(recoveryDeadline)) break;
+                try {
+                    Thread.sleep(250);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw interrupted;
+                }
+            }
+            throw new PlankAnalysisClient.Failure(
+                failure.status(),
+                "PLANK_RESULT_RECONCILIATION_TIMEOUT",
+                "PLANK 완료 결과 파일을 확인하지 못했습니다.",
+                false
+            );
+        }
+    }
+
+    PlankAnalysisClient.Response readPublishedPlankResult(UUID id) throws IOException {
+        Path realRoot = root.toRealPath();
+        Path runsDirectory = realRoot.resolve("runs");
+        if (Files.isSymbolicLink(runsDirectory)
+            || !Files.isDirectory(runsDirectory, LinkOption.NOFOLLOW_LINKS)) {
+            return null;
+        }
+        Path runDirectory = runsDirectory.resolve(id.toString()).normalize();
+        if (!runDirectory.startsWith(runsDirectory) || Files.isSymbolicLink(runDirectory)) {
+            throw new IOException("PLANK result directory is not a registered regular directory.");
+        }
+        if (!Files.isDirectory(runDirectory, LinkOption.NOFOLLOW_LINKS)) return null;
+        if (!runDirectory.toRealPath().equals(runDirectory)) {
+            throw new IOException("PLANK result directory resolves outside the upload root.");
+        }
+        Path resultFile = runDirectory.resolve("result.json");
+        if (Files.isSymbolicLink(resultFile)
+            || !Files.isRegularFile(resultFile, LinkOption.NOFOLLOW_LINKS)) {
+            return null;
+        }
+        if (!resultFile.toRealPath().equals(resultFile)
+            || Files.size(resultFile) <= 0
+            || Files.size(resultFile) > MAX_PLANK_RESULT_BYTES) {
+            throw new IOException("PLANK published result file failed path or size validation.");
+        }
+        PlankAnalysisClient.Response response = json.readValue(
+            resultFile.toFile(), PlankAnalysisClient.Response.class
+        );
+        if (response == null
+            || !id.equals(response.analysisId())
+            || !"PLANK".equals(response.exerciseId())
+            || !"PRECISION".equals(response.analysisMode())
+            || !"OBSERVATION".equals(response.resultKind())) {
+            throw new IOException("PLANK published result identity or contract is invalid.");
+        }
+        return response;
+    }
+
+    private void executePlank(UUID id, UUID referenceId, UUID uploadId) throws IOException, InterruptedException {
         Path userFile = videos.find(uploadId, "submissions/precision");
         Path referenceFile = videos.find(referenceId, "references");
         PlankAnalysisClient.Request request = new PlankAnalysisClient.Request(
@@ -229,7 +305,7 @@ public class PrecisionWorkflowService {
             null,
             false
         );
-        PlankAnalysisClient.Response response = plank.analyze(request);
+        PlankAnalysisClient.Response response = analyzePlankOrRecover(id, request);
         if (response != null && "FAILED".equals(response.jobStatus())) {
             String code = response.error() == null ? "PLANK_ANALYSIS_FAILED" : response.error().code();
             String message = response.error() == null

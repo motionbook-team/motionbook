@@ -50,14 +50,15 @@ public class ExpertApplicationController {
     }
 
     @GetMapping("/admin/expert-applications")
-    public ResponseEntity<ExpertApplicationService.Page<ExpertApplicationService.Application>> pending(
+    public ResponseEntity<ExpertApplicationService.Page<ExpertApplicationService.Application>> list(
+        @RequestParam(defaultValue = "PENDING") String status,
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "20") int size,
         HttpServletRequest request
     ) {
         current.requireRole(request, "ADMIN");
         validatePage(page, size);
-        return noStore(applications.pending(page, size));
+        return noStore(applications.list(status, page, size));
     }
 
     @GetMapping("/admin/expert-applications/{applicationId}")
@@ -80,6 +81,16 @@ public class ExpertApplicationController {
         @PathVariable UUID applicationId, HttpServletRequest request
     ) {
         return review(applicationId, request, ExpertApplicationService.Decision.REJECTED);
+    }
+
+    @PostMapping("/admin/expert-applications/{applicationId}/reapply")
+    public ResponseEntity<ExpertApplicationService.Application> reapply(
+        @PathVariable UUID applicationId, HttpServletRequest request
+    ) {
+        UUID actor = current.requireRole(request, "ADMIN").memberId();
+        requireMutationHeader(request);
+        return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore())
+            .body(applications.reapply(applicationId, actor));
     }
 
     @ExceptionHandler(ExpertApplicationService.Conflict.class)
