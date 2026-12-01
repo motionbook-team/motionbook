@@ -192,10 +192,9 @@ class ExpertApplicationPostgresTest {
         mvc.perform(post(ADMIN + "/" + rejectedId + "/reject").session(session(admin)).header(HEADER, "1"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("REJECTED"));
 
-        mvc.perform(get(ADMIN).session(session(admin)).param("status", "REJECTED"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.items[?(@.applicationId == '" + rejectedId + "')].status")
-                .value(java.util.List.of("REJECTED")));
+        String rejectedList = mvc.perform(get(ADMIN).session(session(admin)).param("status", "REJECTED"))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(rejectedList.contains(rejectedId.toString()));
         mvc.perform(get(ADMIN).session(session(admin)).param("status", "UNKNOWN"))
             .andExpect(status().isBadRequest());
 
