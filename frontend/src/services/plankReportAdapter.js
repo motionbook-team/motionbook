@@ -13,6 +13,8 @@ export const plankLabels = Object.freeze({
   NO_PERSON_OBSERVED: "사람을 관측하지 못했습니다",
   SUPPORT_CANDIDATE: "지지 자세 후보",
   ONSET_UNCERTAIN: "시작 시점 확인 보류",
+  LEFT_CENSORED_CLIP:
+    "영상 시작 부분부터 자세가 보여 시작 시점을 확인하기 어려움",
   CONTINUITY_UNCERTAIN: "연속성 확인 보류",
   OBSERVATION_UNCERTAIN: "관측 불확실",
   FEATURES_PARTLY_WITHHELD: "일부 특징의 판단이 보류되었습니다",
@@ -67,7 +69,16 @@ export function plankMeasurement(source, key, unit = "초") {
   if (value === null) return "관측값 없음";
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0)
     return "확인할 수 없는 값";
-  return `${value.toLocaleString("ko-KR", { maximumFractionDigits: 20 })}${unit}`;
+  return `${value.toLocaleString(
+    "ko-KR",
+    unit === "초"
+      ? {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+          roundingMode: "trunc",
+        }
+      : { maximumFractionDigits: 20 },
+  )}${unit}`;
 }
 
 // Only human-readable text is allowed through this presentation boundary.

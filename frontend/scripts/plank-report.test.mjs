@@ -61,8 +61,8 @@ test("final actual user-only preserves local observations and distinguishes a re
     html = render(result);
   for (const text of [
     "분석 완료",
-    "1.64초",
-    "1.84초",
+    "1.6초",
+    "1.8초",
     "고정 기준",
     "자신의 처음 자세",
   ])
@@ -102,7 +102,7 @@ test("final actual withheld reference leaves user and fixed/initial observations
   assert.ok(
     html.includes("전문가 기준 비교 보류") &&
       html.includes("기준 영상의 관측이 부족합니다") &&
-      html.includes("1.64초"),
+      html.includes("1.6초"),
   );
   const set = adaptPlankReport(result, result.jobStatus).sets[0];
   assert.equal(set.alignment.fixed.status, "AVAILABLE");
@@ -149,14 +149,14 @@ test("completed observation renders four axes and interval durations without sco
   for (const text of [
     "운동 분석 리포트",
     "분석 완료",
-    "7.96초",
+    "7.9초",
     "2개",
     "지속성",
     "정렬",
     "안정성",
     "회복",
-    "1.64초",
-    "1.84초",
+    "1.6초",
+    "1.8초",
     "구간 1",
     "구간 2",
   ])
@@ -175,7 +175,7 @@ test("actual reference-withheld result preserves completed user observations and
   for (const text of [
     "분석 완료",
     "기준 영상의 관측이 부족합니다",
-    "1.64초",
+    "1.6초",
     "고정 기준",
     "자신의 처음 자세",
     "판단 보류",
@@ -222,7 +222,7 @@ test("actual uncertainty, clip boundary and related candidates are not merged or
     html.includes("시간을 합산하지 않습니다") &&
       html.includes("실제 운동 유지 시간으로 단정하지 않습니다"),
   );
-  assert.ok(!html.includes("3.48초") && !html.includes("후보 시간"));
+  assert.ok(!html.includes("3.4초") && !html.includes("후보 시간"));
   assert.deepEqual(completed, before);
 });
 
@@ -234,7 +234,7 @@ test("friendly feedback preserves source meaning without exposing technical evid
     report.feedback.map((item) => item.text),
     completed.feedback,
   );
-  assert.equal((html.match(/1\.64초/g) ?? []).length, 1);
+  assert.equal((html.match(/1\.6초/g) ?? []).length, 1);
   assert.ok(
     !html.includes("근거: 세트 후보 자료") &&
       html.includes(
@@ -246,7 +246,7 @@ test("friendly feedback preserves source meaning without exposing technical evid
 
 // Synthetic defensive cases below mutate actual fixtures; they are not actual runs.
 test("synthetic zero, explicit null, missing and malformed measurements remain distinct", () => {
-  assert.equal(plankMeasurement({ value: 0 }, "value"), "0초");
+  assert.equal(plankMeasurement({ value: 0 }, "value"), "0.0초");
   assert.equal(plankMeasurement({ value: null }, "value"), "관측값 없음");
   assert.equal(plankMeasurement({}, "value"), "정보 미제공");
   for (const value of ["0", -1, Infinity, NaN, {}])
@@ -256,7 +256,7 @@ test("synthetic zero, explicit null, missing and malformed measurements remain d
   data.plankDetails.sets[0].continuity.endCandidateSeconds = null;
   delete data.plankDetails.sets[0].continuity.confirmedAtSeconds;
   const html = render(data);
-  assert.ok(html.includes("0초") && !html.includes("0점"));
+  assert.ok(html.includes("0.0초") && !html.includes("0점"));
   assert.equal(data.plankDetails.sets[0].continuity.endCandidateSeconds, null);
   assert.ok(
     !Object.hasOwn(data.plankDetails.sets[0].continuity, "confirmedAtSeconds"),
@@ -270,7 +270,7 @@ test("synthetic optional omissions, nulls and empty collections do not crash or 
   const html = render(data);
   for (const text of ["정보 미제공", "0개", "판단 보류 항목이 없습니다"])
     assert.ok(html.includes(text));
-  assert.ok(!html.includes("0초") && !html.includes("0점"));
+  assert.ok(!html.includes("0.0초") && !html.includes("0점"));
   data.plankDetails.sets = [
     {
       setId: 1,
@@ -288,7 +288,7 @@ test("synthetic unsupported and missing schema versions do not fall back to v1",
   for (const resultSchemaVersion of [2, null, undefined, "1"]) {
     const html = render({ ...completed, resultSchemaVersion });
     assert.ok(html.includes("지원하지 않는 결과 스키마 버전"));
-    assert.ok(!html.includes("1.64초"));
+    assert.ok(!html.includes("1.6초"));
   }
 });
 
@@ -304,7 +304,7 @@ test("synthetic non-observation identities and numeric or omitted scores are rej
   ]) {
     const html = render({ ...completed, ...patch });
     assert.ok(html.includes('role="alert"'));
-    assert.ok(!html.includes("1.64초"));
+    assert.ok(!html.includes("1.6초"));
   }
 });
 
@@ -339,7 +339,7 @@ test("synthetic metadata, artifact URLs, paths and credentials never reach the r
     completed.plankDetails.provenance.videoSha256,
   ])
     assert.ok(!html.includes(text), text);
-  assert.equal((html.match(/1\.64초/g) ?? []).length, 1);
+  assert.equal((html.match(/1\.6초/g) ?? []).length, 1);
 });
 
 test("native disclosure markup and responsive styles stay scoped; no inferred timeline is emitted", async () => {
@@ -761,4 +761,54 @@ test("interval observation cards use two desktop columns and one mobile column",
     css,
     /@media\s*\(max-width:\s*680px\)\s*\{\s*\.observationGrid\s*\{\s*grid-template-columns:\s*1fr/,
   );
+});
+
+test("seconds truncate to one decimal without changing measurements or other units", () => {
+  for (const [value, expected] of [
+    [0, "0.0초"],
+    [0.09, "0.0초"],
+    [1, "1.0초"],
+    [1.29, "1.2초"],
+    [1.999, "1.9초"],
+    [7.96, "7.9초"],
+    [10.828667, "10.8초"],
+    [1234.999, "1,234.9초"],
+  ]) {
+    const raw = { value };
+    assert.equal(plankMeasurement(raw, "value"), expected);
+    assert.equal(raw.value, value);
+  }
+  assert.equal(plankMeasurement({ value: 12.345 }, "value", "도"), "12.345도");
+});
+
+test("report truncates summary, segment and feedback seconds only at presentation", () => {
+  const result = structuredClone(completed);
+  result.plankDetails.durationSeconds = 10.9999;
+  result.plankDetails.sets[0].continuity.observedSupportSeconds = 1.9999;
+  result.feedback = [
+    "관측 시간 2.999초, 시작 0.099초, 종료 9.999초를 확인했습니다.",
+  ];
+  const before = structuredClone(result),
+    html = render(result);
+  for (const text of ["10.9초", "1.9초", "2.9초", "0.0초", "9.9초"])
+    assert.ok(html.includes(text), text);
+  assert.ok(!/\d+\.\d{2,}초/.test(html));
+  assert.deepEqual(result, before);
+});
+
+test("LEFT_CENSORED_CLIP explains the missing start and combines clip boundaries once", () => {
+  const result = structuredClone(completed);
+  result.plankDetails.sets = [];
+  result.plankDetails.mandatoryHolds = [
+    { reason: "LEFT_CENSORED_CLIP" },
+    { reason: "LEFT_CENSORED_CLIP" },
+  ];
+  let html = nextObservationSection(result);
+  assert.equal((html.match(/정확히 언제 시작했는지/g) ?? []).length, 1);
+  assert.ok(html.includes("운동 시작 전부터 담아 주세요"));
+  assert.ok(!html.includes("해석되지 않은 상태"));
+  result.plankDetails.mandatoryHolds.push({ reason: "RIGHT_CENSORED_CLIP" });
+  html = nextObservationSection(result);
+  assert.equal((html.match(/정확히 언제 시작하고 끝냈는지/g) ?? []).length, 1);
+  assert.ok(!html.includes("해석되지 않은 상태"));
 });

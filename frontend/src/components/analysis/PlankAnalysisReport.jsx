@@ -59,14 +59,23 @@ const feedbackFor = (report) => [
                 Number(match[2].replaceAll(",", "")),
           )
         );
-      }),
+      })
+      .map((text) =>
+        text.replace(/(?<![\d.,+-])(\d[\d,]*(?:\.\d+)?)초/g, (_, value) =>
+          plankMeasurement(
+            { seconds: Number(value.replaceAll(",", "")) },
+            "seconds",
+          ),
+        ),
+      ),
   ),
 ];
 
 function NextObservation({ holds, limit = 3 }) {
   const reasons = new Set(holds.map((item) => item.reason));
   const messages = [];
-  const onset = reasons.has("ONSET_UNCERTAIN");
+  const onset =
+    reasons.has("ONSET_UNCERTAIN") || reasons.has("LEFT_CENSORED_CLIP");
   const ending = reasons.has("RIGHT_CENSORED_CLIP");
   if (onset && ending)
     messages.push(
@@ -99,7 +108,11 @@ function NextObservation({ holds, limit = 3 }) {
     INSUFFICIENT_WINDOW: "자세를 연속해서 확인할 수 있는 구간이 부족했습니다.",
   };
   for (const reason of reasons) {
-    if (reason === "ONSET_UNCERTAIN" || reason === "RIGHT_CENSORED_CLIP")
+    if (
+      reason === "ONSET_UNCERTAIN" ||
+      reason === "LEFT_CENSORED_CLIP" ||
+      reason === "RIGHT_CENSORED_CLIP"
+    )
       continue;
     messages.push(
       Object.hasOwn(explanations, reason)
