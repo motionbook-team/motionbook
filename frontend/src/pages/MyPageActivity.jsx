@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { fetchAnalysisHistory } from "../services/analysisHistory.js";
+import {
+  fetchAnalysisHistory,
+  canOpenAnalysisReport,
+  isPlankObservation,
+} from "../services/analysisHistory.js";
 import {
   analysisActivity,
   purchaseActivity,
@@ -176,9 +180,11 @@ export function MyPageActivityView({
                         </strong>
                         <span>
                           {formatAnalysisDate(item.createdAt)}
-                          {hasDiaryScore(item)
-                            ? ` · ${Math.round(item.score)}점`
-                            : ""}
+                          {isPlankObservation(item)
+                            ? " · 관측형 · 점수 미산출"
+                            : hasDiaryScore(item)
+                              ? ` · ${Math.round(item.score)}점`
+                              : ""}
                         </span>
                       </div>
                       <div className={styles.itemActions}>
@@ -187,7 +193,7 @@ export function MyPageActivityView({
                         >
                           {analysisStatusLabels[item.status] || "상태 확인 중"}
                         </span>
-                        {hasDiaryScore(item) && (
+                        {canOpenAnalysisReport(item) && (
                           <Link
                             to={
                               "/report?analysisId=" +

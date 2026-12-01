@@ -1,0 +1,411 @@
+.report {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.report :is(h1, h2, h3, h4, p) {
+  margin-top: 0;
+}
+.report h1 {
+  font-size: clamp(48px, 5vw, 70px);
+  line-height: 1.18;
+  margin-bottom: 18px;
+}
+.report h2 {
+  font-size: 21px;
+  margin-bottom: 14px;
+}
+.report h3 {
+  font-size: 17px;
+  margin: 20px 0 12px;
+}
+.heading {
+  margin-bottom: 0;
+  align-items: center;
+  gap: 12px;
+  height: auto;
+  background: transparent;
+  border: 0;
+}
+.eyeline {
+  color: var(--clay);
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 18px;
+}
+.muted,
+.summaryNote,
+.axisNote {
+  color: var(--extra-6);
+  line-height: 1.6;
+}
+.overview,
+.coreFeedback,
+.axisCard {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-surface, 12px);
+  background: var(--white);
+  padding: 24px;
+}
+.overview {
+  display: block;
+  text-align: left;
+  padding: clamp(18px, 3vw, 32px);
+}
+.summary {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr 0.7fr;
+  gap: 16px;
+  margin: 0;
+}
+.summary div,
+.measurements div {
+  min-width: 0;
+}
+.summary dt,
+.measurements dt {
+  color: var(--extra-6);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.summary dd,
+.measurements dd {
+  margin: 4px 0 0;
+  line-height: 1.5;
+}
+.summary dd {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--forest);
+}
+.summaryNote {
+  font-size: 12px;
+  margin: 14px 0 0;
+}
+.notice {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--clay);
+  background: var(--extra-12);
+  line-height: 1.6;
+  font-size: 13px;
+}
+.axes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.axisCard {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+}
+.axisCard h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.axisNumber {
+  display: inline-grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: var(--lime);
+  color: var(--forest);
+  font-size: 12px;
+}
+.axisList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+.axisList li {
+  min-width: 0;
+}
+.axisList li + li {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.setLabel {
+  display: block;
+  color: var(--extra-6);
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+.keyMetric {
+  display: block;
+  font-size: 28px;
+  color: var(--forest);
+  line-height: 1.5;
+}
+.axisNote {
+  font-size: 11px;
+  margin: 12px 0 0;
+  padding-top: 8px;
+}
+.statusChips {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.statusChip {
+  min-width: 0;
+  padding: 7px 6px;
+  border: 1px solid var(--line);
+  background: var(--extra-12);
+  border-radius: 6px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.statusChip > span {
+  display: block;
+  color: var(--extra-6);
+  margin-bottom: 2px;
+}
+.statusChip strong {
+  display: block;
+  font-size: 12px;
+}
+.report small {
+  display: block;
+  color: var(--extra-6);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.statusChip small {
+  font-size: 10px;
+}
+.feedbackList,
+.holdList {
+  padding-left: 18px;
+  line-height: 1.6;
+  margin: 0;
+}
+.feedbackList li + li,
+.holdList li + li {
+  margin-top: 10px;
+}
+.feedbackList p {
+  margin: 0;
+}
+.coreFeedback .feedbackList {
+  line-height: 1.8;
+  padding-left: 20px;
+}
+.coreFeedback .feedbackList li {
+  margin-top: 12px;
+}
+.disclosures {
+  display: grid;
+  gap: 8px;
+}
+.disclosure,
+.setDetails {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-surface, 12px);
+  background: var(--white);
+  min-width: 0;
+}
+.disclosure > summary,
+.setDetails > summary {
+  padding: 14px 18px;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.disclosure > summary small {
+  display: inline;
+  margin-left: 10px;
+  font-weight: 400;
+}
+.disclosureBody {
+  padding: 0 18px 18px;
+  border-top: 1px solid var(--line);
+}
+.disclosure[open] > summary {
+  background: var(--extra-12);
+  color: var(--forest);
+}
+.disclosureBody > h2 {
+  margin-top: 16px;
+}
+.setDetails {
+  margin-bottom: 8px;
+  border-radius: 8px;
+}
+.setDetails > summary span {
+  display: inline;
+  margin-left: 8px;
+  color: var(--extra-6);
+  font-size: 12px;
+  font-weight: 400;
+}
+.report summary:focus-visible {
+  outline: 3px solid var(--forest);
+  outline-offset: 3px;
+}
+.setBody {
+  padding: 0 16px 16px;
+  border-top: 1px solid var(--line);
+}
+.measurements {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+.bases {
+  display: grid;
+  gap: 10px;
+}
+.bases section {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+.bases h4 {
+  margin-bottom: 8px;
+}
+.bases p {
+  margin-bottom: 8px;
+}
+.bases summary {
+  cursor: pointer;
+  line-height: 1.6;
+}
+.bases ul {
+  padding-left: 18px;
+  line-height: 1.7;
+}
+@media (max-width: 680px) {
+  .report h1 {
+    font-size: 45px;
+  }
+  .axes {
+    grid-template-columns: 1fr;
+  }
+  .summary {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .summary > div:nth-child(2) {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .summary dd {
+    font-size: 19px;
+  }
+  .overview,
+  .coreFeedback,
+  .axisCard {
+    padding: 20px;
+  }
+  .measurements {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .disclosure > summary small {
+    display: block;
+    margin: 3px 0 0 18px;
+  }
+}
+@media (max-width: 380px) {
+  .measurements {
+    grid-template-columns: 1fr;
+  }
+  .statusChips {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Main cards explain the observation; research measurements stay opt-in. */
+.axisDescription {
+  font-size: 14px;
+  line-height: 1.75;
+  margin: 0 0 12px;
+}
+.axisCard .axisDetails {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.axisDetails > summary {
+  cursor: pointer;
+  color: var(--forest);
+  font-size: 13px;
+}
+.axisDetails[open] > summary {
+  margin-bottom: 14px;
+}
+.axisDetails .keyMetric {
+  font-size: 17px;
+}
+
+.axisSummary {
+  font-size: 14px;
+  line-height: 1.75;
+}
+.axisSummary p + p {
+  margin-top: 6px;
+}
+.processList {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0;
+  display: grid;
+  gap: 10px;
+}
+.processList li {
+  border-left: 3px solid var(--line);
+  padding-left: 12px;
+  font-size: 13px;
+  line-height: 1.75;
+}
+.processList strong,
+.processList span {
+  display: block;
+}
+.overview > .summary {
+  margin-top: 16px;
+}
+
+.durationList {
+  margin: 0;
+}
+.durationList > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.durationList dd {
+  margin: 0;
+  color: var(--forest);
+  font-weight: 700;
+}
+.observationGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.observationGrid h3 {
+  margin: 0 0 16px;
+}
+@media (max-width: 680px) {
+  .observationGrid {
+    grid-template-columns: 1fr;
+  }
+}
+.withheldStatus {
+  background: var(--extra-14, #fff3d6);
+  border: 1px solid var(--line, #deded6);
+  color: var(--ink, #202923);
+}

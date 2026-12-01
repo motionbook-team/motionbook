@@ -1,5 +1,11 @@
 import { analysisApi } from "./analyses.js";
 
+export {
+  isPlankObservation,
+  hasAnalysisScore,
+  canOpenAnalysisReport,
+} from "./analysisResultKinds.js";
+
 const modes = new Set(["COMMON_COMPARISON", "PRECISION"]);
 const statuses = new Set([
   "QUEUED",

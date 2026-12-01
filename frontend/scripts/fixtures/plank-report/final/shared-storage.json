@@ -1,0 +1,1565 @@
+{
+  "analysisId": "2bfe84e3-b249-4b40-a930-f040df1114a0",
+  "exerciseId": "PLANK",
+  "analysisMode": "PRECISION",
+  "resultKind": "OBSERVATION",
+  "resultSchemaVersion": 1,
+  "algorithmVersion": "plank-research-v1+sha256.f274c30e83da1ccd825550b281df9b2b333189b67a5032af678e15ba6a844e2b",
+  "jobStatus": "COMPLETED",
+  "score": null,
+  "feedback": [
+    "세트 1에서 지지 후보를 1.64초 관측했습니다.",
+    "세트 2에서 지지 후보를 1.84초 관측했습니다."
+  ],
+  "error": null,
+  "plankDetails": {
+    "observationStatus": "SUPPORTED_SET_CANDIDATES",
+    "durationSeconds": 7.96,
+    "provenance": {
+      "userUploadId": "ff1a1eb3-cf1b-49d0-b27f-09e93974e3b7",
+      "videoSha256": "27a73cc4668d8225690510a7242a152aaa1bebb0fd85b456a2873c428318aa7e",
+      "prototypeSha256": "f274c30e83da1ccd825550b281df9b2b333189b67a5032af678e15ba6a844e2b",
+      "modelCheckpointSha256": "eb3bb8268828aeaf515cec23a4bfafd793944a86fe9af94ba7823609c14522a9",
+      "policyId": "EXISTING_STRICT_AUTO_V1",
+      "inputTranscoded": false,
+      "inputMode": "SHARED_STORAGE",
+      "timestampSource": "ffprobe best_effort_timestamp_time",
+      "observationMode": "FRESH_YOLO_INFERENCE"
+    },
+    "referenceComparison": {
+      "referenceId": "22730833-3014-47ad-8a11-9c2d4a5eace8",
+      "videoSha256": "63653877fd28970f92e0205d26b133a64ed28c6909b6e00fe8ccee3f14d3a3b1",
+      "policyId": "EXISTING_FOREARM_DIRECT_EMPIRICAL_P10_P90_V1",
+      "processingStatus": "PROCESSED",
+      "reason": null,
+      "comparisonStatus": "AVAILABLE_ON_OBSERVED_CHANNELS",
+      "comparableSetChannelCount": 16,
+      "cameraCompatibility": "NOT_ESTABLISHED",
+      "independentValidation": "NOT_MEASURED"
+    },
+    "sets": [
+      {
+        "setId": 1,
+        "continuity": {
+          "status": "SUPPORT_CANDIDATE",
+          "startStatus": "ONSET_UNCERTAIN",
+          "endStatus": "CONTINUITY_UNCERTAIN",
+          "observedStartSeconds": 0.32,
+          "confirmedAtSeconds": 1.32,
+          "endCandidateSeconds": null,
+          "possibleSameSetAs": null,
+          "observedSupportSeconds": 1.64,
+          "continuityWithheldSeconds": 0.8,
+          "evidence": {
+            "artifactKey": "SETS",
+            "selector": {
+              "set_id": 1
+            }
+          }
+        },
+        "observation": {
+          "postureCoreObservedSeconds": 1.64,
+          "partialOnlySeconds": 0.0,
+          "uncertainSeconds": 0.8,
+          "featureSampleCounts": {
+            "OBSERVED_DEPENDENCIES": 390,
+            "HELD_DEPENDENCY": 20
+          },
+          "featureHoldReasonSampleCounts": {
+            "LOW_CONFIDENCE": 20,
+            "INSUFFICIENT_WINDOW": 43
+          }
+        },
+        "alignment": {
+          "fixed": {
+            "status": "AVAILABLE",
+            "availableChannelCount": 6,
+            "channels": [
+              {
+                "side": "L",
+                "feature": "q",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "OUT_ABOVE": 41
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 1,
+                    "side": "L",
+                    "feature": "q",
+                    "reference": "fixed"
+                  }
+                }
+              },
+              {
+                "side": "L",
+                "feature": "u",
+                "status": "WITHHELD",
+                "reason": "REFERENCE_RANGE_UNAVAILABLE_OR_DEGENERATE",
+                "observedCounts": {},
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 1,
+                    "side": "L",
+                    "feature": "u",
+                    "reference": "fixed"
+                  }
+                }
+              },
+              {
+                "side": "L",
+                "feature": "thetaHip",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "OUT_BELOW": 41
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 1,
+                    "side": "L",
+                    "feature": "thetaHip",
+                    "reference": "fixed"
+                  }
+                }
+              },
+              {
+                "side": "L",
+                "feature": "alignment_deg",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "OUT_BELOW": 41
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 1,
+                    "side": "L",
+                    "feature": "alignment_deg",
+                    "reference": "fixed"
+                  }
+                }
+              },
+              {
+                "side": "R",
+                "feature": "q",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "OUT_ABOVE": 41
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 1,
+                    "side": "R",
+                    "feature": "q",
+                    "reference": "fixed"
+                  }
+                }
+              },
+              {
+                "side": "R",
+                "feature": "u",
+                "status": "WITHHELD",
+                "reason": "REFERENCE_RANGE_UNAVAILABLE_OR_DEGENERATE",
+                "observedCounts": {},
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 1,
+                    "side": "R",
+                    "feature": "u",
+                    "reference": "fixed"
+                  }
+                }
+              },
+              {
+                "side": "R",
+                "feature": "thetaHip",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "OUT_BELOW": 41
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 1,
+                    "side": "R",
+                    "feature": "thetaHip",
+                    "reference": "fixed"
+                  }
+                }
+              },
+              {
+                "side": "R",
+                "feature": "alignment_deg",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "OUT_BELOW": 41
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 1,
+                    "side": "R",
+                    "feature": "alignment_deg",
+                    "reference": "fixed"
+                  }
+                }
+              }
+            ]
+          },
+          "initial": {
+            "status": "AVAILABLE",
+            "availableChannelCount": 8,
+            "channels": [
+              {
+                "side": "L",
+                "feature": "q",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "IN_RANGE": 11,
+                  "OUT_ABOVE": 5
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 1,
+                    "side": "L",
+                    "feature": "q",
+                    "reference": "initial"
+                  }
+                }
+              },
+              {
+                "side": "L",
+                "feature": "u",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "IN_RANGE": 16,
+                  "OUT_BELOW": 4
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 1,
+                    "side": "L",
+                    "feature": "u",
+                    "reference": "initial"
+                  }
+                }
+              },
+              {
+                "side": "L",
+                "feature": "thetaHip",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "IN_RANGE": 14,
+                  "OUT_ABOVE": 4
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 1,
+                    "side": "L",
+                    "feature": "thetaHip",
+                    "reference": "initial"
+                  }
+                }
+              },
+              {
+                "side": "L",
+                "feature": "alignment_deg",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "IN_RANGE": 16,
+                  "OUT_BELOW": 4
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 1,
+                    "side": "L",
+                    "feature": "alignment_deg",
+                    "reference": "initial"
+                  }
+                }
+              },
+              {
+                "side": "R",
+                "feature": "q",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "IN_RANGE": 13
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 1,
+                    "side": "R",
+                    "feature": "q",
+                    "reference": "initial"
+                  }
+                }
+              },
+              {
+                "side": "R",
+                "feature": "u",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "IN_RANGE": 14,
+                  "OUT_BELOW": 6
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 1,
+                    "side": "R",
+                    "feature": "u",
+                    "reference": "initial"
+                  }
+                }
+              },
+              {
+                "side": "R",
+                "feature": "thetaHip",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "IN_RANGE": 13,
+                  "OUT_ABOVE": 9
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 1,
+                    "side": "R",
+                    "feature": "thetaHip",
+                    "reference": "initial"
+                  }
+                }
+              },
+              {
+                "side": "R",
+                "feature": "alignment_deg",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "IN_RANGE": 15
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 1,
+                    "side": "R",
+                    "feature": "alignment_deg",
+                    "reference": "initial"
+                  }
+                }
+              }
+            ]
+          },
+          "expert": {
+            "status": "AVAILABLE",
+            "availableChannelCount": 8,
+            "channels": [
+              {
+                "side": "L",
+                "feature": "q",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "OUT_ABOVE": 41
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 1,
+                    "side": "L",
+                    "feature": "q",
+                    "reference": "expert"
+                  }
+                }
+              },
+              {
+                "side": "L",
+                "feature": "u",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "OUT_BELOW": 41
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 1,
+                    "side": "L",
+                    "feature": "u",
+                    "reference": "expert"
+                  }
+                }
+              },
+              {
+                "side": "L",
+                "feature": "thetaHip",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "IN_RANGE": 10,
+                  "OUT_ABOVE": 30,
+                  "OUT_BELOW": 1
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 1,
+                    "side": "L",
+                    "feature": "thetaHip",
+                    "reference": "expert"
+                  }
+                }
+              },
+              {
+                "side": "L",
+                "feature": "alignment_deg",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "OUT_BELOW": 41
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 1,
+                    "side": "L",
+                    "feature": "alignment_deg",
+                    "reference": "expert"
+                  }
+                }
+              },
+              {
+                "side": "R",
+                "feature": "q",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "OUT_ABOVE": 41
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 1,
+                    "side": "R",
+                    "feature": "q",
+                    "reference": "expert"
+                  }
+                }
+              },
+              {
+                "side": "R",
+                "feature": "u",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "OUT_BELOW": 41
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 1,
+                    "side": "R",
+                    "feature": "u",
+                    "reference": "expert"
+                  }
+                }
+              },
+              {
+                "side": "R",
+                "feature": "thetaHip",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "OUT_BELOW": 41
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 1,
+                    "side": "R",
+                    "feature": "thetaHip",
+                    "reference": "expert"
+                  }
+                }
+              },
+              {
+                "side": "R",
+                "feature": "alignment_deg",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "OUT_BELOW": 41
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 1,
+                    "side": "R",
+                    "feature": "alignment_deg",
+                    "reference": "expert"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "stability": {
+          "featureSampleCounts": {
+            "INSUFFICIENT_WINDOW": 43,
+            "SUDDEN_CHANGE_CANDIDATE": 63,
+            "VARIABLE_CANDIDATE": 156,
+            "DRIFT_CANDIDATE": 123,
+            "SMALL_VARIATION": 5
+          },
+          "evidence": {
+            "artifactKey": "FEATURE_TIMELINE",
+            "selector": {
+              "set_id": 1
+            }
+          }
+        },
+        "recovery": {
+          "fixed": {
+            "status": "CANDIDATES",
+            "counts": {
+              "candidateEvents": 12,
+              "confirmedByResearchRule": 0,
+              "reentryUnconfirmed": 0,
+              "noReentryObserved": 12,
+              "boundaryUncertain": 12
+            },
+            "representativeEvidence": {
+              "artifactKey": "EVENT_CANDIDATES",
+              "selector": {
+                "set_id": 1,
+                "side": "L",
+                "feature": "q",
+                "reference": "fixed",
+                "startFrame": 8
+              }
+            }
+          },
+          "initial": {
+            "status": "CANDIDATES",
+            "counts": {
+              "candidateEvents": 9,
+              "confirmedByResearchRule": 0,
+              "reentryUnconfirmed": 8,
+              "noReentryObserved": 1,
+              "boundaryUncertain": 9
+            },
+            "representativeEvidence": {
+              "artifactKey": "EVENT_CANDIDATES",
+              "selector": {
+                "set_id": 1,
+                "side": "L",
+                "feature": "q",
+                "reference": "initial",
+                "startFrame": 41
+              }
+            }
+          },
+          "expert": {
+            "status": "CANDIDATES",
+            "counts": {
+              "candidateEvents": 16,
+              "confirmedByResearchRule": 0,
+              "reentryUnconfirmed": 0,
+              "noReentryObserved": 16,
+              "boundaryUncertain": 16
+            },
+            "representativeEvidence": {
+              "artifactKey": "EVENT_CANDIDATES",
+              "selector": {
+                "set_id": 1,
+                "side": "L",
+                "feature": "q",
+                "reference": "expert",
+                "startFrame": 8
+              }
+            }
+          }
+        },
+        "holds": [
+          {
+            "axis": "continuity",
+            "reason": "CONTINUITY_UNCERTAIN",
+            "evidence": {
+              "artifactKey": "SETS",
+              "selector": {
+                "set_id": 1
+              }
+            }
+          },
+          {
+            "axis": "continuity",
+            "reason": "OBSERVATION_UNCERTAIN",
+            "evidence": {
+              "artifactKey": "SETS",
+              "selector": {
+                "set_id": 1
+              }
+            }
+          },
+          {
+            "axis": "continuity",
+            "reason": "ONSET_UNCERTAIN",
+            "evidence": {
+              "artifactKey": "SETS",
+              "selector": {
+                "set_id": 1
+              }
+            }
+          },
+          {
+            "axis": "stability",
+            "reason": "FEATURES_PARTLY_WITHHELD",
+            "evidence": {
+              "artifactKey": "FEATURE_TIMELINE",
+              "selector": {
+                "set_id": 1
+              }
+            }
+          },
+          {
+            "axis": "recovery",
+            "basis": "fixed",
+            "reason": "RECOVERY_OR_BOUNDARY_UNCERTAIN",
+            "evidence": {
+              "artifactKey": "EVENT_CANDIDATES",
+              "selector": {
+                "set_id": 1,
+                "reference": "fixed"
+              }
+            }
+          },
+          {
+            "axis": "recovery",
+            "basis": "initial",
+            "reason": "RECOVERY_OR_BOUNDARY_UNCERTAIN",
+            "evidence": {
+              "artifactKey": "EVENT_CANDIDATES",
+              "selector": {
+                "set_id": 1,
+                "reference": "initial"
+              }
+            }
+          },
+          {
+            "axis": "recovery",
+            "basis": "expert",
+            "reason": "RECOVERY_OR_BOUNDARY_UNCERTAIN",
+            "evidence": {
+              "artifactKey": "EVENT_CANDIDATES",
+              "selector": {
+                "set_id": 1,
+                "reference": "expert"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "setId": 2,
+        "continuity": {
+          "status": "SUPPORT_CANDIDATE",
+          "startStatus": "ONSET_UNCERTAIN",
+          "endStatus": "RIGHT_CENSORED_CLIP",
+          "observedStartSeconds": 6.12,
+          "confirmedAtSeconds": 7.12,
+          "endCandidateSeconds": null,
+          "possibleSameSetAs": 1,
+          "observedSupportSeconds": 1.84,
+          "continuityWithheldSeconds": 0.0,
+          "evidence": {
+            "artifactKey": "SETS",
+            "selector": {
+              "set_id": 2
+            }
+          }
+        },
+        "observation": {
+          "postureCoreObservedSeconds": 1.84,
+          "partialOnlySeconds": 0.0,
+          "uncertainSeconds": 0.0,
+          "featureSampleCounts": {
+            "OBSERVED_DEPENDENCIES": 439,
+            "HELD_DEPENDENCY": 21
+          },
+          "featureHoldReasonSampleCounts": {
+            "LOW_CONFIDENCE": 21,
+            "INSUFFICIENT_WINDOW": 13
+          }
+        },
+        "alignment": {
+          "fixed": {
+            "status": "AVAILABLE",
+            "availableChannelCount": 6,
+            "channels": [
+              {
+                "side": "L",
+                "feature": "q",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "OUT_ABOVE": 46
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 2,
+                    "side": "L",
+                    "feature": "q",
+                    "reference": "fixed"
+                  }
+                }
+              },
+              {
+                "side": "L",
+                "feature": "u",
+                "status": "WITHHELD",
+                "reason": "REFERENCE_RANGE_UNAVAILABLE_OR_DEGENERATE",
+                "observedCounts": {},
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 2,
+                    "side": "L",
+                    "feature": "u",
+                    "reference": "fixed"
+                  }
+                }
+              },
+              {
+                "side": "L",
+                "feature": "thetaHip",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "OUT_BELOW": 46
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 2,
+                    "side": "L",
+                    "feature": "thetaHip",
+                    "reference": "fixed"
+                  }
+                }
+              },
+              {
+                "side": "L",
+                "feature": "alignment_deg",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "OUT_BELOW": 46
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 2,
+                    "side": "L",
+                    "feature": "alignment_deg",
+                    "reference": "fixed"
+                  }
+                }
+              },
+              {
+                "side": "R",
+                "feature": "q",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "OUT_ABOVE": 46
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 2,
+                    "side": "R",
+                    "feature": "q",
+                    "reference": "fixed"
+                  }
+                }
+              },
+              {
+                "side": "R",
+                "feature": "u",
+                "status": "WITHHELD",
+                "reason": "REFERENCE_RANGE_UNAVAILABLE_OR_DEGENERATE",
+                "observedCounts": {},
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 2,
+                    "side": "R",
+                    "feature": "u",
+                    "reference": "fixed"
+                  }
+                }
+              },
+              {
+                "side": "R",
+                "feature": "thetaHip",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "OUT_BELOW": 46
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 2,
+                    "side": "R",
+                    "feature": "thetaHip",
+                    "reference": "fixed"
+                  }
+                }
+              },
+              {
+                "side": "R",
+                "feature": "alignment_deg",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "OUT_BELOW": 46
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 2,
+                    "side": "R",
+                    "feature": "alignment_deg",
+                    "reference": "fixed"
+                  }
+                }
+              }
+            ]
+          },
+          "initial": {
+            "status": "AVAILABLE",
+            "availableChannelCount": 8,
+            "channels": [
+              {
+                "side": "L",
+                "feature": "q",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "IN_RANGE": 8,
+                  "OUT_ABOVE": 5
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 2,
+                    "side": "L",
+                    "feature": "q",
+                    "reference": "initial"
+                  }
+                }
+              },
+              {
+                "side": "L",
+                "feature": "u",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "IN_RANGE": 21
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 2,
+                    "side": "L",
+                    "feature": "u",
+                    "reference": "initial"
+                  }
+                }
+              },
+              {
+                "side": "L",
+                "feature": "thetaHip",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "IN_RANGE": 22,
+                  "OUT_BELOW": 3
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 2,
+                    "side": "L",
+                    "feature": "thetaHip",
+                    "reference": "initial"
+                  }
+                }
+              },
+              {
+                "side": "L",
+                "feature": "alignment_deg",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "IN_RANGE": 22,
+                  "OUT_BELOW": 2
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 2,
+                    "side": "L",
+                    "feature": "alignment_deg",
+                    "reference": "initial"
+                  }
+                }
+              },
+              {
+                "side": "R",
+                "feature": "q",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "IN_RANGE": 21,
+                  "OUT_ABOVE": 6
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 2,
+                    "side": "R",
+                    "feature": "q",
+                    "reference": "initial"
+                  }
+                }
+              },
+              {
+                "side": "R",
+                "feature": "u",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "IN_RANGE": 21
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 2,
+                    "side": "R",
+                    "feature": "u",
+                    "reference": "initial"
+                  }
+                }
+              },
+              {
+                "side": "R",
+                "feature": "thetaHip",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "IN_RANGE": 26,
+                  "OUT_BELOW": 1
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 2,
+                    "side": "R",
+                    "feature": "thetaHip",
+                    "reference": "initial"
+                  }
+                }
+              },
+              {
+                "side": "R",
+                "feature": "alignment_deg",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "IN_RANGE": 27
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 2,
+                    "side": "R",
+                    "feature": "alignment_deg",
+                    "reference": "initial"
+                  }
+                }
+              }
+            ]
+          },
+          "expert": {
+            "status": "AVAILABLE",
+            "availableChannelCount": 8,
+            "channels": [
+              {
+                "side": "L",
+                "feature": "q",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "OUT_ABOVE": 46
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 2,
+                    "side": "L",
+                    "feature": "q",
+                    "reference": "expert"
+                  }
+                }
+              },
+              {
+                "side": "L",
+                "feature": "u",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "OUT_BELOW": 46
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 2,
+                    "side": "L",
+                    "feature": "u",
+                    "reference": "expert"
+                  }
+                }
+              },
+              {
+                "side": "L",
+                "feature": "thetaHip",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "IN_RANGE": 18,
+                  "OUT_BELOW": 7,
+                  "OUT_ABOVE": 21
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 2,
+                    "side": "L",
+                    "feature": "thetaHip",
+                    "reference": "expert"
+                  }
+                }
+              },
+              {
+                "side": "L",
+                "feature": "alignment_deg",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "OUT_BELOW": 46
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 2,
+                    "side": "L",
+                    "feature": "alignment_deg",
+                    "reference": "expert"
+                  }
+                }
+              },
+              {
+                "side": "R",
+                "feature": "q",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "OUT_ABOVE": 46
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 2,
+                    "side": "R",
+                    "feature": "q",
+                    "reference": "expert"
+                  }
+                }
+              },
+              {
+                "side": "R",
+                "feature": "u",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "OUT_BELOW": 46
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 2,
+                    "side": "R",
+                    "feature": "u",
+                    "reference": "expert"
+                  }
+                }
+              },
+              {
+                "side": "R",
+                "feature": "thetaHip",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "OUT_BELOW": 46
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 2,
+                    "side": "R",
+                    "feature": "thetaHip",
+                    "reference": "expert"
+                  }
+                }
+              },
+              {
+                "side": "R",
+                "feature": "alignment_deg",
+                "status": "AVAILABLE",
+                "reason": null,
+                "observedCounts": {
+                  "OUT_BELOW": 46
+                },
+                "evidence": {
+                  "artifactKey": "REFERENCE_DEFINITIONS",
+                  "selector": {
+                    "set_id": 2,
+                    "side": "R",
+                    "feature": "alignment_deg",
+                    "reference": "expert"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "stability": {
+          "featureSampleCounts": {
+            "VARIABLE_CANDIDATE": 215,
+            "DRIFT_CANDIDATE": 136,
+            "SUDDEN_CHANGE_CANDIDATE": 32,
+            "SMALL_VARIATION": 43,
+            "INSUFFICIENT_WINDOW": 13
+          },
+          "evidence": {
+            "artifactKey": "FEATURE_TIMELINE",
+            "selector": {
+              "set_id": 2
+            }
+          }
+        },
+        "recovery": {
+          "fixed": {
+            "status": "CANDIDATES",
+            "counts": {
+              "candidateEvents": 6,
+              "confirmedByResearchRule": 0,
+              "reentryUnconfirmed": 0,
+              "noReentryObserved": 6,
+              "boundaryUncertain": 6
+            },
+            "representativeEvidence": {
+              "artifactKey": "EVENT_CANDIDATES",
+              "selector": {
+                "set_id": 2,
+                "side": "L",
+                "feature": "q",
+                "reference": "fixed",
+                "startFrame": 153
+              }
+            }
+          },
+          "initial": {
+            "status": "CANDIDATES",
+            "counts": {
+              "candidateEvents": 5,
+              "confirmedByResearchRule": 0,
+              "reentryUnconfirmed": 0,
+              "noReentryObserved": 5,
+              "boundaryUncertain": 5
+            },
+            "representativeEvidence": {
+              "artifactKey": "EVENT_CANDIDATES",
+              "selector": {
+                "set_id": 2,
+                "side": "L",
+                "feature": "q",
+                "reference": "initial",
+                "startFrame": 193
+              }
+            }
+          },
+          "expert": {
+            "status": "CANDIDATES",
+            "counts": {
+              "candidateEvents": 8,
+              "confirmedByResearchRule": 0,
+              "reentryUnconfirmed": 0,
+              "noReentryObserved": 8,
+              "boundaryUncertain": 8
+            },
+            "representativeEvidence": {
+              "artifactKey": "EVENT_CANDIDATES",
+              "selector": {
+                "set_id": 2,
+                "side": "L",
+                "feature": "q",
+                "reference": "expert",
+                "startFrame": 153
+              }
+            }
+          }
+        },
+        "holds": [
+          {
+            "axis": "continuity",
+            "reason": "RIGHT_CENSORED_CLIP",
+            "evidence": {
+              "artifactKey": "SETS",
+              "selector": {
+                "set_id": 2
+              }
+            }
+          },
+          {
+            "axis": "continuity",
+            "reason": "POSSIBLE_SAME_SET",
+            "evidence": {
+              "artifactKey": "SETS",
+              "selector": {
+                "set_id": 2
+              }
+            }
+          },
+          {
+            "axis": "continuity",
+            "reason": "ONSET_UNCERTAIN",
+            "evidence": {
+              "artifactKey": "SETS",
+              "selector": {
+                "set_id": 2
+              }
+            }
+          },
+          {
+            "axis": "stability",
+            "reason": "FEATURES_PARTLY_WITHHELD",
+            "evidence": {
+              "artifactKey": "FEATURE_TIMELINE",
+              "selector": {
+                "set_id": 2
+              }
+            }
+          },
+          {
+            "axis": "recovery",
+            "basis": "fixed",
+            "reason": "RECOVERY_OR_BOUNDARY_UNCERTAIN",
+            "evidence": {
+              "artifactKey": "EVENT_CANDIDATES",
+              "selector": {
+                "set_id": 2,
+                "reference": "fixed"
+              }
+            }
+          },
+          {
+            "axis": "recovery",
+            "basis": "initial",
+            "reason": "RECOVERY_OR_BOUNDARY_UNCERTAIN",
+            "evidence": {
+              "artifactKey": "EVENT_CANDIDATES",
+              "selector": {
+                "set_id": 2,
+                "reference": "initial"
+              }
+            }
+          },
+          {
+            "axis": "recovery",
+            "basis": "expert",
+            "reason": "RECOVERY_OR_BOUNDARY_UNCERTAIN",
+            "evidence": {
+              "artifactKey": "EVENT_CANDIDATES",
+              "selector": {
+                "set_id": 2,
+                "reference": "expert"
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "frameStateCounts": {
+      "UNOBSERVABLE": 2,
+      "OUT_OF_SCOPE": 38,
+      "UNCERTAIN": 21,
+      "START_CANDIDATE": 53,
+      "ACTIVE": 85
+    },
+    "feedbackEvidence": [
+      {
+        "kind": "OBSERVATION",
+        "axis": "continuity",
+        "text": "세트 1에서 지지 후보를 1.64초 관측했습니다.",
+        "evidence": [
+          {
+            "artifactKey": "SETS",
+            "selector": {
+              "set_id": 1
+            }
+          }
+        ]
+      },
+      {
+        "kind": "OBSERVATION",
+        "axis": "continuity",
+        "text": "세트 2에서 지지 후보를 1.84초 관측했습니다.",
+        "evidence": [
+          {
+            "artifactKey": "SETS",
+            "selector": {
+              "set_id": 2
+            }
+          }
+        ]
+      }
+    ],
+    "mandatoryHolds": [
+      {
+        "axis": "continuity",
+        "reason": "CONTINUITY_UNCERTAIN",
+        "evidence": {
+          "artifactKey": "SETS",
+          "selector": {
+            "set_id": 1
+          }
+        },
+        "setId": 1
+      },
+      {
+        "axis": "continuity",
+        "reason": "OBSERVATION_UNCERTAIN",
+        "evidence": {
+          "artifactKey": "SETS",
+          "selector": {
+            "set_id": 1
+          }
+        },
+        "setId": 1
+      },
+      {
+        "axis": "continuity",
+        "reason": "ONSET_UNCERTAIN",
+        "evidence": {
+          "artifactKey": "SETS",
+          "selector": {
+            "set_id": 1
+          }
+        },
+        "setId": 1
+      },
+      {
+        "axis": "stability",
+        "reason": "FEATURES_PARTLY_WITHHELD",
+        "evidence": {
+          "artifactKey": "FEATURE_TIMELINE",
+          "selector": {
+            "set_id": 1
+          }
+        },
+        "setId": 1
+      },
+      {
+        "axis": "recovery",
+        "basis": "fixed",
+        "reason": "RECOVERY_OR_BOUNDARY_UNCERTAIN",
+        "evidence": {
+          "artifactKey": "EVENT_CANDIDATES",
+          "selector": {
+            "set_id": 1,
+            "reference": "fixed"
+          }
+        },
+        "setId": 1
+      },
+      {
+        "axis": "recovery",
+        "basis": "initial",
+        "reason": "RECOVERY_OR_BOUNDARY_UNCERTAIN",
+        "evidence": {
+          "artifactKey": "EVENT_CANDIDATES",
+          "selector": {
+            "set_id": 1,
+            "reference": "initial"
+          }
+        },
+        "setId": 1
+      },
+      {
+        "axis": "recovery",
+        "basis": "expert",
+        "reason": "RECOVERY_OR_BOUNDARY_UNCERTAIN",
+        "evidence": {
+          "artifactKey": "EVENT_CANDIDATES",
+          "selector": {
+            "set_id": 1,
+            "reference": "expert"
+          }
+        },
+        "setId": 1
+      },
+      {
+        "axis": "continuity",
+        "reason": "RIGHT_CENSORED_CLIP",
+        "evidence": {
+          "artifactKey": "SETS",
+          "selector": {
+            "set_id": 2
+          }
+        },
+        "setId": 2
+      },
+      {
+        "axis": "continuity",
+        "reason": "POSSIBLE_SAME_SET",
+        "evidence": {
+          "artifactKey": "SETS",
+          "selector": {
+            "set_id": 2
+          }
+        },
+        "setId": 2
+      },
+      {
+        "axis": "continuity",
+        "reason": "ONSET_UNCERTAIN",
+        "evidence": {
+          "artifactKey": "SETS",
+          "selector": {
+            "set_id": 2
+          }
+        },
+        "setId": 2
+      },
+      {
+        "axis": "stability",
+        "reason": "FEATURES_PARTLY_WITHHELD",
+        "evidence": {
+          "artifactKey": "FEATURE_TIMELINE",
+          "selector": {
+            "set_id": 2
+          }
+        },
+        "setId": 2
+      },
+      {
+        "axis": "recovery",
+        "basis": "fixed",
+        "reason": "RECOVERY_OR_BOUNDARY_UNCERTAIN",
+        "evidence": {
+          "artifactKey": "EVENT_CANDIDATES",
+          "selector": {
+            "set_id": 2,
+            "reference": "fixed"
+          }
+        },
+        "setId": 2
+      },
+      {
+        "axis": "recovery",
+        "basis": "initial",
+        "reason": "RECOVERY_OR_BOUNDARY_UNCERTAIN",
+        "evidence": {
+          "artifactKey": "EVENT_CANDIDATES",
+          "selector": {
+            "set_id": 2,
+            "reference": "initial"
+          }
+        },
+        "setId": 2
+      },
+      {
+        "axis": "recovery",
+        "basis": "expert",
+        "reason": "RECOVERY_OR_BOUNDARY_UNCERTAIN",
+        "evidence": {
+          "artifactKey": "EVENT_CANDIDATES",
+          "selector": {
+            "set_id": 2,
+            "reference": "expert"
+          }
+        },
+        "setId": 2
+      }
+    ]
+  },
+  "artifacts": [
+    {
+      "key": "SETS",
+      "mediaType": "text/csv",
+      "sizeBytes": 586,
+      "sha256": "6f31322264e5a07a36d5281553db8df966ddb4690f44c575ddf03b120f00e699"
+    },
+    {
+      "key": "REFERENCE_DEFINITIONS",
+      "mediaType": "text/csv",
+      "sizeBytes": 4023,
+      "sha256": "23707f3da0422a2039eac6f04de84bfd3f9aad7506f3ea10f5cc01d1163055d1"
+    },
+    {
+      "key": "EVENT_CANDIDATES",
+      "mediaType": "text/csv",
+      "sizeBytes": 8400,
+      "sha256": "1a3952caf98782680120b3e154f91e4d691aee1da353be39b248270905d45f38"
+    },
+    {
+      "key": "SUPPORT_TIMELINE",
+      "mediaType": "text/csv",
+      "sizeBytes": 25198,
+      "sha256": "4b5c5f2be83b2964eb6f4f377fe27d9a864c664c87e58bb737451e38b787945b"
+    },
+    {
+      "key": "FEATURE_TIMELINE",
+      "mediaType": "text/csv",
+      "sizeBytes": 613022,
+      "sha256": "48f1c9678bad80a0e53b6dc3c28e3802fca2945e6e00e7849c4c448a93bcd7b2"
+    }
+  ]
+}
