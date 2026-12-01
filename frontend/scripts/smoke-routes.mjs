@@ -118,14 +118,18 @@ try {
     !memberNavigationSource.includes(
       '{ to: "/admin/videos", label: "영상 분류" }',
     ) ||
-    siteHeaderSource.includes('path("/admin/members")') ||
-    siteHeaderSource.includes('path("/admin/videos")')
+    !siteHeaderSource.includes('activeRole === "admin" ? (') ||
+    !siteHeaderSource.includes('path("/admin/members")') ||
+    !siteHeaderSource.includes("path(expertApplicationsPath)") ||
+    !siteHeaderSource.includes('path("/admin/videos")')
   ) {
     failed += 1;
-    console.error("FAIL admin tools are not centralized in the mypage hub");
+    console.error(
+      "FAIL admin header does not expose all three dedicated work routes",
+    );
   } else {
     console.log(
-      "PASS admin tools are centralized in mypage with dedicated work routes",
+      "PASS admin header exposes only the three dedicated management routes",
     );
   }
   for (const [status, expected] of [

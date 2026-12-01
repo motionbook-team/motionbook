@@ -108,6 +108,12 @@ export function memberWorkspaces(role, qualificationStatus) {
   ];
 }
 
+export function activateWorkspace(next, availableWorkspaces, setRole) {
+  if (!availableWorkspaces.includes(next)) return false;
+  setRole(next);
+  return true;
+}
+
 export function memberLinks(
   role,
   expertAccess = false,

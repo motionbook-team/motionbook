@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -6,6 +7,38 @@ import { MemoryRouter } from "react-router";
 import { createServer } from "vite";
 
 import { myPageExpertMenu } from "../src/pages/myPageExpertMenu.js";
+import { activateWorkspace } from "../src/pages/memberNavigation.js";
+
+test("header and floating workspace selectors do not navigate when switching roles", () => {
+  const header = readFileSync(
+    new URL("../src/components/layout/SiteHeader.jsx", import.meta.url),
+    "utf8",
+  );
+  const dock = readFileSync(
+    new URL("../src/components/layout/DevPreviewDock.jsx", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(header, /activateWorkspace\(next, workspaces, SetRole\)/);
+  assert.doesNotMatch(header, /path\(groups\.find/);
+  assert.match(dock, /activateWorkspace\(next, availableWorkspaces, SetRole\)/);
+  assert.doesNotMatch(dock, /navigate\(groups\[next\]\.entry\)/);
+});
+
+test("workspace switching changes only the selected menu role", () => {
+  let activeRole = "user";
+  const changes = [];
+  const setRole = (next) => {
+    activeRole = next;
+    changes.push(next);
+  };
+
+  assert.equal(activateWorkspace("admin", ["user", "admin"], setRole), true);
+  assert.equal(activeRole, "admin");
+  assert.deepEqual(changes, ["admin"]);
+  assert.equal(activateWorkspace("admin", ["user"], setRole), false);
+  assert.deepEqual(changes, ["admin"]);
+});
 
 test("expert menus follow the server qualification and application states", () => {
   const menu = (qualificationStatus, application) =>
@@ -143,13 +176,12 @@ test("학습실·기록 메뉴를 마이페이지에 모으고 나머지 헤더�
       { memberId: "admin", role: "ADMIN" },
       "admin",
     );
-    assert.doesNotMatch(
-      adminHeader,
-      /회원 조회|전문가 신청 심사|영상 분류|운영 관리/,
-    );
+    for (const label of ["회원 조회", "전문가 신청 심사", "영상 분류"])
+      assert.ok(adminHeader.includes(label));
     assert.match(adminHeader, /마이페이지 ↗/);
     for (const label of ["홈", "라이브러리", "전문가 찾기", "자세 분석 시연"])
-      assert.ok(adminHeader.includes(label));
+      assert.ok(!adminHeader.includes(label));
+    assert.ok(!adminHeader.includes("전문가 콘텐츠 센터"));
   } finally {
     await vite.close();
   }
