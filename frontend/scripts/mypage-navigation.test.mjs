@@ -143,13 +143,12 @@ test("학습실·기록 메뉴를 마이페이지에 모으고 나머지 헤더�
       { memberId: "admin", role: "ADMIN" },
       "admin",
     );
-    assert.doesNotMatch(
-      adminHeader,
-      /회원 조회|전문가 신청 심사|영상 분류|운영 관리/,
-    );
+    for (const label of ["회원 조회", "전문가 신청 심사", "영상 분류"])
+      assert.ok(adminHeader.includes(label));
     assert.match(adminHeader, /마이페이지 ↗/);
     for (const label of ["홈", "라이브러리", "전문가 찾기", "자세 분석 시연"])
-      assert.ok(adminHeader.includes(label));
+      assert.ok(!adminHeader.includes(label));
+    assert.ok(!adminHeader.includes("전문가 콘텐츠 센터"));
   } finally {
     await vite.close();
   }
