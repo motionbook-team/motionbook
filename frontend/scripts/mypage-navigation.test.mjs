@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -6,6 +7,38 @@ import { MemoryRouter } from "react-router";
 import { createServer } from "vite";
 
 import { myPageExpertMenu } from "../src/pages/myPageExpertMenu.js";
+import { activateWorkspace } from "../src/pages/memberNavigation.js";
+
+test("header and floating workspace selectors do not navigate when switching roles", () => {
+  const header = readFileSync(
+    new URL("../src/components/layout/SiteHeader.jsx", import.meta.url),
+    "utf8",
+  );
+  const dock = readFileSync(
+    new URL("../src/components/layout/DevPreviewDock.jsx", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(header, /activateWorkspace\(next, workspaces, SetRole\)/);
+  assert.doesNotMatch(header, /path\(groups\.find/);
+  assert.match(dock, /activateWorkspace\(next, availableWorkspaces, SetRole\)/);
+  assert.doesNotMatch(dock, /navigate\(groups\[next\]\.entry\)/);
+});
+
+test("workspace switching changes only the selected menu role", () => {
+  let activeRole = "user";
+  const changes = [];
+  const setRole = (next) => {
+    activeRole = next;
+    changes.push(next);
+  };
+
+  assert.equal(activateWorkspace("admin", ["user", "admin"], setRole), true);
+  assert.equal(activeRole, "admin");
+  assert.deepEqual(changes, ["admin"]);
+  assert.equal(activateWorkspace("admin", ["user"], setRole), false);
+  assert.deepEqual(changes, ["admin"]);
+});
 
 test("expert menus follow the server qualification and application states", () => {
   const menu = (qualificationStatus, application) =>
