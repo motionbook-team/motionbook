@@ -412,7 +412,7 @@ export function buildPlankUserReport(result, status, summary, detail) {
               ? x.facts?.rightCensored && x.facts?.leftCensoredOrUnknown
                 ? "이 변화의 전후를 충분히 확인하지 못했어요."
                 : x.facts?.rightCensored
-                  ? "영상이 끝날 때까지 이후 움직임을 충분히 확인하지 못했어요."
+                  ? "이 변화 이후의 움직임을 충분히 확인하지 못했어요."
                   : "이 변화가 나타나기 전 모습을 충분히 확인하지 못했어요."
               : null,
         },

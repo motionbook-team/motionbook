@@ -234,7 +234,7 @@ test("observation boundary wording distinguishes missing before/after without as
   for (const [left, right, expected] of [
     [true, true, /이 변화의 전후/],
     [true, false, /나타나기 전 모습/],
-    [false, true, /영상이 끝날 때까지 이후/],
+    [false, true, /이 변화 이후의 움직임/],
     [false, false, null],
   ]) {
     candidate.facts.leftCensoredOrUnknown = left;
@@ -263,4 +263,25 @@ test("only identical display sentences are suppressed, distinct holds and source
     before = structuredClone(sample);
   modelOf(sample);
   assert.deepEqual(sample, before);
+});
+
+test("actual 1.64–1.80 second evidence does not imply that the 7.96 second video ended", () => {
+  const sample = samples.reference;
+  const explanation = sample.detail.detail.explanations.find(
+    (row) =>
+      row.type === "RECOVERY_EXAMPLE" &&
+      row.timeRange?.startSeconds === 1.64 &&
+      row.timeRange?.endSeconds === 1.8,
+  );
+  assert.ok(explanation);
+  assert.equal(explanation.facts.rightCensored, true);
+  assert.equal(explanation.facts.leftCensoredOrUnknown, false);
+  const row = modelOf(sample).changes.find((row) => row.id === explanation.id);
+  assert.equal(
+    row.observationLimit,
+    "이 변화 이후의 움직임을 충분히 확인하지 못했어요.",
+  );
+  assert.deepEqual(row.evidenceIds, explanation.evidenceIds);
+  assert.equal(row.facts, explanation.facts);
+  assert.doesNotMatch(row.observationLimit, /영상.*끝|잘림|잘려/);
 });
