@@ -2,6 +2,7 @@ package com.motionbook;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -51,7 +52,9 @@ class PrecisionWorkflowPlankRecoveryTest {
         Thread publisher = new Thread(() -> {
             try {
                 Thread.sleep(80);
-                json.writeValue(run.resolve("result.json").toFile(), expected);
+                Path temporary = run.resolve("result.json.tmp");
+                json.writeValue(temporary.toFile(), expected);
+                Files.move(temporary, run.resolve("result.json"), StandardCopyOption.ATOMIC_MOVE);
             } catch (Exception error) {
                 throw new RuntimeException(error);
             }

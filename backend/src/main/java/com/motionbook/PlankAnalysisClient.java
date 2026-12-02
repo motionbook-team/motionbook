@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
@@ -68,6 +69,7 @@ public class PlankAnalysisClient {
     }
 
     private final RestClient client;
+    private final RestClient narrativeClient;
     private final String internalKey;
     private final ObjectMapper json;
 
@@ -85,6 +87,32 @@ public class PlankAnalysisClient {
             .requestFactory(factory)
             .baseUrl(baseUrl)
             .build();
+        SimpleClientHttpRequestFactory narrativeFactory = new SimpleClientHttpRequestFactory();
+        narrativeFactory.setConnectTimeout(Duration.ofSeconds(2));
+        narrativeFactory.setReadTimeout(Duration.ofSeconds(5));
+        this.narrativeClient = RestClient.builder()
+            .requestFactory(narrativeFactory)
+            .baseUrl(baseUrl)
+            .build();
+    }
+
+    Map<String, Object> narrative(UUID analysisId, String view) {
+        if (internalKey == null || internalKey.isBlank()) {
+            return Map.of("status", "ABSENT");
+        }
+        try {
+            Map<String, Object> response = narrativeClient.get()
+                .uri(builder -> builder.path("/internal/analyses/{id}/plank-narrative/v1")
+                    .queryParam("view", view).build(analysisId))
+                .header("X-Plank-Internal-Key", internalKey)
+                .retrieve()
+                .body(new ParameterizedTypeReference<Map<String, Object>>() {});
+            return response == null ? Map.of("status", "FAILED") : response;
+        } catch (RestClientResponseException error) {
+            return Map.of("status", error.getStatusCode().value() == 404 ? "ABSENT" : "FAILED");
+        } catch (RestClientException error) {
+            return Map.of("status", "FAILED");
+        }
     }
 
     public Response analyze(Request request) {
