@@ -1,0 +1,147 @@
+{
+  "status": "READY",
+  "analysisId": "beafe7f6-2ad3-4ee2-a68f-d96bb8ec7bef",
+  "algorithmVersion": "plank-research-v1+sha256.7c0cb4be1457fc5f2954be7ebf4c83beebf9099f80b964037ec83525dff029ab",
+  "resultSha256": "ce4981b857ad34479f54abdd7ac964f4374c34e3d4295ef28ed60ad8365dd828",
+  "schema": "motionbook.plank.performance-narrative.v1",
+  "evidenceLink": {
+    "otherFiles": "TRUSTED_RUN_DIRECTORY_WITH_CROSS_CHECKED_PROVENANCE_NOT_RESPONSE_DIGESTED",
+    "reason": null,
+    "status": "BOUND_TO_SERVER_RUN",
+    "verifiedAgainstResponse": [
+      "EVENT_CANDIDATES",
+      "FEATURE_TIMELINE",
+      "REFERENCE_DEFINITIONS",
+      "SETS",
+      "SUPPORT_TIMELINE"
+    ]
+  },
+  "summary": {
+    "axisPlacements": {
+      "alignment": [],
+      "continuity": [
+        {
+          "itemId": "ex-ad521762ca576e5bfa11525674191c88428ffa9efcb7e3fc737286bc2d0b2bf2",
+          "mode": "DISPLAY"
+        }
+      ],
+      "recovery": [],
+      "stability": []
+    },
+    "detailItemIdsInTimeOrder": [],
+    "feedbackCheckIndexesByCategory": {
+      "CONFIRM_UNRESOLVED_FINDING": [],
+      "IMPROVE_CAPTURE_OR_OBSERVATION": [
+        0
+      ],
+      "REVIEW_OBSERVED_PERFORMANCE": []
+    },
+    "mode": "OBSERVATION_WITHHELD",
+    "overview": {
+      "explanationIds": [
+        "ex-ad521762ca576e5bfa11525674191c88428ffa9efcb7e3fc737286bc2d0b2bf2"
+      ],
+      "ko": null
+    },
+    "presentationByItemId": {
+      "ex-ad521762ca576e5bfa11525674191c88428ffa9efcb7e3fc737286bc2d0b2bf2": {
+        "presentationFromExplanationId": "ex-ad521762ca576e5bfa11525674191c88428ffa9efcb7e3fc737286bc2d0b2bf2"
+      }
+    },
+    "preservedHoldsPointer": "/preservedHolds",
+    "uncertaintyExplanationIds": [
+      "ex-ad521762ca576e5bfa11525674191c88428ffa9efcb7e3fc737286bc2d0b2bf2"
+    ]
+  },
+  "userView": {
+    "axes": {
+      "alignment": {
+        "detailExplanationIds": [],
+        "summaryExplanationIds": []
+      },
+      "continuity": {
+        "detailExplanationIds": [],
+        "summaryExplanationIds": [
+          "ex-ad521762ca576e5bfa11525674191c88428ffa9efcb7e3fc737286bc2d0b2bf2"
+        ]
+      },
+      "recovery": {
+        "detailExplanationIds": [],
+        "summaryExplanationIds": []
+      },
+      "stability": {
+        "detailExplanationIds": [],
+        "summaryExplanationIds": []
+      }
+    },
+    "featureSpanPlacements": {
+      "alignment": [],
+      "continuity": [],
+      "recovery": [],
+      "stability": []
+    },
+    "importantUncertaintyIds": [
+      "ex-ad521762ca576e5bfa11525674191c88428ffa9efcb7e3fc737286bc2d0b2bf2"
+    ],
+    "nextAttemptChecks": [
+      {
+        "evidenceIds": [
+          "ev-d269b67bfd0f28c2b7bf51d61077abbadac6a33038a0c589845b72ca868600f9"
+        ],
+        "explanationId": "ex-ad521762ca576e5bfa11525674191c88428ffa9efcb7e3fc737286bc2d0b2bf2",
+        "kind": "CHECK_OBSERVABILITY",
+        "presentation": {
+          "ko": "영상에서 전완, 몸통, 다리가 함께 보이는지 확인해 보세요."
+        },
+        "timeRange": {
+          "endBound": "NOT_EXPORTED",
+          "endSeconds": null,
+          "startSeconds": null
+        }
+      }
+    ],
+    "referenceContext": {
+      "evidenceIds": [
+        "ev-b32dfca41875fcdcde13848fc257b70df6874d1edc9603c708078ad2bf0914a4"
+      ],
+      "presentation": {
+        "ko": "전문가 영상은 제공됐으나 이 결과에서 해당 기준 비교를 보류했습니다."
+      },
+      "status": "WITHHELD"
+    }
+  },
+  "items": [
+    {
+      "id": "ex-ad521762ca576e5bfa11525674191c88428ffa9efcb7e3fc737286bc2d0b2bf2",
+      "axis": "continuity",
+      "type": "OBSERVATION_INSUFFICIENT",
+      "timeRange": {
+        "endBound": "NOT_EXPORTED",
+        "endSeconds": null,
+        "startSeconds": null
+      },
+      "availability": "WITHHELD",
+      "presentation": {
+        "ko": "영상에서 플랭크 지지 구간 후보를 확인할 만큼 관측이 충분하지 않았습니다."
+      },
+      "referenceBases": []
+    }
+  ],
+  "nextAttemptChecks": [
+    {
+      "evidenceIds": [
+        "ev-d269b67bfd0f28c2b7bf51d61077abbadac6a33038a0c589845b72ca868600f9"
+      ],
+      "explanationId": "ex-ad521762ca576e5bfa11525674191c88428ffa9efcb7e3fc737286bc2d0b2bf2",
+      "kind": "CHECK_OBSERVABILITY",
+      "presentation": {
+        "ko": "영상에서 전완, 몸통, 다리가 함께 보이는지 확인해 보세요."
+      },
+      "timeRange": {
+        "endBound": "NOT_EXPORTED",
+        "endSeconds": null,
+        "startSeconds": null
+      }
+    }
+  ]
+}

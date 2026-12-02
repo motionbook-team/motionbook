@@ -1,0 +1,96 @@
+{
+  "analysisId": "beafe7f6-2ad3-4ee2-a68f-d96bb8ec7bef",
+  "exerciseId": "PLANK",
+  "analysisMode": "PRECISION",
+  "resultKind": "OBSERVATION",
+  "resultSchemaVersion": 1,
+  "algorithmVersion": "plank-research-v1+sha256.7c0cb4be1457fc5f2954be7ebf4c83beebf9099f80b964037ec83525dff029ab",
+  "score": null,
+  "jobStatus": "NOT_COMPARABLE",
+  "feedback": [],
+  "error": null,
+  "plankDetails": {
+    "observationStatus": "NO_PERSON_OBSERVED",
+    "durationSeconds": 3.0,
+    "provenance": {
+      "userUploadId": "d8f240ea-73e0-44f1-9180-915f19c085bd",
+      "videoSha256": "37a30ca0d1a9e43c765beb004e251eeb9c1e2d3364a110921b1fa0791e6478d0",
+      "prototypeSha256": "7c0cb4be1457fc5f2954be7ebf4c83beebf9099f80b964037ec83525dff029ab",
+      "modelCheckpointSha256": "eb3bb8268828aeaf515cec23a4bfafd793944a86fe9af94ba7823609c14522a9",
+      "policyId": "EXISTING_STRICT_AUTO_V1",
+      "inputTranscoded": false,
+      "inputMode": "SHARED_STORAGE",
+      "timestampSource": "ffprobe best_effort_timestamp_time",
+      "observationMode": "FRESH_YOLO_INFERENCE"
+    },
+    "referenceComparison": {
+      "referenceId": "00000000-0000-4000-8000-000000000311",
+      "videoSha256": "63653877fd28970f92e0205d26b133a64ed28c6909b6e00fe8ccee3f14d3a3b1",
+      "policyId": "EXISTING_FOREARM_DIRECT_EMPIRICAL_P10_P90_V1",
+      "processingStatus": "PROCESSED",
+      "reason": "NO_COMPARABLE_USER_REFERENCE_CHANNELS",
+      "comparisonStatus": "WITHHELD",
+      "comparableSetChannelCount": 0,
+      "cameraCompatibility": "NOT_ESTABLISHED",
+      "independentValidation": "NOT_MEASURED"
+    },
+    "sets": [],
+    "frameStateCounts": {
+      "UNOBSERVABLE": 72
+    },
+    "feedbackEvidence": [],
+    "mandatoryHolds": [
+      {
+        "axis": "alignment",
+        "basis": "expert",
+        "reason": "NO_COMPARABLE_USER_REFERENCE_CHANNELS",
+        "evidence": {
+          "artifactKey": "REFERENCE_DEFINITIONS",
+          "selector": {
+            "reference": "expert"
+          }
+        }
+      },
+      {
+        "axis": "continuity",
+        "reason": "NO_PERSON_OBSERVED",
+        "evidence": {
+          "artifactKey": "SUPPORT_TIMELINE",
+          "selector": {}
+        }
+      }
+    ]
+  },
+  "artifacts": [
+    {
+      "key": "SETS",
+      "mediaType": "text/csv",
+      "sizeBytes": 11,
+      "sha256": "0da7163ee0916971f405ab4412fcd69861395d2b2b502e34df314a6f47f638d5"
+    },
+    {
+      "key": "REFERENCE_DEFINITIONS",
+      "mediaType": "text/csv",
+      "sizeBytes": 34,
+      "sha256": "303afc97e97f2b6d526a62d51037b6428bdf2e1643602c142f1c2ead4a829ffb"
+    },
+    {
+      "key": "EVENT_CANDIDATES",
+      "mediaType": "text/csv",
+      "sizeBytes": 49,
+      "sha256": "15f145f1b40d78195ebcd07e81f8e73434e7b00c9af754845c939b1c45eda3ab"
+    },
+    {
+      "key": "SUPPORT_TIMELINE",
+      "mediaType": "text/csv",
+      "sizeBytes": 6297,
+      "sha256": "aab739b438a645837bd326d9ff4785930e5eb944d08b92cd8ad555dec2e9d105"
+    },
+    {
+      "key": "FEATURE_TIMELINE",
+      "mediaType": "text/csv",
+      "sizeBytes": 211647,
+      "sha256": "1e8fbee2805beb8768df709bd406b4f107034176fa8954da4ca2c8bc0672c638"
+    }
+  ]
+}

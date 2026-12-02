@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { fetchAnalysisHistory } from "../../services/analysisHistory.js";
+import {
+  fetchAnalysisHistory,
+  canOpenAnalysisReport,
+  isPlankObservation,
+} from "../../services/analysisHistory.js";
 import { analysisStatusLabels } from "../../services/analysisStatuses.js";
 import { formatAnalysisDate } from "../../data/analysisReport.js";
 import {
@@ -80,11 +84,13 @@ export function AnalysisHistoryView({
                   {analysisStatusLabels[item.status]}
                 </span>
                 <strong className={styles.score}>
-                  {!hasDiaryScore(item)
-                    ? "점수 없음"
-                    : `${Math.round(item.score)}점`}
+                  {isPlankObservation(item)
+                    ? "관측형 · 점수 미산출"
+                    : !hasDiaryScore(item)
+                      ? "점수 없음"
+                      : `${Math.round(item.score)}점`}
                 </strong>
-                {hasDiaryScore(item) && (
+                {canOpenAnalysisReport(item) && (
                   <Link
                     to={
                       "/report?analysisId=" +

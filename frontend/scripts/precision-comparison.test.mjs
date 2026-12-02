@@ -84,7 +84,7 @@ test("정밀 스쿼트 화면과 기존 API 계약", async (t) => {
           referenceId,
           "PRECISION",
         ).usable,
-        false,
+        exerciseId === "PLANK",
       );
     }
     for (const state of [

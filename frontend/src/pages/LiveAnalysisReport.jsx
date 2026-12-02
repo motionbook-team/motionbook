@@ -1,15 +1,18 @@
 import { Fragment, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { analysisApi } from "../services/analyses.js";
+import { plankNarrativeSource } from "../services/plankNarrativeApi.js";
+import { useAuth } from "../context/authContext.js";
+import { loadAnalysisReport } from "../services/loadAnalysisReport.js";
+import { isPlankObservation } from "../services/analysisHistory.js";
+import PlankAnalysisReport from "../components/analysis/PlankAnalysisReport.jsx";
+import PlankReportArtifacts from "../components/analysis/PlankReportArtifacts.jsx";
 import useLoginReturn from "../components/useLoginReturn.js";
 import {
   formatFeedbackMessages,
   getFeedbackSections,
 } from "../data/analysisReport.js";
-import {
-  isCommonDetails,
-  validateReportResult,
-} from "../services/analysisReport.js";
+import { isCommonDetails } from "../services/analysisReport.js";
 import { coachSquatFeedback } from "../data/squatCoaching.js";
 import styles from "./ReportPage.module.css";
 import squatStyles from "./SquatReport.module.css";
@@ -296,7 +299,10 @@ export function ReportResultError({ error, onLogin }) {
   return (
     <section className={styles.empty} role="alert">
       <h2>분석 결과를 표시할 수 없습니다</h2>
-      <p>{getResultErrorMessage(error)}</p>
+      <p>
+        {error?.source === "status" ? "분석 상태 조회 오류: " : ""}
+        {getResultErrorMessage(error)}
+      </p>
       {error?.status === 401 && onLogin ? (
         <button type="button" onClick={onLogin}>
           다시 로그인
@@ -310,7 +316,36 @@ export function ReportResultError({ error, onLogin }) {
   );
 }
 
+export function ReportStatusNotice({ statusInfo, unavailable }) {
+  if (!statusInfo) return null;
+  const failed = statusInfo.status === "FAILED";
+  const withheld = statusInfo.status === "NOT_COMPARABLE";
+  return (
+    <section className={styles.empty} role={failed ? "alert" : "status"}>
+      <h2>
+        {failed
+          ? "분석을 완료하지 못했습니다"
+          : withheld
+            ? "분석 자료를 충분히 비교할 수 없습니다"
+            : "분석을 진행하고 있습니다"}
+      </h2>
+      <p>
+        {statusInfo.errorMessage ||
+          (withheld
+            ? "비교 불가 상태입니다. 실패나 0점을 의미하지 않습니다."
+            : failed
+              ? "분석 오류가 발생했습니다."
+              : "완료 후 다시 조회해 주세요.")}
+      </p>
+      {unavailable && (
+        <p>현재 서버에서는 이 상태의 상세 보고서를 조회할 수 없습니다.</p>
+      )}
+    </section>
+  );
+}
+
 export default function LiveAnalysisReport() {
+  const { member } = useAuth();
   const login = useLoginReturn();
   const [params] = useSearchParams();
   const analysisId = params.get("analysisId");
@@ -328,16 +363,14 @@ export default function LiveAnalysisReport() {
 
   useEffect(() => {
     const controller = new AbortController();
-    analysisApi
-      .result(analysisId, { signal: controller.signal })
-      .then((result) => {
+    loadAnalysisReport(analysisId, { signal: controller.signal })
+      .then((loaded) => {
         if (controller.signal.aborted) return;
-        const valid = validateReportResult(result, analysisId);
         setState({
           analysisId,
           loading: false,
-          result: valid ? result : null,
-          error: valid ? "" : "invalid-result",
+          ...loaded,
+          error: "",
         });
       })
       .catch((error) => {
@@ -346,7 +379,10 @@ export default function LiveAnalysisReport() {
             analysisId,
             loading: false,
             result: null,
-            error: { status: error?.status },
+            error:
+              error?.message === "invalid-result"
+                ? "invalid-result"
+                : { status: error?.status, source: error?.source },
           });
         }
       });
@@ -392,11 +428,33 @@ export default function LiveAnalysisReport() {
   const details = common && hasCurrentDetails ? detailState.details : null;
   const detailLoading = common && !hasCurrentDetails;
   const detailError = common && hasCurrentDetails ? detailState.error : "";
+  if (isPlankObservation(result)) {
+    return (
+      <main className="shell inner-page">
+        <PlankAnalysisReport
+          result={result}
+          status={state.statusInfo.status}
+          memberId={member?.memberId}
+          narrativeSource={plankNarrativeSource}
+        />
+        <PlankReportArtifacts
+          analysisId={result.analysisId}
+          artifacts={result.artifacts}
+        />
+      </main>
+    );
+  }
   return (
     <main className={`shell inner-page ${styles.report}`}>
       <div className="eyeline">Analysis / Report</div>
       <h1>운동 분석 리포트</h1>
       {loading && <p role="status">실제 분석 결과를 불러오고 있습니다.</p>}
+      {!loading && !currentError && !result && (
+        <ReportStatusNotice
+          statusInfo={state.statusInfo}
+          unavailable={state.unavailable}
+        />
+      )}
       {currentError && (
         <ReportResultError
           error={currentError}

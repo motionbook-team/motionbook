@@ -1,4 +1,5 @@
 import { analysisApi } from "./analyses.js";
+import { hasAnalysisScore } from "./analysisHistory.js";
 import { formatFeedbackMessages } from "../data/analysisReport.js";
 
 export const exerciseNames = Object.freeze({
@@ -18,12 +19,7 @@ export function diaryRecords(items, exercise = "ALL") {
     );
 }
 
-export const hasDiaryScore = (item) =>
-  item?.status === "COMPLETED" &&
-  typeof item.score === "number" &&
-  Number.isFinite(item.score) &&
-  item.score >= 0 &&
-  item.score <= 100;
+export const hasDiaryScore = hasAnalysisScore;
 
 export function diarySummary(items) {
   const scored = items.filter(hasDiaryScore);

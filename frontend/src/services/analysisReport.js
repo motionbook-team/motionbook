@@ -1,10 +1,24 @@
+import { isPlankObservation } from "./analysisResultKinds.js";
+import { adaptPlankReport } from "./plankReportAdapter.js";
+
 export const REPORT_ANALYSIS_MODES = Object.freeze({
   PRECISION: "PRECISION",
   COMMON_COMPARISON: "COMMON_COMPARISON",
   MODEL_INFERENCE: "MODEL_INFERENCE",
 });
 
-export function validateReportResult(result, analysisId) {
+export function validateReportResult(result, analysisId, status) {
+  if (isPlankObservation(result)) {
+    return (
+      String(result.analysisId) === String(analysisId) &&
+      ["COMPLETED", "NOT_COMPARABLE"].includes(status) &&
+      Array.isArray(result.feedback) &&
+      result.feedback.every(
+        (text) => typeof text === "string" && text.trim(),
+      ) &&
+      adaptPlankReport(result, status).valid
+    );
+  }
   return Boolean(
     result &&
     String(result.analysisId) === String(analysisId) &&

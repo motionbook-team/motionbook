@@ -1,0 +1,2332 @@
+{
+  "status": "RESPONSE_ONLY",
+  "analysisId": "ad3c4a63-d6ac-4e72-92ca-4a8028522b32",
+  "algorithmVersion": "plank-research-v1+sha256.f274c30e83da1ccd825550b281df9b2b333189b67a5032af678e15ba6a844e2b",
+  "resultSha256": "706a0f80c88b3d54b03b82ec6cf98382eedf84d67ecf67240ea7f0e23df0b26c",
+  "schema": "motionbook.plank.performance-narrative.v1",
+  "evidenceLink": {
+    "reason": "DETAIL_FILES_MISSING",
+    "status": "RESPONSE_ONLY"
+  },
+  "detail": {
+    "evidence": {
+      "ev-0063e4939308f872540c93f7340db9684daf4dd1fbc3f699c9b02ddc14e5d35a": {
+        "level": "SET_CANDIDATE",
+        "locator": {
+          "jsonPointer": "/plankDetails/sets/0/continuity"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "SETS",
+          "selector": {
+            "set_id": 1
+          }
+        }
+      },
+      "ev-04e9cf2860771b7120ccaa52713be65b9097947c00b4a784814d85bf0cb3ac31": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "jsonPointer": "/plankDetails/mandatoryHolds/7"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "SETS",
+          "selector": {
+            "set_id": 2
+          }
+        }
+      },
+      "ev-09fff66a2d34bfca33fa25e8b722b21bf33dc963d8cf09078878b8b18b87c8eb": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "jsonPointer": "/plankDetails/mandatoryHolds/5"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "EVENT_CANDIDATES",
+          "selector": {
+            "reference": "initial",
+            "set_id": 1
+          }
+        }
+      },
+      "ev-25fcc97303beea15192402f74e863b9250962efe72e46fb2900f7812d5d0838d": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "jsonPointer": "/plankDetails/sets/1/holds/5"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "EVENT_CANDIDATES",
+          "selector": {
+            "reference": "initial",
+            "set_id": 2
+          }
+        }
+      },
+      "ev-270977119e5eea9fb2f810a5df67590fef59959b9493a98b668eeb98bd29a1d9": {
+        "level": "SET_CANDIDATE",
+        "locator": {
+          "jsonPointer": "/plankDetails/sets/1/continuity"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "SETS",
+          "selector": {
+            "set_id": 2
+          }
+        }
+      },
+      "ev-2bd705dfb06e80027205281c77620ef7085db7dc1c2641cde297681b269965e3": {
+        "level": "REFERENCE_COMPARISON",
+        "locator": {
+          "jsonPointer": "/plankDetails/sets/1/alignment/initial"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c"
+      },
+      "ev-2ddbb560173c92b1dbdf5720b3a55ccd30119bb38f200c3653ab4f5a64c0b370": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "jsonPointer": "/plankDetails/sets/1/holds/0"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "SETS",
+          "selector": {
+            "set_id": 2
+          }
+        }
+      },
+      "ev-31fc0117bfae25e86732fc12cdb0ddc68edd5d7219729cb33dd28df18cdc2974": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "jsonPointer": "/plankDetails/sets/0/holds/0"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "SETS",
+          "selector": {
+            "set_id": 1
+          }
+        }
+      },
+      "ev-3b6af49df417204fbf4b385a7489662a7721e4478a288ceada7bf21e0ae5b168": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "jsonPointer": "/plankDetails/mandatoryHolds/10"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "EVENT_CANDIDATES",
+          "selector": {
+            "reference": "fixed",
+            "set_id": 2
+          }
+        }
+      },
+      "ev-417d6b882881ffb0d6b2f8035bba8679036cbd5084ba6a98e3e90dff6ffd27e7": {
+        "level": "EVENT_AGGREGATE",
+        "locator": {
+          "jsonPointer": "/plankDetails/sets/0/recovery/initial"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "EVENT_CANDIDATES",
+          "selector": {
+            "feature": "q",
+            "reference": "initial",
+            "set_id": 1,
+            "side": "L",
+            "startFrame": 41
+          }
+        }
+      },
+      "ev-46c1e9a895784505713042dbe03df9079162b95c0c8d7572c0afe787ea632922": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "jsonPointer": "/plankDetails/mandatoryHolds/0"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "SETS",
+          "selector": {
+            "set_id": 1
+          }
+        }
+      },
+      "ev-4b6020611b4a03e96d89c221e4de1bc140e6f698740cd7298125a39509246cf2": {
+        "level": "OBSERVATION_COVERAGE",
+        "locator": {
+          "jsonPointer": "/plankDetails/sets/1/observation"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c"
+      },
+      "ev-4bf3bb19c47f81aacb3fff0dda7677a9a6346b2c7fb145ed20ba17f2fe8e140e": {
+        "level": "REFERENCE_COMPARISON",
+        "locator": {
+          "jsonPointer": "/plankDetails/sets/0/alignment/initial"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c"
+      },
+      "ev-58eec4a56c344bdea71066d517e9af3cde3c7fcecb4ac462e2706b10cbbe3224": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "jsonPointer": "/plankDetails/mandatoryHolds/4"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "EVENT_CANDIDATES",
+          "selector": {
+            "reference": "fixed",
+            "set_id": 1
+          }
+        }
+      },
+      "ev-6514a3c31bcab3fdaac6fab138641ec673c671ed50cf17b9e3cc4997ec09d8a4": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "jsonPointer": "/plankDetails/sets/1/holds/3"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "FEATURE_TIMELINE",
+          "selector": {
+            "set_id": 2
+          }
+        }
+      },
+      "ev-6e1357db3a18b369b6455d4b0989f71c5bd3b141aae41d6f290333aaa08c4d63": {
+        "level": "EVENT_AGGREGATE",
+        "locator": {
+          "jsonPointer": "/plankDetails/sets/1/recovery/fixed"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "EVENT_CANDIDATES",
+          "selector": {
+            "feature": "q",
+            "reference": "fixed",
+            "set_id": 2,
+            "side": "L",
+            "startFrame": 153
+          }
+        }
+      },
+      "ev-6e821d9979341d7fcfb14cdeb7635142f84843f2a5814eb6d749cc86e1c39d1a": {
+        "level": "REFERENCE_COMPARISON",
+        "locator": {
+          "jsonPointer": "/plankDetails/sets/0/alignment/fixed"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c"
+      },
+      "ev-6ec5de82af311005e78cbdf0897024805bee9c01fad3cec18ce9f1a9a718e246": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "jsonPointer": "/plankDetails/mandatoryHolds/6"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "SETS",
+          "selector": {
+            "set_id": 2
+          }
+        }
+      },
+      "ev-7f0d78d34eba0a3a3fe8a53c83c641c60e26dcba2b7c43a238bdae9ae0b6a256": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "jsonPointer": "/plankDetails/mandatoryHolds/11"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "EVENT_CANDIDATES",
+          "selector": {
+            "reference": "initial",
+            "set_id": 2
+          }
+        }
+      },
+      "ev-808fc1b14ac97d9039a276fd22ef5c54838d91aa8ab6d38b4c22307fb4e042a0": {
+        "level": "EVENT_AGGREGATE",
+        "locator": {
+          "jsonPointer": "/plankDetails/sets/0/recovery/fixed"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "EVENT_CANDIDATES",
+          "selector": {
+            "feature": "q",
+            "reference": "fixed",
+            "set_id": 1,
+            "side": "L",
+            "startFrame": 8
+          }
+        }
+      },
+      "ev-863f9e6bba8887476872e1fa6e65d7e4903b4d7f3556b88f1917113a7fde573c": {
+        "level": "REFERENCE_COMPARISON",
+        "locator": {
+          "jsonPointer": "/plankDetails/sets/1/alignment/expert"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c"
+      },
+      "ev-87f92b7c3aecc362803633728766f7f1b0509f76e02b2d8a7d2b92258edc57d1": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "jsonPointer": "/plankDetails/sets/1/holds/2"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "SETS",
+          "selector": {
+            "set_id": 2
+          }
+        }
+      },
+      "ev-8889a8366e90ae5f5f2f3ba7084dcf3b9176a441e1ab6f64d40c9e9ab1a1f4e4": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "jsonPointer": "/plankDetails/mandatoryHolds/3"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "FEATURE_TIMELINE",
+          "selector": {
+            "set_id": 1
+          }
+        }
+      },
+      "ev-8ef2b73324ec1f03c96e31728bc2edcdfcc5975987e8ec4aed5310b9922272de": {
+        "level": "REFERENCE_COMPARISON",
+        "locator": {
+          "jsonPointer": "/plankDetails/sets/0/alignment/expert"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c"
+      },
+      "ev-9906ea3bb0f83d47aeceab6502e87e9819954378cfc3bfc64dc714c9e99dc24f": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "jsonPointer": "/plankDetails/sets/0/holds/2"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "SETS",
+          "selector": {
+            "set_id": 1
+          }
+        }
+      },
+      "ev-9bfa6a581e64c1fdb80ce03fb01498fea78dd577d0f0f73209e35864a0eef2bf": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "jsonPointer": "/plankDetails/sets/0/holds/5"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "EVENT_CANDIDATES",
+          "selector": {
+            "reference": "initial",
+            "set_id": 1
+          }
+        }
+      },
+      "ev-af7abd3b623ad5ddaedcb8ae9763ef9b9f3c57f18f813b889461b65887c8fcb9": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "jsonPointer": "/plankDetails/sets/1/holds/4"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "EVENT_CANDIDATES",
+          "selector": {
+            "reference": "fixed",
+            "set_id": 2
+          }
+        }
+      },
+      "ev-b26a9c0c0f59f65498a2e2bcd1370e2da69c724f72d0ccaf136abad9f7ba9588": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "jsonPointer": "/plankDetails/mandatoryHolds/1"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "SETS",
+          "selector": {
+            "set_id": 1
+          }
+        }
+      },
+      "ev-bea893357c165ede4017d5252faa186db1a2ed3011755adc75033385720805d9": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "jsonPointer": "/plankDetails/sets/0/holds/1"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "SETS",
+          "selector": {
+            "set_id": 1
+          }
+        }
+      },
+      "ev-beba6f48146eb1aba94599ff5005d2242a167f8c7d10e51d1591653484d24ced": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "jsonPointer": "/plankDetails/sets/0/holds/3"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "FEATURE_TIMELINE",
+          "selector": {
+            "set_id": 1
+          }
+        }
+      },
+      "ev-c0b086cb1525c28b22b3c62ec38a4863823045c2cbe5b40494f82f631e359aed": {
+        "level": "REFERENCE_COMPARISON",
+        "locator": {
+          "jsonPointer": "/plankDetails/referenceComparison/comparisonStatus"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c"
+      },
+      "ev-c0b562b99cfd5e81fed5df1ee04f0f1436341355e7c4f6d4cb5525b5767517e5": {
+        "level": "EVENT_AGGREGATE",
+        "locator": {
+          "jsonPointer": "/plankDetails/sets/1/recovery/initial"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "EVENT_CANDIDATES",
+          "selector": {
+            "feature": "q",
+            "reference": "initial",
+            "set_id": 2,
+            "side": "L",
+            "startFrame": 193
+          }
+        }
+      },
+      "ev-c12eaee0fcd39293a18a94e5717bd94af1a255866997b21f8bf1e769827b63b3": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "jsonPointer": "/plankDetails/mandatoryHolds/2"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "SETS",
+          "selector": {
+            "set_id": 1
+          }
+        }
+      },
+      "ev-c5b38360d6eb10d2af64972afbadf352b83c0db0509d04dd527a5392d1e96830": {
+        "level": "TEMPORAL_AGGREGATE",
+        "locator": {
+          "jsonPointer": "/plankDetails/sets/1/stability"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "FEATURE_TIMELINE",
+          "selector": {
+            "set_id": 2
+          }
+        }
+      },
+      "ev-cc8aec46d603bb0c87fee9ae4ff0519da45e0b157f87ddeba2775c8df71d5465": {
+        "level": "OBSERVATION_COVERAGE",
+        "locator": {
+          "jsonPointer": "/plankDetails/sets/0/observation"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c"
+      },
+      "ev-ceca01dceef68ccfc71423a2e580a7e16dab2a5a2e55c9ae858faceff0361ade": {
+        "level": "REFERENCE_COMPARISON",
+        "locator": {
+          "jsonPointer": "/plankDetails/sets/1/alignment/fixed"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c"
+      },
+      "ev-d1d45f897cb61560f1b460b5909771a2f4cf5a5441233cc7e5999d0be981b2d3": {
+        "level": "TEMPORAL_AGGREGATE",
+        "locator": {
+          "jsonPointer": "/plankDetails/sets/0/stability"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "FEATURE_TIMELINE",
+          "selector": {
+            "set_id": 1
+          }
+        }
+      },
+      "ev-e2f3e8182d4b8b00c5ecfd85e8b746c46ce7d764cafd4b98ca81b6188b5f881f": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "jsonPointer": "/plankDetails/mandatoryHolds/8"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "SETS",
+          "selector": {
+            "set_id": 2
+          }
+        }
+      },
+      "ev-e944a53ca4bd211716b8da3c80979161b3a5b5edcf33a9ad46b111a457a76a5e": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "jsonPointer": "/plankDetails/sets/0/holds/4"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "EVENT_CANDIDATES",
+          "selector": {
+            "reference": "fixed",
+            "set_id": 1
+          }
+        }
+      },
+      "ev-f5afbd03ea9b1624c05a675b35ef4a9be284edcd3fc5e42783542980b877602a": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "jsonPointer": "/plankDetails/mandatoryHolds/9"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "FEATURE_TIMELINE",
+          "selector": {
+            "set_id": 2
+          }
+        }
+      },
+      "ev-ff01c0255aaa39d24de7220028d76a6834d915357ac465aa0a92e063ef43c051": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "jsonPointer": "/plankDetails/sets/1/holds/1"
+        },
+        "source": "response",
+        "sourceSha256": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c",
+        "upstreamReference": {
+          "artifactKey": "SETS",
+          "selector": {
+            "set_id": 2
+          }
+        }
+      }
+    },
+    "evidenceLink": {
+      "reason": "DETAIL_FILES_MISSING",
+      "status": "RESPONSE_ONLY"
+    },
+    "explanations": [
+      {
+        "availability": "PARTIAL",
+        "axis": "continuity",
+        "evidenceIds": [
+          "ev-0063e4939308f872540c93f7340db9684daf4dd1fbc3f699c9b02ddc14e5d35a",
+          "ev-cc8aec46d603bb0c87fee9ae4ff0519da45e0b157f87ddeba2775c8df71d5465",
+          "ev-31fc0117bfae25e86732fc12cdb0ddc68edd5d7219729cb33dd28df18cdc2974",
+          "ev-bea893357c165ede4017d5252faa186db1a2ed3011755adc75033385720805d9",
+          "ev-9906ea3bb0f83d47aeceab6502e87e9819954378cfc3bfc64dc714c9e99dc24f"
+        ],
+        "facts": {
+          "confirmedAtSeconds": 1.32,
+          "continuityWithheldSeconds": 0.8,
+          "endCandidateSeconds": null,
+          "endStatus": "CONTINUITY_UNCERTAIN",
+          "observedStartSeconds": 0.32,
+          "observedSupportSeconds": 1.64,
+          "possibleSameSetAs": null,
+          "setId": 1,
+          "startStatus": "ONSET_UNCERTAIN",
+          "status": "SUPPORT_CANDIDATE",
+          "uncertainSeconds": 0.8
+        },
+        "featureDependencies": [],
+        "id": "ex-50783b7def27fa8dca9b8803c4387747f97d63c351ddcf01139e4cac34b736c7",
+        "limitations": [
+          "VISUAL_SUPPORT_PROXY",
+          "ACTUAL_TOTAL_DURATION_UNKNOWN",
+          "ONSET_UNCERTAIN",
+          "CONTINUITY_UNCERTAIN"
+        ],
+        "presentation": {
+          "ko": "1번 지지 구간 후보는 0.32초에 나타났고 1.32초에 시작 조건을 충족했습니다. 지지 배치가 관측된 구간의 합계는 1.64초입니다. 영상에서 실제 시작 시점은 확인하기 어려웠습니다. 이후 관측이 불확실해 지지가 계속됐는지 판단을 보류했습니다. 이 구간 후보 안에는 지지 여부를 판단하기 어려운 0.80초도 있었습니다."
+        },
+        "referenceBases": [],
+        "setCandidateId": 1,
+        "subject": "1번 지지 구간 후보",
+        "timeRange": {
+          "endBound": "NOT_EXPORTED",
+          "endSeconds": null,
+          "startSeconds": 0.32
+        },
+        "type": "SUPPORT_CANDIDATE"
+      },
+      {
+        "availability": "PARTIAL",
+        "axis": "alignment",
+        "evidenceIds": [
+          "ev-6e821d9979341d7fcfb14cdeb7635142f84843f2a5814eb6d749cc86e1c39d1a"
+        ],
+        "facts": {
+          "channels": [
+            {
+              "feature": "q",
+              "observedSampleCounts": {
+                "OUT_ABOVE": 41
+              },
+              "side": "L"
+            },
+            {
+              "feature": "thetaHip",
+              "observedSampleCounts": {
+                "OUT_BELOW": 41
+              },
+              "side": "L"
+            },
+            {
+              "feature": "alignment_deg",
+              "observedSampleCounts": {
+                "OUT_BELOW": 41
+              },
+              "side": "L"
+            },
+            {
+              "feature": "q",
+              "observedSampleCounts": {
+                "OUT_ABOVE": 41
+              },
+              "side": "R"
+            },
+            {
+              "feature": "thetaHip",
+              "observedSampleCounts": {
+                "OUT_BELOW": 41
+              },
+              "side": "R"
+            },
+            {
+              "feature": "alignment_deg",
+              "observedSampleCounts": {
+                "OUT_BELOW": 41
+              },
+              "side": "R"
+            }
+          ]
+        },
+        "featureDependencies": [
+          {
+            "dependencyGroup": "shoulder-hip-ankle",
+            "derivedFrom": [],
+            "feature": "q",
+            "joints": [
+              "shoulder",
+              "hip",
+              "ankle"
+            ],
+            "label": "골반의 횡방향 상대 위치"
+          },
+          {
+            "dependencyGroup": "shoulder-hip-knee",
+            "derivedFrom": [],
+            "feature": "thetaHip",
+            "joints": [
+              "shoulder",
+              "hip",
+              "knee"
+            ],
+            "label": "고관절 영상각"
+          },
+          {
+            "dependencyGroup": "shoulder-hip-ankle",
+            "derivedFrom": [
+              "q",
+              "u"
+            ],
+            "feature": "alignment_deg",
+            "joints": [
+              "shoulder",
+              "hip",
+              "ankle"
+            ],
+            "label": "전신 정렬 영상각"
+          }
+        ],
+        "id": "ex-7127dca0678c78a7750d51137ece3bfc30ce2b668b848224ddbb5d7d1ba426b3",
+        "limitations": [
+          "SUMMARY_HAS_NO_FRAME_ALIGNMENT",
+          "RANGE_IS_NOT_POSTURE_QUALITY"
+        ],
+        "presentation": {
+          "ko": "고정 기하 기준으로 비교 가능한 특징에서 범위 위·범위 아래 관측이 있었습니다."
+        },
+        "referenceBases": [
+          "fixed"
+        ],
+        "setCandidateId": 1,
+        "subject": "alignment",
+        "timeRange": {
+          "endBound": "SET_SUMMARY_WITHOUT_END",
+          "endSeconds": null,
+          "startSeconds": 0.32
+        },
+        "type": "BASIS_SUMMARY"
+      },
+      {
+        "availability": "PARTIAL",
+        "axis": "recovery",
+        "evidenceIds": [
+          "ev-808fc1b14ac97d9039a276fd22ef5c54838d91aa8ab6d38b4c22307fb4e042a0"
+        ],
+        "facts": {
+          "criterionCandidateCounts": {
+            "boundaryUncertain": 12,
+            "candidateEvents": 12,
+            "confirmedByResearchRule": 0,
+            "noReentryObserved": 12,
+            "reentryUnconfirmed": 0
+          }
+        },
+        "featureDependencies": [],
+        "id": "ex-b4149f5a1ea1998f9f1b4cd59fd21bb0f3da1881eee01d8e5e0c6e52663fb500",
+        "limitations": [
+          "EXACT_EVENT_TIME_NOT_EXPORTED",
+          "REENTRY_NOT_PHYSIOLOGICAL_RECOVERY"
+        ],
+        "presentation": {
+          "ko": "고정 기하 기준에 대한 이탈 후보 중 범위 재진입을 관측하지 못한 기록이 있습니다."
+        },
+        "referenceBases": [
+          "fixed"
+        ],
+        "setCandidateId": 1,
+        "subject": "recovery",
+        "timeRange": {
+          "endBound": "SET_SUMMARY_WITHOUT_END",
+          "endSeconds": null,
+          "startSeconds": 0.32
+        },
+        "type": "RECOVERY_SUMMARY"
+      },
+      {
+        "availability": "SUPPORTED",
+        "axis": "alignment",
+        "evidenceIds": [
+          "ev-4bf3bb19c47f81aacb3fff0dda7677a9a6346b2c7fb145ed20ba17f2fe8e140e"
+        ],
+        "facts": {
+          "channels": [
+            {
+              "feature": "q",
+              "observedSampleCounts": {
+                "IN_RANGE": 11,
+                "OUT_ABOVE": 5
+              },
+              "side": "L"
+            },
+            {
+              "feature": "u",
+              "observedSampleCounts": {
+                "IN_RANGE": 16,
+                "OUT_BELOW": 4
+              },
+              "side": "L"
+            },
+            {
+              "feature": "thetaHip",
+              "observedSampleCounts": {
+                "IN_RANGE": 14,
+                "OUT_ABOVE": 4
+              },
+              "side": "L"
+            },
+            {
+              "feature": "alignment_deg",
+              "observedSampleCounts": {
+                "IN_RANGE": 16,
+                "OUT_BELOW": 4
+              },
+              "side": "L"
+            },
+            {
+              "feature": "q",
+              "observedSampleCounts": {
+                "IN_RANGE": 13
+              },
+              "side": "R"
+            },
+            {
+              "feature": "u",
+              "observedSampleCounts": {
+                "IN_RANGE": 14,
+                "OUT_BELOW": 6
+              },
+              "side": "R"
+            },
+            {
+              "feature": "thetaHip",
+              "observedSampleCounts": {
+                "IN_RANGE": 13,
+                "OUT_ABOVE": 9
+              },
+              "side": "R"
+            },
+            {
+              "feature": "alignment_deg",
+              "observedSampleCounts": {
+                "IN_RANGE": 15
+              },
+              "side": "R"
+            }
+          ]
+        },
+        "featureDependencies": [
+          {
+            "dependencyGroup": "shoulder-hip-ankle",
+            "derivedFrom": [],
+            "feature": "q",
+            "joints": [
+              "shoulder",
+              "hip",
+              "ankle"
+            ],
+            "label": "골반의 횡방향 상대 위치"
+          },
+          {
+            "dependencyGroup": "shoulder-hip-ankle",
+            "derivedFrom": [],
+            "feature": "u",
+            "joints": [
+              "shoulder",
+              "hip",
+              "ankle"
+            ],
+            "label": "골반의 종방향 상대 위치"
+          },
+          {
+            "dependencyGroup": "shoulder-hip-knee",
+            "derivedFrom": [],
+            "feature": "thetaHip",
+            "joints": [
+              "shoulder",
+              "hip",
+              "knee"
+            ],
+            "label": "고관절 영상각"
+          },
+          {
+            "dependencyGroup": "shoulder-hip-ankle",
+            "derivedFrom": [
+              "q",
+              "u"
+            ],
+            "feature": "alignment_deg",
+            "joints": [
+              "shoulder",
+              "hip",
+              "ankle"
+            ],
+            "label": "전신 정렬 영상각"
+          }
+        ],
+        "id": "ex-2e810faee347fcb8de424c6dad7cac90f1d237dcb8239a457457a3eed822ed7e",
+        "limitations": [
+          "SUMMARY_HAS_NO_FRAME_ALIGNMENT",
+          "RANGE_IS_NOT_POSTURE_QUALITY"
+        ],
+        "presentation": {
+          "ko": "개인 초기 기준으로 비교 가능한 특징에서 범위 안·범위 위·범위 아래 관측이 있었습니다."
+        },
+        "referenceBases": [
+          "initial"
+        ],
+        "setCandidateId": 1,
+        "subject": "alignment",
+        "timeRange": {
+          "endBound": "SET_SUMMARY_WITHOUT_END",
+          "endSeconds": null,
+          "startSeconds": 0.32
+        },
+        "type": "BASIS_SUMMARY"
+      },
+      {
+        "availability": "PARTIAL",
+        "axis": "recovery",
+        "evidenceIds": [
+          "ev-417d6b882881ffb0d6b2f8035bba8679036cbd5084ba6a98e3e90dff6ffd27e7"
+        ],
+        "facts": {
+          "criterionCandidateCounts": {
+            "boundaryUncertain": 9,
+            "candidateEvents": 9,
+            "confirmedByResearchRule": 0,
+            "noReentryObserved": 1,
+            "reentryUnconfirmed": 8
+          }
+        },
+        "featureDependencies": [],
+        "id": "ex-2151bd34ccfaa664a2a954bc7a74125355d2a84810adb9ee8cf008440294c983",
+        "limitations": [
+          "EXACT_EVENT_TIME_NOT_EXPORTED",
+          "REENTRY_NOT_PHYSIOLOGICAL_RECOVERY"
+        ],
+        "presentation": {
+          "ko": "개인 초기 기준에 대한 이탈 후보 중 범위에 다시 들어왔지만 이후 유지를 확인하지 못한 기록이 있습니다. 범위 재진입을 관측하지 못한 기록이 있습니다."
+        },
+        "referenceBases": [
+          "initial"
+        ],
+        "setCandidateId": 1,
+        "subject": "recovery",
+        "timeRange": {
+          "endBound": "SET_SUMMARY_WITHOUT_END",
+          "endSeconds": null,
+          "startSeconds": 0.32
+        },
+        "type": "RECOVERY_SUMMARY"
+      },
+      {
+        "availability": "WITHHELD",
+        "axis": "alignment",
+        "evidenceIds": [
+          "ev-8ef2b73324ec1f03c96e31728bc2edcdfcc5975987e8ec4aed5310b9922272de"
+        ],
+        "facts": {},
+        "featureDependencies": [],
+        "id": "ex-95cf6169cb782500eccfe3f3fb611fe263723986c52a5b6bff634e1f2e77b65f",
+        "limitations": [
+          "REFERENCE_NOT_REQUESTED"
+        ],
+        "presentation": {
+          "ko": "제공된 전문가 영상 기준으로 비교할 수 있는 특징을 확인하지 못했습니다."
+        },
+        "referenceBases": [
+          "expert"
+        ],
+        "setCandidateId": 1,
+        "subject": "alignment",
+        "timeRange": {
+          "endBound": "SET_SUMMARY_WITHOUT_END",
+          "endSeconds": null,
+          "startSeconds": 0.32
+        },
+        "type": "BASIS_NOT_ASSESSED"
+      },
+      {
+        "availability": "PARTIAL",
+        "axis": "stability",
+        "evidenceIds": [
+          "ev-d1d45f897cb61560f1b460b5909771a2f4cf5a5441233cc7e5999d0be981b2d3"
+        ],
+        "facts": {
+          "windowSampleCounts": {
+            "DRIFT_CANDIDATE": 123,
+            "INSUFFICIENT_WINDOW": 43,
+            "SMALL_VARIATION": 5,
+            "SUDDEN_CHANGE_CANDIDATE": 63,
+            "VARIABLE_CANDIDATE": 156
+          }
+        },
+        "featureDependencies": [],
+        "id": "ex-5ab40d3be868da1f777579fa88f8ec9a5dce54d83a78a256c8701ae26f623996",
+        "limitations": [
+          "SAMPLES_NOT_MOVEMENT_EVENTS",
+          "TIMING_NOT_EXPORTED"
+        ],
+        "presentation": {
+          "ko": "시간 특징에서 작은 변동, 급격한 변화 후보, 변동 후보, 점진적 변화 후보 표본이 관측됐습니다. 시간창이 부족해 변화를 분류하지 못한 표본도 있습니다."
+        },
+        "referenceBases": [],
+        "setCandidateId": 1,
+        "subject": "stability",
+        "timeRange": {
+          "endBound": "SET_SUMMARY_WITHOUT_END",
+          "endSeconds": null,
+          "startSeconds": 0.32
+        },
+        "type": "TEMPORAL_SAMPLE_SUMMARY"
+      },
+      {
+        "availability": "PARTIAL",
+        "axis": "alignment",
+        "evidenceIds": [
+          "ev-cc8aec46d603bb0c87fee9ae4ff0519da45e0b157f87ddeba2775c8df71d5465"
+        ],
+        "facts": {
+          "featureHoldReasonSampleCounts": {
+            "INSUFFICIENT_WINDOW": 43,
+            "LOW_CONFIDENCE": 20
+          },
+          "featureSampleCounts": {
+            "HELD_DEPENDENCY": 20,
+            "OBSERVED_DEPENDENCIES": 390
+          }
+        },
+        "featureDependencies": [],
+        "id": "ex-5c70aba4411d3716ff86aad56b31e61cf89b4f26b7b62d277b1ea334c2527898",
+        "limitations": [
+          "FRAME_CONCURRENCE_NOT_EXPORTED"
+        ],
+        "presentation": {
+          "ko": "직접 관측으로 계산한 특징이 있었고, 일부 특징은 추정되거나 계산을 보류했습니다."
+        },
+        "referenceBases": [],
+        "setCandidateId": 1,
+        "subject": "alignment",
+        "timeRange": {
+          "endBound": "SET_SUMMARY_WITHOUT_END",
+          "endSeconds": null,
+          "startSeconds": 0.32
+        },
+        "type": "PARTIAL_FEATURE_COVERAGE"
+      },
+      {
+        "availability": "PARTIAL",
+        "axis": "continuity",
+        "evidenceIds": [
+          "ev-270977119e5eea9fb2f810a5df67590fef59959b9493a98b668eeb98bd29a1d9",
+          "ev-4b6020611b4a03e96d89c221e4de1bc140e6f698740cd7298125a39509246cf2",
+          "ev-2ddbb560173c92b1dbdf5720b3a55ccd30119bb38f200c3653ab4f5a64c0b370",
+          "ev-ff01c0255aaa39d24de7220028d76a6834d915357ac465aa0a92e063ef43c051",
+          "ev-87f92b7c3aecc362803633728766f7f1b0509f76e02b2d8a7d2b92258edc57d1"
+        ],
+        "facts": {
+          "confirmedAtSeconds": 7.12,
+          "continuityWithheldSeconds": 0.0,
+          "endCandidateSeconds": null,
+          "endStatus": "RIGHT_CENSORED_CLIP",
+          "observedStartSeconds": 6.12,
+          "observedSupportSeconds": 1.84,
+          "possibleSameSetAs": 1,
+          "setId": 2,
+          "startStatus": "ONSET_UNCERTAIN",
+          "status": "SUPPORT_CANDIDATE",
+          "uncertainSeconds": 0.0
+        },
+        "featureDependencies": [],
+        "id": "ex-bc723a4c92663d33e6e81c4b5084b4034872566944dcc0f24e87d39ad1639031",
+        "limitations": [
+          "VISUAL_SUPPORT_PROXY",
+          "ACTUAL_TOTAL_DURATION_UNKNOWN",
+          "ONSET_UNCERTAIN",
+          "RIGHT_CENSORED_CLIP"
+        ],
+        "presentation": {
+          "ko": "2번 지지 구간 후보는 6.12초에 나타났고 7.12초에 시작 조건을 충족했습니다. 지지 배치가 관측된 구간의 합계는 1.84초입니다. 영상에서 실제 시작 시점은 확인하기 어려웠습니다. 영상 끝까지 해제 확인을 완료하지 못했습니다."
+        },
+        "referenceBases": [],
+        "setCandidateId": 2,
+        "subject": "2번 지지 구간 후보",
+        "timeRange": {
+          "endBound": "NOT_EXPORTED",
+          "endSeconds": null,
+          "startSeconds": 6.12
+        },
+        "type": "SUPPORT_CANDIDATE"
+      },
+      {
+        "availability": "WITHHELD",
+        "axis": "continuity",
+        "evidenceIds": [
+          "ev-0063e4939308f872540c93f7340db9684daf4dd1fbc3f699c9b02ddc14e5d35a",
+          "ev-270977119e5eea9fb2f810a5df67590fef59959b9493a98b668eeb98bd29a1d9"
+        ],
+        "facts": {
+          "possibleSameSetAs": 1
+        },
+        "featureDependencies": [],
+        "id": "ex-9690e982488fa876c685a60ba98e81bd12b09fa56fd6b3060f68be6408cab09a",
+        "limitations": [
+          "POSSIBLE_SAME_SET",
+          "REST_OR_RESTART_UNCONFIRMED"
+        ],
+        "presentation": {
+          "ko": "1번과 2번 후보 사이의 실제 휴식과 재개는 확인하지 못했습니다."
+        },
+        "referenceBases": [],
+        "setCandidateId": 2,
+        "subject": "continuity",
+        "timeRange": {
+          "endBound": "NEXT_CANDIDATE_START",
+          "endSeconds": null,
+          "startSeconds": 6.12
+        },
+        "type": "CONTINUITY_WITHHELD"
+      },
+      {
+        "availability": "PARTIAL",
+        "axis": "alignment",
+        "evidenceIds": [
+          "ev-ceca01dceef68ccfc71423a2e580a7e16dab2a5a2e55c9ae858faceff0361ade"
+        ],
+        "facts": {
+          "channels": [
+            {
+              "feature": "q",
+              "observedSampleCounts": {
+                "OUT_ABOVE": 46
+              },
+              "side": "L"
+            },
+            {
+              "feature": "thetaHip",
+              "observedSampleCounts": {
+                "OUT_BELOW": 46
+              },
+              "side": "L"
+            },
+            {
+              "feature": "alignment_deg",
+              "observedSampleCounts": {
+                "OUT_BELOW": 46
+              },
+              "side": "L"
+            },
+            {
+              "feature": "q",
+              "observedSampleCounts": {
+                "OUT_ABOVE": 46
+              },
+              "side": "R"
+            },
+            {
+              "feature": "thetaHip",
+              "observedSampleCounts": {
+                "OUT_BELOW": 46
+              },
+              "side": "R"
+            },
+            {
+              "feature": "alignment_deg",
+              "observedSampleCounts": {
+                "OUT_BELOW": 46
+              },
+              "side": "R"
+            }
+          ]
+        },
+        "featureDependencies": [
+          {
+            "dependencyGroup": "shoulder-hip-ankle",
+            "derivedFrom": [],
+            "feature": "q",
+            "joints": [
+              "shoulder",
+              "hip",
+              "ankle"
+            ],
+            "label": "골반의 횡방향 상대 위치"
+          },
+          {
+            "dependencyGroup": "shoulder-hip-knee",
+            "derivedFrom": [],
+            "feature": "thetaHip",
+            "joints": [
+              "shoulder",
+              "hip",
+              "knee"
+            ],
+            "label": "고관절 영상각"
+          },
+          {
+            "dependencyGroup": "shoulder-hip-ankle",
+            "derivedFrom": [
+              "q",
+              "u"
+            ],
+            "feature": "alignment_deg",
+            "joints": [
+              "shoulder",
+              "hip",
+              "ankle"
+            ],
+            "label": "전신 정렬 영상각"
+          }
+        ],
+        "id": "ex-532255a1c712687e59625e30cc0ab83fc3834e7c3f5eb035ec6197ecaf428c0f",
+        "limitations": [
+          "SUMMARY_HAS_NO_FRAME_ALIGNMENT",
+          "RANGE_IS_NOT_POSTURE_QUALITY"
+        ],
+        "presentation": {
+          "ko": "고정 기하 기준으로 비교 가능한 특징에서 범위 위·범위 아래 관측이 있었습니다."
+        },
+        "referenceBases": [
+          "fixed"
+        ],
+        "setCandidateId": 2,
+        "subject": "alignment",
+        "timeRange": {
+          "endBound": "SET_SUMMARY_WITHOUT_END",
+          "endSeconds": null,
+          "startSeconds": 6.12
+        },
+        "type": "BASIS_SUMMARY"
+      },
+      {
+        "availability": "PARTIAL",
+        "axis": "recovery",
+        "evidenceIds": [
+          "ev-6e1357db3a18b369b6455d4b0989f71c5bd3b141aae41d6f290333aaa08c4d63"
+        ],
+        "facts": {
+          "criterionCandidateCounts": {
+            "boundaryUncertain": 6,
+            "candidateEvents": 6,
+            "confirmedByResearchRule": 0,
+            "noReentryObserved": 6,
+            "reentryUnconfirmed": 0
+          }
+        },
+        "featureDependencies": [],
+        "id": "ex-30951ed5489c8d446f771214f61541904694c4e42412bd9ead26d169a3636fe1",
+        "limitations": [
+          "EXACT_EVENT_TIME_NOT_EXPORTED",
+          "REENTRY_NOT_PHYSIOLOGICAL_RECOVERY"
+        ],
+        "presentation": {
+          "ko": "고정 기하 기준에 대한 이탈 후보 중 범위 재진입을 관측하지 못한 기록이 있습니다."
+        },
+        "referenceBases": [
+          "fixed"
+        ],
+        "setCandidateId": 2,
+        "subject": "recovery",
+        "timeRange": {
+          "endBound": "SET_SUMMARY_WITHOUT_END",
+          "endSeconds": null,
+          "startSeconds": 6.12
+        },
+        "type": "RECOVERY_SUMMARY"
+      },
+      {
+        "availability": "SUPPORTED",
+        "axis": "alignment",
+        "evidenceIds": [
+          "ev-2bd705dfb06e80027205281c77620ef7085db7dc1c2641cde297681b269965e3"
+        ],
+        "facts": {
+          "channels": [
+            {
+              "feature": "q",
+              "observedSampleCounts": {
+                "IN_RANGE": 8,
+                "OUT_ABOVE": 5
+              },
+              "side": "L"
+            },
+            {
+              "feature": "u",
+              "observedSampleCounts": {
+                "IN_RANGE": 21
+              },
+              "side": "L"
+            },
+            {
+              "feature": "thetaHip",
+              "observedSampleCounts": {
+                "IN_RANGE": 22,
+                "OUT_BELOW": 3
+              },
+              "side": "L"
+            },
+            {
+              "feature": "alignment_deg",
+              "observedSampleCounts": {
+                "IN_RANGE": 22,
+                "OUT_BELOW": 2
+              },
+              "side": "L"
+            },
+            {
+              "feature": "q",
+              "observedSampleCounts": {
+                "IN_RANGE": 21,
+                "OUT_ABOVE": 6
+              },
+              "side": "R"
+            },
+            {
+              "feature": "u",
+              "observedSampleCounts": {
+                "IN_RANGE": 21
+              },
+              "side": "R"
+            },
+            {
+              "feature": "thetaHip",
+              "observedSampleCounts": {
+                "IN_RANGE": 26,
+                "OUT_BELOW": 1
+              },
+              "side": "R"
+            },
+            {
+              "feature": "alignment_deg",
+              "observedSampleCounts": {
+                "IN_RANGE": 27
+              },
+              "side": "R"
+            }
+          ]
+        },
+        "featureDependencies": [
+          {
+            "dependencyGroup": "shoulder-hip-ankle",
+            "derivedFrom": [],
+            "feature": "q",
+            "joints": [
+              "shoulder",
+              "hip",
+              "ankle"
+            ],
+            "label": "골반의 횡방향 상대 위치"
+          },
+          {
+            "dependencyGroup": "shoulder-hip-ankle",
+            "derivedFrom": [],
+            "feature": "u",
+            "joints": [
+              "shoulder",
+              "hip",
+              "ankle"
+            ],
+            "label": "골반의 종방향 상대 위치"
+          },
+          {
+            "dependencyGroup": "shoulder-hip-knee",
+            "derivedFrom": [],
+            "feature": "thetaHip",
+            "joints": [
+              "shoulder",
+              "hip",
+              "knee"
+            ],
+            "label": "고관절 영상각"
+          },
+          {
+            "dependencyGroup": "shoulder-hip-ankle",
+            "derivedFrom": [
+              "q",
+              "u"
+            ],
+            "feature": "alignment_deg",
+            "joints": [
+              "shoulder",
+              "hip",
+              "ankle"
+            ],
+            "label": "전신 정렬 영상각"
+          }
+        ],
+        "id": "ex-91b48e8baa31cf0bc2b461dc6ce4308f5ef487389123412d7e0d367e50c77640",
+        "limitations": [
+          "SUMMARY_HAS_NO_FRAME_ALIGNMENT",
+          "RANGE_IS_NOT_POSTURE_QUALITY"
+        ],
+        "presentation": {
+          "ko": "개인 초기 기준으로 비교 가능한 특징에서 범위 안·범위 위·범위 아래 관측이 있었습니다."
+        },
+        "referenceBases": [
+          "initial"
+        ],
+        "setCandidateId": 2,
+        "subject": "alignment",
+        "timeRange": {
+          "endBound": "SET_SUMMARY_WITHOUT_END",
+          "endSeconds": null,
+          "startSeconds": 6.12
+        },
+        "type": "BASIS_SUMMARY"
+      },
+      {
+        "availability": "PARTIAL",
+        "axis": "recovery",
+        "evidenceIds": [
+          "ev-c0b562b99cfd5e81fed5df1ee04f0f1436341355e7c4f6d4cb5525b5767517e5"
+        ],
+        "facts": {
+          "criterionCandidateCounts": {
+            "boundaryUncertain": 5,
+            "candidateEvents": 5,
+            "confirmedByResearchRule": 0,
+            "noReentryObserved": 5,
+            "reentryUnconfirmed": 0
+          }
+        },
+        "featureDependencies": [],
+        "id": "ex-af9136493433969e4b9010bd4c165bdb91f35031cb7d2ba9709547b20c48c6d1",
+        "limitations": [
+          "EXACT_EVENT_TIME_NOT_EXPORTED",
+          "REENTRY_NOT_PHYSIOLOGICAL_RECOVERY"
+        ],
+        "presentation": {
+          "ko": "개인 초기 기준에 대한 이탈 후보 중 범위 재진입을 관측하지 못한 기록이 있습니다."
+        },
+        "referenceBases": [
+          "initial"
+        ],
+        "setCandidateId": 2,
+        "subject": "recovery",
+        "timeRange": {
+          "endBound": "SET_SUMMARY_WITHOUT_END",
+          "endSeconds": null,
+          "startSeconds": 6.12
+        },
+        "type": "RECOVERY_SUMMARY"
+      },
+      {
+        "availability": "WITHHELD",
+        "axis": "alignment",
+        "evidenceIds": [
+          "ev-863f9e6bba8887476872e1fa6e65d7e4903b4d7f3556b88f1917113a7fde573c"
+        ],
+        "facts": {},
+        "featureDependencies": [],
+        "id": "ex-91e3855d1b35060d48b0b319b333ddf5fa1661645852817f690106f43cf02df3",
+        "limitations": [
+          "REFERENCE_NOT_REQUESTED"
+        ],
+        "presentation": {
+          "ko": "제공된 전문가 영상 기준으로 비교할 수 있는 특징을 확인하지 못했습니다."
+        },
+        "referenceBases": [
+          "expert"
+        ],
+        "setCandidateId": 2,
+        "subject": "alignment",
+        "timeRange": {
+          "endBound": "SET_SUMMARY_WITHOUT_END",
+          "endSeconds": null,
+          "startSeconds": 6.12
+        },
+        "type": "BASIS_NOT_ASSESSED"
+      },
+      {
+        "availability": "PARTIAL",
+        "axis": "stability",
+        "evidenceIds": [
+          "ev-c5b38360d6eb10d2af64972afbadf352b83c0db0509d04dd527a5392d1e96830"
+        ],
+        "facts": {
+          "windowSampleCounts": {
+            "DRIFT_CANDIDATE": 136,
+            "INSUFFICIENT_WINDOW": 13,
+            "SMALL_VARIATION": 43,
+            "SUDDEN_CHANGE_CANDIDATE": 32,
+            "VARIABLE_CANDIDATE": 215
+          }
+        },
+        "featureDependencies": [],
+        "id": "ex-a459b453d53ee2e31ac3fca538fa59d2dc498d1d13a2caa536401eda720c8412",
+        "limitations": [
+          "SAMPLES_NOT_MOVEMENT_EVENTS",
+          "TIMING_NOT_EXPORTED"
+        ],
+        "presentation": {
+          "ko": "시간 특징에서 작은 변동, 급격한 변화 후보, 변동 후보, 점진적 변화 후보 표본이 관측됐습니다. 시간창이 부족해 변화를 분류하지 못한 표본도 있습니다."
+        },
+        "referenceBases": [],
+        "setCandidateId": 2,
+        "subject": "stability",
+        "timeRange": {
+          "endBound": "SET_SUMMARY_WITHOUT_END",
+          "endSeconds": null,
+          "startSeconds": 6.12
+        },
+        "type": "TEMPORAL_SAMPLE_SUMMARY"
+      },
+      {
+        "availability": "PARTIAL",
+        "axis": "alignment",
+        "evidenceIds": [
+          "ev-4b6020611b4a03e96d89c221e4de1bc140e6f698740cd7298125a39509246cf2"
+        ],
+        "facts": {
+          "featureHoldReasonSampleCounts": {
+            "INSUFFICIENT_WINDOW": 13,
+            "LOW_CONFIDENCE": 21
+          },
+          "featureSampleCounts": {
+            "HELD_DEPENDENCY": 21,
+            "OBSERVED_DEPENDENCIES": 439
+          }
+        },
+        "featureDependencies": [],
+        "id": "ex-02f116b4d71c9bb032dead934c768fdfafcbbbcf9e1ab734a01e3999e18399fc",
+        "limitations": [
+          "FRAME_CONCURRENCE_NOT_EXPORTED"
+        ],
+        "presentation": {
+          "ko": "직접 관측으로 계산한 특징이 있었고, 일부 특징은 추정되거나 계산을 보류했습니다."
+        },
+        "referenceBases": [],
+        "setCandidateId": 2,
+        "subject": "alignment",
+        "timeRange": {
+          "endBound": "SET_SUMMARY_WITHOUT_END",
+          "endSeconds": null,
+          "startSeconds": 6.12
+        },
+        "type": "PARTIAL_FEATURE_COVERAGE"
+      }
+    ],
+    "nextAttemptChecks": [
+      {
+        "evidenceIds": [
+          "ev-0063e4939308f872540c93f7340db9684daf4dd1fbc3f699c9b02ddc14e5d35a",
+          "ev-270977119e5eea9fb2f810a5df67590fef59959b9493a98b668eeb98bd29a1d9"
+        ],
+        "explanationId": "ex-9690e982488fa876c685a60ba98e81bd12b09fa56fd6b3060f68be6408cab09a",
+        "kind": "CHECK_TRANSITION_ON_VIDEO",
+        "presentation": {
+          "ko": "두 후보 사이에서 지지를 실제로 풀고 쉬었는지 영상을 다시 확인해 보세요. 화면으로 알기 어려우면 판단을 보류해도 됩니다."
+        },
+        "timeRange": {
+          "endBound": "NEXT_CANDIDATE_START",
+          "endSeconds": null,
+          "startSeconds": 6.12
+        }
+      }
+    ],
+    "performanceNarrative": {
+      "detail": {
+        "feedbackSourceIndexesByDisplayIndex": {
+          "0": [
+            0
+          ]
+        },
+        "interpretationLimits": [
+          "SELECTED_SAMPLES_ONLY",
+          "SUPPORT_CANDIDATES_ARE_VIDEO_OBSERVATIONS",
+          "SHARED_INPUTS_ARE_NOT_INDEPENDENT_EVENTS",
+          "DISPLAY_ORDER_DOES_NOT_ESTABLISH_PHYSICAL_ORDER_OR_CAUSE"
+        ],
+        "itemsById": {
+          "ex-02f116b4d71c9bb032dead934c768fdfafcbbbcf9e1ab734a01e3999e18399fc": {
+            "explanationIds": [
+              "ex-02f116b4d71c9bb032dead934c768fdfafcbbbcf9e1ab734a01e3999e18399fc"
+            ],
+            "referenceBases": [],
+            "setCandidateId": 2,
+            "timeRangeFromExplanationId": "ex-02f116b4d71c9bb032dead934c768fdfafcbbbcf9e1ab734a01e3999e18399fc"
+          },
+          "ex-2151bd34ccfaa664a2a954bc7a74125355d2a84810adb9ee8cf008440294c983": {
+            "explanationIds": [
+              "ex-2151bd34ccfaa664a2a954bc7a74125355d2a84810adb9ee8cf008440294c983"
+            ],
+            "referenceBases": [
+              "initial"
+            ],
+            "setCandidateId": 1,
+            "timeRangeFromExplanationId": "ex-2151bd34ccfaa664a2a954bc7a74125355d2a84810adb9ee8cf008440294c983"
+          },
+          "ex-2e810faee347fcb8de424c6dad7cac90f1d237dcb8239a457457a3eed822ed7e": {
+            "explanationIds": [
+              "ex-2e810faee347fcb8de424c6dad7cac90f1d237dcb8239a457457a3eed822ed7e"
+            ],
+            "referenceBases": [
+              "initial"
+            ],
+            "setCandidateId": 1,
+            "timeRangeFromExplanationId": "ex-2e810faee347fcb8de424c6dad7cac90f1d237dcb8239a457457a3eed822ed7e"
+          },
+          "ex-30951ed5489c8d446f771214f61541904694c4e42412bd9ead26d169a3636fe1": {
+            "explanationIds": [
+              "ex-30951ed5489c8d446f771214f61541904694c4e42412bd9ead26d169a3636fe1"
+            ],
+            "referenceBases": [
+              "fixed"
+            ],
+            "setCandidateId": 2,
+            "timeRangeFromExplanationId": "ex-30951ed5489c8d446f771214f61541904694c4e42412bd9ead26d169a3636fe1"
+          },
+          "ex-50783b7def27fa8dca9b8803c4387747f97d63c351ddcf01139e4cac34b736c7": {
+            "explanationIds": [
+              "ex-50783b7def27fa8dca9b8803c4387747f97d63c351ddcf01139e4cac34b736c7"
+            ],
+            "referenceBases": [],
+            "setCandidateId": 1,
+            "timeRangeFromExplanationId": "ex-50783b7def27fa8dca9b8803c4387747f97d63c351ddcf01139e4cac34b736c7"
+          },
+          "ex-532255a1c712687e59625e30cc0ab83fc3834e7c3f5eb035ec6197ecaf428c0f": {
+            "explanationIds": [
+              "ex-532255a1c712687e59625e30cc0ab83fc3834e7c3f5eb035ec6197ecaf428c0f"
+            ],
+            "referenceBases": [
+              "fixed"
+            ],
+            "setCandidateId": 2,
+            "timeRangeFromExplanationId": "ex-532255a1c712687e59625e30cc0ab83fc3834e7c3f5eb035ec6197ecaf428c0f"
+          },
+          "ex-5ab40d3be868da1f777579fa88f8ec9a5dce54d83a78a256c8701ae26f623996": {
+            "explanationIds": [
+              "ex-5ab40d3be868da1f777579fa88f8ec9a5dce54d83a78a256c8701ae26f623996"
+            ],
+            "referenceBases": [],
+            "setCandidateId": 1,
+            "timeRangeFromExplanationId": "ex-5ab40d3be868da1f777579fa88f8ec9a5dce54d83a78a256c8701ae26f623996"
+          },
+          "ex-5c70aba4411d3716ff86aad56b31e61cf89b4f26b7b62d277b1ea334c2527898": {
+            "explanationIds": [
+              "ex-5c70aba4411d3716ff86aad56b31e61cf89b4f26b7b62d277b1ea334c2527898"
+            ],
+            "referenceBases": [],
+            "setCandidateId": 1,
+            "timeRangeFromExplanationId": "ex-5c70aba4411d3716ff86aad56b31e61cf89b4f26b7b62d277b1ea334c2527898"
+          },
+          "ex-7127dca0678c78a7750d51137ece3bfc30ce2b668b848224ddbb5d7d1ba426b3": {
+            "explanationIds": [
+              "ex-7127dca0678c78a7750d51137ece3bfc30ce2b668b848224ddbb5d7d1ba426b3"
+            ],
+            "referenceBases": [
+              "fixed"
+            ],
+            "setCandidateId": 1,
+            "timeRangeFromExplanationId": "ex-7127dca0678c78a7750d51137ece3bfc30ce2b668b848224ddbb5d7d1ba426b3"
+          },
+          "ex-91b48e8baa31cf0bc2b461dc6ce4308f5ef487389123412d7e0d367e50c77640": {
+            "explanationIds": [
+              "ex-91b48e8baa31cf0bc2b461dc6ce4308f5ef487389123412d7e0d367e50c77640"
+            ],
+            "referenceBases": [
+              "initial"
+            ],
+            "setCandidateId": 2,
+            "timeRangeFromExplanationId": "ex-91b48e8baa31cf0bc2b461dc6ce4308f5ef487389123412d7e0d367e50c77640"
+          },
+          "ex-91e3855d1b35060d48b0b319b333ddf5fa1661645852817f690106f43cf02df3": {
+            "explanationIds": [
+              "ex-91e3855d1b35060d48b0b319b333ddf5fa1661645852817f690106f43cf02df3"
+            ],
+            "referenceBases": [
+              "expert"
+            ],
+            "setCandidateId": 2,
+            "timeRangeFromExplanationId": "ex-91e3855d1b35060d48b0b319b333ddf5fa1661645852817f690106f43cf02df3"
+          },
+          "ex-95cf6169cb782500eccfe3f3fb611fe263723986c52a5b6bff634e1f2e77b65f": {
+            "explanationIds": [
+              "ex-95cf6169cb782500eccfe3f3fb611fe263723986c52a5b6bff634e1f2e77b65f"
+            ],
+            "referenceBases": [
+              "expert"
+            ],
+            "setCandidateId": 1,
+            "timeRangeFromExplanationId": "ex-95cf6169cb782500eccfe3f3fb611fe263723986c52a5b6bff634e1f2e77b65f"
+          },
+          "ex-9690e982488fa876c685a60ba98e81bd12b09fa56fd6b3060f68be6408cab09a": {
+            "explanationIds": [
+              "ex-9690e982488fa876c685a60ba98e81bd12b09fa56fd6b3060f68be6408cab09a",
+              "ex-50783b7def27fa8dca9b8803c4387747f97d63c351ddcf01139e4cac34b736c7",
+              "ex-bc723a4c92663d33e6e81c4b5084b4034872566944dcc0f24e87d39ad1639031"
+            ],
+            "setCandidateId": 2,
+            "timeRangeFromExplanationId": "ex-9690e982488fa876c685a60ba98e81bd12b09fa56fd6b3060f68be6408cab09a"
+          },
+          "ex-a459b453d53ee2e31ac3fca538fa59d2dc498d1d13a2caa536401eda720c8412": {
+            "explanationIds": [
+              "ex-a459b453d53ee2e31ac3fca538fa59d2dc498d1d13a2caa536401eda720c8412"
+            ],
+            "referenceBases": [],
+            "setCandidateId": 2,
+            "timeRangeFromExplanationId": "ex-a459b453d53ee2e31ac3fca538fa59d2dc498d1d13a2caa536401eda720c8412"
+          },
+          "ex-af9136493433969e4b9010bd4c165bdb91f35031cb7d2ba9709547b20c48c6d1": {
+            "explanationIds": [
+              "ex-af9136493433969e4b9010bd4c165bdb91f35031cb7d2ba9709547b20c48c6d1"
+            ],
+            "referenceBases": [
+              "initial"
+            ],
+            "setCandidateId": 2,
+            "timeRangeFromExplanationId": "ex-af9136493433969e4b9010bd4c165bdb91f35031cb7d2ba9709547b20c48c6d1"
+          },
+          "ex-b4149f5a1ea1998f9f1b4cd59fd21bb0f3da1881eee01d8e5e0c6e52663fb500": {
+            "explanationIds": [
+              "ex-b4149f5a1ea1998f9f1b4cd59fd21bb0f3da1881eee01d8e5e0c6e52663fb500"
+            ],
+            "referenceBases": [
+              "fixed"
+            ],
+            "setCandidateId": 1,
+            "timeRangeFromExplanationId": "ex-b4149f5a1ea1998f9f1b4cd59fd21bb0f3da1881eee01d8e5e0c6e52663fb500"
+          },
+          "ex-bc723a4c92663d33e6e81c4b5084b4034872566944dcc0f24e87d39ad1639031": {
+            "explanationIds": [
+              "ex-bc723a4c92663d33e6e81c4b5084b4034872566944dcc0f24e87d39ad1639031"
+            ],
+            "referenceBases": [],
+            "setCandidateId": 2,
+            "timeRangeFromExplanationId": "ex-bc723a4c92663d33e6e81c4b5084b4034872566944dcc0f24e87d39ad1639031"
+          }
+        },
+        "scope": {
+          "analysisId": "ad3c4a63-d6ac-4e72-92ca-4a8028522b32"
+        },
+        "selection": {
+          "method": "EXISTING_REPRESENTATIVE_SAMPLES_OR_RECORDED_ANCHORS",
+          "representativeSelectionPointer": null
+        }
+      },
+      "schema": "motionbook.plank.performance-narrative.v1",
+      "summary": {
+        "axisPlacements": {
+          "alignment": [
+            {
+              "itemId": "ex-7127dca0678c78a7750d51137ece3bfc30ce2b668b848224ddbb5d7d1ba426b3",
+              "mode": "DISPLAY"
+            },
+            {
+              "itemId": "ex-2e810faee347fcb8de424c6dad7cac90f1d237dcb8239a457457a3eed822ed7e",
+              "mode": "DISPLAY"
+            },
+            {
+              "itemId": "ex-95cf6169cb782500eccfe3f3fb611fe263723986c52a5b6bff634e1f2e77b65f",
+              "mode": "DISPLAY"
+            },
+            {
+              "itemId": "ex-5c70aba4411d3716ff86aad56b31e61cf89b4f26b7b62d277b1ea334c2527898",
+              "mode": "DISPLAY"
+            },
+            {
+              "itemId": "ex-532255a1c712687e59625e30cc0ab83fc3834e7c3f5eb035ec6197ecaf428c0f",
+              "mode": "DISPLAY"
+            },
+            {
+              "itemId": "ex-91b48e8baa31cf0bc2b461dc6ce4308f5ef487389123412d7e0d367e50c77640",
+              "mode": "DISPLAY"
+            },
+            {
+              "itemId": "ex-91e3855d1b35060d48b0b319b333ddf5fa1661645852817f690106f43cf02df3",
+              "mode": "DISPLAY"
+            },
+            {
+              "itemId": "ex-02f116b4d71c9bb032dead934c768fdfafcbbbcf9e1ab734a01e3999e18399fc",
+              "mode": "DISPLAY"
+            }
+          ],
+          "continuity": [
+            {
+              "itemId": "ex-50783b7def27fa8dca9b8803c4387747f97d63c351ddcf01139e4cac34b736c7",
+              "mode": "DISPLAY"
+            },
+            {
+              "itemId": "ex-bc723a4c92663d33e6e81c4b5084b4034872566944dcc0f24e87d39ad1639031",
+              "mode": "DISPLAY"
+            },
+            {
+              "itemId": "ex-9690e982488fa876c685a60ba98e81bd12b09fa56fd6b3060f68be6408cab09a",
+              "mode": "DISPLAY"
+            }
+          ],
+          "recovery": [
+            {
+              "itemId": "ex-b4149f5a1ea1998f9f1b4cd59fd21bb0f3da1881eee01d8e5e0c6e52663fb500",
+              "mode": "DISPLAY"
+            },
+            {
+              "itemId": "ex-2151bd34ccfaa664a2a954bc7a74125355d2a84810adb9ee8cf008440294c983",
+              "mode": "DISPLAY"
+            },
+            {
+              "itemId": "ex-30951ed5489c8d446f771214f61541904694c4e42412bd9ead26d169a3636fe1",
+              "mode": "DISPLAY"
+            },
+            {
+              "itemId": "ex-af9136493433969e4b9010bd4c165bdb91f35031cb7d2ba9709547b20c48c6d1",
+              "mode": "DISPLAY"
+            }
+          ],
+          "stability": [
+            {
+              "itemId": "ex-5ab40d3be868da1f777579fa88f8ec9a5dce54d83a78a256c8701ae26f623996",
+              "mode": "DISPLAY"
+            },
+            {
+              "itemId": "ex-a459b453d53ee2e31ac3fca538fa59d2dc498d1d13a2caa536401eda720c8412",
+              "mode": "DISPLAY"
+            }
+          ]
+        },
+        "detailItemIdsInTimeOrder": [],
+        "feedbackCheckIndexesByCategory": {
+          "CONFIRM_UNRESOLVED_FINDING": [],
+          "IMPROVE_CAPTURE_OR_OBSERVATION": [],
+          "REVIEW_OBSERVED_PERFORMANCE": [
+            0
+          ]
+        },
+        "mode": "RESPONSE_SUMMARY",
+        "overview": {
+          "explanationIds": [
+            "ex-50783b7def27fa8dca9b8803c4387747f97d63c351ddcf01139e4cac34b736c7",
+            "ex-bc723a4c92663d33e6e81c4b5084b4034872566944dcc0f24e87d39ad1639031",
+            "ex-9690e982488fa876c685a60ba98e81bd12b09fa56fd6b3060f68be6408cab09a"
+          ],
+          "ko": "응답에 포함된 구간별 관측과 기준 비교를 확인할 수 있습니다. 지지 구간 후보의 수만으로 실제 운동 세트 수를 확정할 수 없습니다."
+        },
+        "presentationByItemId": {
+          "ex-02f116b4d71c9bb032dead934c768fdfafcbbbcf9e1ab734a01e3999e18399fc": {
+            "presentationFromExplanationId": "ex-02f116b4d71c9bb032dead934c768fdfafcbbbcf9e1ab734a01e3999e18399fc"
+          },
+          "ex-2151bd34ccfaa664a2a954bc7a74125355d2a84810adb9ee8cf008440294c983": {
+            "presentationFromExplanationId": "ex-2151bd34ccfaa664a2a954bc7a74125355d2a84810adb9ee8cf008440294c983"
+          },
+          "ex-2e810faee347fcb8de424c6dad7cac90f1d237dcb8239a457457a3eed822ed7e": {
+            "presentationFromExplanationId": "ex-2e810faee347fcb8de424c6dad7cac90f1d237dcb8239a457457a3eed822ed7e"
+          },
+          "ex-30951ed5489c8d446f771214f61541904694c4e42412bd9ead26d169a3636fe1": {
+            "presentationFromExplanationId": "ex-30951ed5489c8d446f771214f61541904694c4e42412bd9ead26d169a3636fe1"
+          },
+          "ex-50783b7def27fa8dca9b8803c4387747f97d63c351ddcf01139e4cac34b736c7": {
+            "presentationFromExplanationId": "ex-50783b7def27fa8dca9b8803c4387747f97d63c351ddcf01139e4cac34b736c7"
+          },
+          "ex-532255a1c712687e59625e30cc0ab83fc3834e7c3f5eb035ec6197ecaf428c0f": {
+            "presentationFromExplanationId": "ex-532255a1c712687e59625e30cc0ab83fc3834e7c3f5eb035ec6197ecaf428c0f"
+          },
+          "ex-5ab40d3be868da1f777579fa88f8ec9a5dce54d83a78a256c8701ae26f623996": {
+            "presentationFromExplanationId": "ex-5ab40d3be868da1f777579fa88f8ec9a5dce54d83a78a256c8701ae26f623996"
+          },
+          "ex-5c70aba4411d3716ff86aad56b31e61cf89b4f26b7b62d277b1ea334c2527898": {
+            "presentationFromExplanationId": "ex-5c70aba4411d3716ff86aad56b31e61cf89b4f26b7b62d277b1ea334c2527898"
+          },
+          "ex-7127dca0678c78a7750d51137ece3bfc30ce2b668b848224ddbb5d7d1ba426b3": {
+            "presentationFromExplanationId": "ex-7127dca0678c78a7750d51137ece3bfc30ce2b668b848224ddbb5d7d1ba426b3"
+          },
+          "ex-91b48e8baa31cf0bc2b461dc6ce4308f5ef487389123412d7e0d367e50c77640": {
+            "presentationFromExplanationId": "ex-91b48e8baa31cf0bc2b461dc6ce4308f5ef487389123412d7e0d367e50c77640"
+          },
+          "ex-91e3855d1b35060d48b0b319b333ddf5fa1661645852817f690106f43cf02df3": {
+            "presentationFromExplanationId": "ex-91e3855d1b35060d48b0b319b333ddf5fa1661645852817f690106f43cf02df3"
+          },
+          "ex-95cf6169cb782500eccfe3f3fb611fe263723986c52a5b6bff634e1f2e77b65f": {
+            "presentationFromExplanationId": "ex-95cf6169cb782500eccfe3f3fb611fe263723986c52a5b6bff634e1f2e77b65f"
+          },
+          "ex-9690e982488fa876c685a60ba98e81bd12b09fa56fd6b3060f68be6408cab09a": {
+            "presentationFromExplanationId": "ex-9690e982488fa876c685a60ba98e81bd12b09fa56fd6b3060f68be6408cab09a"
+          },
+          "ex-a459b453d53ee2e31ac3fca538fa59d2dc498d1d13a2caa536401eda720c8412": {
+            "presentationFromExplanationId": "ex-a459b453d53ee2e31ac3fca538fa59d2dc498d1d13a2caa536401eda720c8412"
+          },
+          "ex-af9136493433969e4b9010bd4c165bdb91f35031cb7d2ba9709547b20c48c6d1": {
+            "presentationFromExplanationId": "ex-af9136493433969e4b9010bd4c165bdb91f35031cb7d2ba9709547b20c48c6d1"
+          },
+          "ex-b4149f5a1ea1998f9f1b4cd59fd21bb0f3da1881eee01d8e5e0c6e52663fb500": {
+            "presentationFromExplanationId": "ex-b4149f5a1ea1998f9f1b4cd59fd21bb0f3da1881eee01d8e5e0c6e52663fb500"
+          },
+          "ex-bc723a4c92663d33e6e81c4b5084b4034872566944dcc0f24e87d39ad1639031": {
+            "presentationFromExplanationId": "ex-bc723a4c92663d33e6e81c4b5084b4034872566944dcc0f24e87d39ad1639031"
+          }
+        },
+        "preservedHoldsPointer": "/preservedHolds",
+        "uncertaintyExplanationIds": [
+          "ex-50783b7def27fa8dca9b8803c4387747f97d63c351ddcf01139e4cac34b736c7",
+          "ex-7127dca0678c78a7750d51137ece3bfc30ce2b668b848224ddbb5d7d1ba426b3",
+          "ex-b4149f5a1ea1998f9f1b4cd59fd21bb0f3da1881eee01d8e5e0c6e52663fb500",
+          "ex-2151bd34ccfaa664a2a954bc7a74125355d2a84810adb9ee8cf008440294c983",
+          "ex-95cf6169cb782500eccfe3f3fb611fe263723986c52a5b6bff634e1f2e77b65f",
+          "ex-5ab40d3be868da1f777579fa88f8ec9a5dce54d83a78a256c8701ae26f623996",
+          "ex-5c70aba4411d3716ff86aad56b31e61cf89b4f26b7b62d277b1ea334c2527898",
+          "ex-bc723a4c92663d33e6e81c4b5084b4034872566944dcc0f24e87d39ad1639031",
+          "ex-9690e982488fa876c685a60ba98e81bd12b09fa56fd6b3060f68be6408cab09a",
+          "ex-532255a1c712687e59625e30cc0ab83fc3834e7c3f5eb035ec6197ecaf428c0f",
+          "ex-30951ed5489c8d446f771214f61541904694c4e42412bd9ead26d169a3636fe1",
+          "ex-af9136493433969e4b9010bd4c165bdb91f35031cb7d2ba9709547b20c48c6d1",
+          "ex-91e3855d1b35060d48b0b319b333ddf5fa1661645852817f690106f43cf02df3",
+          "ex-a459b453d53ee2e31ac3fca538fa59d2dc498d1d13a2caa536401eda720c8412",
+          "ex-02f116b4d71c9bb032dead934c768fdfafcbbbcf9e1ab734a01e3999e18399fc"
+        ]
+      }
+    },
+    "preservedHolds": [
+      {
+        "evidenceId": "ev-46c1e9a895784505713042dbe03df9079162b95c0c8d7572c0afe787ea632922",
+        "original": {
+          "axis": "continuity",
+          "evidence": {
+            "artifactKey": "SETS",
+            "selector": {
+              "set_id": 1
+            }
+          },
+          "reason": "CONTINUITY_UNCERTAIN",
+          "setId": 1
+        }
+      },
+      {
+        "evidenceId": "ev-b26a9c0c0f59f65498a2e2bcd1370e2da69c724f72d0ccaf136abad9f7ba9588",
+        "original": {
+          "axis": "continuity",
+          "evidence": {
+            "artifactKey": "SETS",
+            "selector": {
+              "set_id": 1
+            }
+          },
+          "reason": "OBSERVATION_UNCERTAIN",
+          "setId": 1
+        }
+      },
+      {
+        "evidenceId": "ev-c12eaee0fcd39293a18a94e5717bd94af1a255866997b21f8bf1e769827b63b3",
+        "original": {
+          "axis": "continuity",
+          "evidence": {
+            "artifactKey": "SETS",
+            "selector": {
+              "set_id": 1
+            }
+          },
+          "reason": "ONSET_UNCERTAIN",
+          "setId": 1
+        }
+      },
+      {
+        "evidenceId": "ev-8889a8366e90ae5f5f2f3ba7084dcf3b9176a441e1ab6f64d40c9e9ab1a1f4e4",
+        "original": {
+          "axis": "stability",
+          "evidence": {
+            "artifactKey": "FEATURE_TIMELINE",
+            "selector": {
+              "set_id": 1
+            }
+          },
+          "reason": "FEATURES_PARTLY_WITHHELD",
+          "setId": 1
+        }
+      },
+      {
+        "evidenceId": "ev-58eec4a56c344bdea71066d517e9af3cde3c7fcecb4ac462e2706b10cbbe3224",
+        "original": {
+          "axis": "recovery",
+          "basis": "fixed",
+          "evidence": {
+            "artifactKey": "EVENT_CANDIDATES",
+            "selector": {
+              "reference": "fixed",
+              "set_id": 1
+            }
+          },
+          "reason": "RECOVERY_OR_BOUNDARY_UNCERTAIN",
+          "setId": 1
+        }
+      },
+      {
+        "evidenceId": "ev-09fff66a2d34bfca33fa25e8b722b21bf33dc963d8cf09078878b8b18b87c8eb",
+        "original": {
+          "axis": "recovery",
+          "basis": "initial",
+          "evidence": {
+            "artifactKey": "EVENT_CANDIDATES",
+            "selector": {
+              "reference": "initial",
+              "set_id": 1
+            }
+          },
+          "reason": "RECOVERY_OR_BOUNDARY_UNCERTAIN",
+          "setId": 1
+        }
+      },
+      {
+        "evidenceId": "ev-6ec5de82af311005e78cbdf0897024805bee9c01fad3cec18ce9f1a9a718e246",
+        "original": {
+          "axis": "continuity",
+          "evidence": {
+            "artifactKey": "SETS",
+            "selector": {
+              "set_id": 2
+            }
+          },
+          "reason": "RIGHT_CENSORED_CLIP",
+          "setId": 2
+        }
+      },
+      {
+        "evidenceId": "ev-04e9cf2860771b7120ccaa52713be65b9097947c00b4a784814d85bf0cb3ac31",
+        "original": {
+          "axis": "continuity",
+          "evidence": {
+            "artifactKey": "SETS",
+            "selector": {
+              "set_id": 2
+            }
+          },
+          "reason": "POSSIBLE_SAME_SET",
+          "setId": 2
+        }
+      },
+      {
+        "evidenceId": "ev-e2f3e8182d4b8b00c5ecfd85e8b746c46ce7d764cafd4b98ca81b6188b5f881f",
+        "original": {
+          "axis": "continuity",
+          "evidence": {
+            "artifactKey": "SETS",
+            "selector": {
+              "set_id": 2
+            }
+          },
+          "reason": "ONSET_UNCERTAIN",
+          "setId": 2
+        }
+      },
+      {
+        "evidenceId": "ev-f5afbd03ea9b1624c05a675b35ef4a9be284edcd3fc5e42783542980b877602a",
+        "original": {
+          "axis": "stability",
+          "evidence": {
+            "artifactKey": "FEATURE_TIMELINE",
+            "selector": {
+              "set_id": 2
+            }
+          },
+          "reason": "FEATURES_PARTLY_WITHHELD",
+          "setId": 2
+        }
+      },
+      {
+        "evidenceId": "ev-3b6af49df417204fbf4b385a7489662a7721e4478a288ceada7bf21e0ae5b168",
+        "original": {
+          "axis": "recovery",
+          "basis": "fixed",
+          "evidence": {
+            "artifactKey": "EVENT_CANDIDATES",
+            "selector": {
+              "reference": "fixed",
+              "set_id": 2
+            }
+          },
+          "reason": "RECOVERY_OR_BOUNDARY_UNCERTAIN",
+          "setId": 2
+        }
+      },
+      {
+        "evidenceId": "ev-7f0d78d34eba0a3a3fe8a53c83c641c60e26dcba2b7c43a238bdae9ae0b6a256",
+        "original": {
+          "axis": "recovery",
+          "basis": "initial",
+          "evidence": {
+            "artifactKey": "EVENT_CANDIDATES",
+            "selector": {
+              "reference": "initial",
+              "set_id": 2
+            }
+          },
+          "reason": "RECOVERY_OR_BOUNDARY_UNCERTAIN",
+          "setId": 2
+        }
+      },
+      {
+        "evidenceId": "ev-31fc0117bfae25e86732fc12cdb0ddc68edd5d7219729cb33dd28df18cdc2974",
+        "original": {
+          "axis": "continuity",
+          "evidence": {
+            "artifactKey": "SETS",
+            "selector": {
+              "set_id": 1
+            }
+          },
+          "reason": "CONTINUITY_UNCERTAIN"
+        },
+        "setCandidateId": 1
+      },
+      {
+        "evidenceId": "ev-bea893357c165ede4017d5252faa186db1a2ed3011755adc75033385720805d9",
+        "original": {
+          "axis": "continuity",
+          "evidence": {
+            "artifactKey": "SETS",
+            "selector": {
+              "set_id": 1
+            }
+          },
+          "reason": "OBSERVATION_UNCERTAIN"
+        },
+        "setCandidateId": 1
+      },
+      {
+        "evidenceId": "ev-9906ea3bb0f83d47aeceab6502e87e9819954378cfc3bfc64dc714c9e99dc24f",
+        "original": {
+          "axis": "continuity",
+          "evidence": {
+            "artifactKey": "SETS",
+            "selector": {
+              "set_id": 1
+            }
+          },
+          "reason": "ONSET_UNCERTAIN"
+        },
+        "setCandidateId": 1
+      },
+      {
+        "evidenceId": "ev-beba6f48146eb1aba94599ff5005d2242a167f8c7d10e51d1591653484d24ced",
+        "original": {
+          "axis": "stability",
+          "evidence": {
+            "artifactKey": "FEATURE_TIMELINE",
+            "selector": {
+              "set_id": 1
+            }
+          },
+          "reason": "FEATURES_PARTLY_WITHHELD"
+        },
+        "setCandidateId": 1
+      },
+      {
+        "evidenceId": "ev-e944a53ca4bd211716b8da3c80979161b3a5b5edcf33a9ad46b111a457a76a5e",
+        "original": {
+          "axis": "recovery",
+          "basis": "fixed",
+          "evidence": {
+            "artifactKey": "EVENT_CANDIDATES",
+            "selector": {
+              "reference": "fixed",
+              "set_id": 1
+            }
+          },
+          "reason": "RECOVERY_OR_BOUNDARY_UNCERTAIN"
+        },
+        "setCandidateId": 1
+      },
+      {
+        "evidenceId": "ev-9bfa6a581e64c1fdb80ce03fb01498fea78dd577d0f0f73209e35864a0eef2bf",
+        "original": {
+          "axis": "recovery",
+          "basis": "initial",
+          "evidence": {
+            "artifactKey": "EVENT_CANDIDATES",
+            "selector": {
+              "reference": "initial",
+              "set_id": 1
+            }
+          },
+          "reason": "RECOVERY_OR_BOUNDARY_UNCERTAIN"
+        },
+        "setCandidateId": 1
+      },
+      {
+        "evidenceId": "ev-2ddbb560173c92b1dbdf5720b3a55ccd30119bb38f200c3653ab4f5a64c0b370",
+        "original": {
+          "axis": "continuity",
+          "evidence": {
+            "artifactKey": "SETS",
+            "selector": {
+              "set_id": 2
+            }
+          },
+          "reason": "RIGHT_CENSORED_CLIP"
+        },
+        "setCandidateId": 2
+      },
+      {
+        "evidenceId": "ev-ff01c0255aaa39d24de7220028d76a6834d915357ac465aa0a92e063ef43c051",
+        "original": {
+          "axis": "continuity",
+          "evidence": {
+            "artifactKey": "SETS",
+            "selector": {
+              "set_id": 2
+            }
+          },
+          "reason": "POSSIBLE_SAME_SET"
+        },
+        "setCandidateId": 2
+      },
+      {
+        "evidenceId": "ev-87f92b7c3aecc362803633728766f7f1b0509f76e02b2d8a7d2b92258edc57d1",
+        "original": {
+          "axis": "continuity",
+          "evidence": {
+            "artifactKey": "SETS",
+            "selector": {
+              "set_id": 2
+            }
+          },
+          "reason": "ONSET_UNCERTAIN"
+        },
+        "setCandidateId": 2
+      },
+      {
+        "evidenceId": "ev-6514a3c31bcab3fdaac6fab138641ec673c671ed50cf17b9e3cc4997ec09d8a4",
+        "original": {
+          "axis": "stability",
+          "evidence": {
+            "artifactKey": "FEATURE_TIMELINE",
+            "selector": {
+              "set_id": 2
+            }
+          },
+          "reason": "FEATURES_PARTLY_WITHHELD"
+        },
+        "setCandidateId": 2
+      },
+      {
+        "evidenceId": "ev-af7abd3b623ad5ddaedcb8ae9763ef9b9f3c57f18f813b889461b65887c8fcb9",
+        "original": {
+          "axis": "recovery",
+          "basis": "fixed",
+          "evidence": {
+            "artifactKey": "EVENT_CANDIDATES",
+            "selector": {
+              "reference": "fixed",
+              "set_id": 2
+            }
+          },
+          "reason": "RECOVERY_OR_BOUNDARY_UNCERTAIN"
+        },
+        "setCandidateId": 2
+      },
+      {
+        "evidenceId": "ev-25fcc97303beea15192402f74e863b9250962efe72e46fb2900f7812d5d0838d",
+        "original": {
+          "axis": "recovery",
+          "basis": "initial",
+          "evidence": {
+            "artifactKey": "EVENT_CANDIDATES",
+            "selector": {
+              "reference": "initial",
+              "set_id": 2
+            }
+          },
+          "reason": "RECOVERY_OR_BOUNDARY_UNCERTAIN"
+        },
+        "setCandidateId": 2
+      }
+    ],
+    "schema": "motionbook.plank.performance-explanation.v1",
+    "sourceFiles": {
+      "response": "49b31575ba63b9fbdc42ac4f2f699c846d76981bbf4d2311e59cc7890f365d2c"
+    },
+    "sourceIdentity": {
+      "algorithmVersion": "plank-research-v1+sha256.f274c30e83da1ccd825550b281df9b2b333189b67a5032af678e15ba6a844e2b",
+      "analysisId": "ad3c4a63-d6ac-4e72-92ca-4a8028522b32",
+      "jobStatus": "COMPLETED",
+      "resultKind": "OBSERVATION",
+      "score": null
+    },
+    "sourceMode": "SERVICE_RESPONSE_ONLY",
+    "unavailableInSource": [
+      "FRAME_JOINT_AND_FEATURE_LINEAGE",
+      "EXPORTED_EVENT_BOUNDARIES",
+      "EXACT_TEMPORAL_INTERVALS",
+      "RESEARCH_TEMPORAL_REPRESENTATION_COMPARISON"
+    ],
+    "userView": {
+      "axes": {
+        "alignment": {
+          "detailExplanationIds": [],
+          "summaryExplanationIds": [
+            "ex-7127dca0678c78a7750d51137ece3bfc30ce2b668b848224ddbb5d7d1ba426b3",
+            "ex-2e810faee347fcb8de424c6dad7cac90f1d237dcb8239a457457a3eed822ed7e",
+            "ex-5c70aba4411d3716ff86aad56b31e61cf89b4f26b7b62d277b1ea334c2527898",
+            "ex-532255a1c712687e59625e30cc0ab83fc3834e7c3f5eb035ec6197ecaf428c0f",
+            "ex-91b48e8baa31cf0bc2b461dc6ce4308f5ef487389123412d7e0d367e50c77640",
+            "ex-02f116b4d71c9bb032dead934c768fdfafcbbbcf9e1ab734a01e3999e18399fc"
+          ]
+        },
+        "continuity": {
+          "detailExplanationIds": [],
+          "summaryExplanationIds": [
+            "ex-50783b7def27fa8dca9b8803c4387747f97d63c351ddcf01139e4cac34b736c7",
+            "ex-bc723a4c92663d33e6e81c4b5084b4034872566944dcc0f24e87d39ad1639031",
+            "ex-9690e982488fa876c685a60ba98e81bd12b09fa56fd6b3060f68be6408cab09a"
+          ]
+        },
+        "recovery": {
+          "detailExplanationIds": [],
+          "summaryExplanationIds": [
+            "ex-b4149f5a1ea1998f9f1b4cd59fd21bb0f3da1881eee01d8e5e0c6e52663fb500",
+            "ex-2151bd34ccfaa664a2a954bc7a74125355d2a84810adb9ee8cf008440294c983",
+            "ex-30951ed5489c8d446f771214f61541904694c4e42412bd9ead26d169a3636fe1",
+            "ex-af9136493433969e4b9010bd4c165bdb91f35031cb7d2ba9709547b20c48c6d1"
+          ]
+        },
+        "stability": {
+          "detailExplanationIds": [],
+          "summaryExplanationIds": [
+            "ex-5ab40d3be868da1f777579fa88f8ec9a5dce54d83a78a256c8701ae26f623996",
+            "ex-a459b453d53ee2e31ac3fca538fa59d2dc498d1d13a2caa536401eda720c8412"
+          ]
+        }
+      },
+      "importantUncertaintyIds": [
+        "ex-b4149f5a1ea1998f9f1b4cd59fd21bb0f3da1881eee01d8e5e0c6e52663fb500",
+        "ex-2151bd34ccfaa664a2a954bc7a74125355d2a84810adb9ee8cf008440294c983",
+        "ex-5c70aba4411d3716ff86aad56b31e61cf89b4f26b7b62d277b1ea334c2527898",
+        "ex-9690e982488fa876c685a60ba98e81bd12b09fa56fd6b3060f68be6408cab09a",
+        "ex-30951ed5489c8d446f771214f61541904694c4e42412bd9ead26d169a3636fe1",
+        "ex-af9136493433969e4b9010bd4c165bdb91f35031cb7d2ba9709547b20c48c6d1",
+        "ex-02f116b4d71c9bb032dead934c768fdfafcbbbcf9e1ab734a01e3999e18399fc"
+      ],
+      "nextAttemptChecks": [
+        {
+          "evidenceIds": [
+            "ev-0063e4939308f872540c93f7340db9684daf4dd1fbc3f699c9b02ddc14e5d35a",
+            "ev-270977119e5eea9fb2f810a5df67590fef59959b9493a98b668eeb98bd29a1d9"
+          ],
+          "explanationId": "ex-9690e982488fa876c685a60ba98e81bd12b09fa56fd6b3060f68be6408cab09a",
+          "kind": "CHECK_TRANSITION_ON_VIDEO",
+          "presentation": {
+            "ko": "두 후보 사이에서 지지를 실제로 풀고 쉬었는지 영상을 다시 확인해 보세요. 화면으로 알기 어려우면 판단을 보류해도 됩니다."
+          },
+          "timeRange": {
+            "endBound": "NEXT_CANDIDATE_START",
+            "endSeconds": null,
+            "startSeconds": 6.12
+          }
+        }
+      ],
+      "referenceContext": {
+        "evidenceIds": [
+          "ev-c0b086cb1525c28b22b3c62ec38a4863823045c2cbe5b40494f82f631e359aed"
+        ],
+        "presentation": {
+          "ko": "비교할 전문가 영상이 제공되지 않았습니다."
+        },
+        "status": "NOT_REQUESTED"
+      }
+    }
+  }
+}

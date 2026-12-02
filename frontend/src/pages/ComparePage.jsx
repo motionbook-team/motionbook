@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { analysisApi, precisionAnalysisApi } from "../services/analyses.js";
 import {
+  comparisonOutcome,
+  withSubmissionLock,
+} from "../services/comparisonOutcome.js";
+import {
   analysisStatusLabels,
   isAnalysisTerminal,
 } from "../services/analysisStatuses.js";
@@ -22,7 +26,7 @@ const acceptedExtensions = /\.(mp4|mov|webm)$/i;
 export function isUsablePrecisionReference(reference, accessible = undefined) {
   return (
     isUsableCommonReference(reference, accessible) &&
-    reference.exerciseId === "SQUAT"
+    ["SQUAT", "PLANK"].includes(reference.exerciseId)
   );
 }
 
@@ -79,8 +83,10 @@ export function getReferenceAvailability(reference, accessible, precision) {
     return "운동 종목이 미확정입니다. 관리자 운동 분류를 확인한 후 화면을 새로고침해 주세요.";
   if (accessible !== true)
     return "이 영상의 이용 권한이 없습니다. 로그인 상태와 구매 이용권을 확인해 주세요.";
-  if (precision && reference.exerciseId !== "SQUAT")
+  if (precision && !["SQUAT", "PLANK"].includes(reference.exerciseId))
     return "정밀 스쿼트 분석은 SQUAT으로 분류된 기준 영상에서 사용할 수 있습니다.";
+  if (precision && reference.exerciseId === "PLANK")
+    return "PLANK 정밀 분석을 요청할 수 있습니다. 종합 점수 없이 관측 결과를 제공합니다.";
   return precision
     ? "정밀 분석을 요청할 수 있습니다. 기준 프로필 준비 여부는 분석 요청 시 서버에서 확인합니다."
     : "분석을 요청할 수 있습니다.";
@@ -103,6 +109,7 @@ export function ComparisonModeSelection({
   onChange,
 }) {
   if (reference?.exerciseId === "SQUAT") return null;
+  if (reference?.exerciseId !== "PLANK") return <p>공통 AI 비교</p>;
   return (
     <>
       <label htmlFor="compare-mode">분석 방식</label>
@@ -113,8 +120,13 @@ export function ComparisonModeSelection({
         onChange={onChange}
       >
         <option value="COMMON_COMPARISON">공통 AI 비교</option>
-        <option value="PRECISION">정밀 스쿼트 분석</option>
+        <option value="PRECISION">PLANK 정밀 분석</option>
       </select>
+      <p className={styles.hint}>
+        {mode === "PRECISION"
+          ? "지속성·정렬·안정성·회복을 관측합니다. 종합 점수는 제공하지 않습니다."
+          : "기준 영상과의 자세 유사성을 종합 점수와 기존 점수형 피드백으로 확인합니다."}
+      </p>
     </>
   );
 }
@@ -147,6 +159,7 @@ export default function ComparePage() {
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const submitLock = useRef(false);
   const memberId = member?.memberId;
   const compareReturn = referenceId
@@ -162,6 +175,7 @@ export default function ComparePage() {
 
   function chooseFile(nextFile) {
     if (!nextFile) return;
+    setNotice("");
     if (
       !acceptedExtensions.test(nextFile.name) ||
       nextFile.size === 0 ||
@@ -181,6 +195,7 @@ export default function ComparePage() {
   }
 
   function clearFile() {
+    setNotice("");
     setFile(null);
     setPreviewUrl("");
     setRun(null);
@@ -240,22 +255,22 @@ export default function ComparePage() {
         if (String(next.analysisId) !== String(run.analysisId)) {
           throw new Error("분석 상태 식별자가 일치하지 않습니다.");
         }
+        const outcome = await comparisonOutcome(run.analysisId, next, {
+          signal: controller.signal,
+        });
+        if (cancelled) return;
         setRun((previous) =>
           previous?.analysisId === run.analysisId
             ? { ...previous, ...next }
             : previous,
         );
-        if (next.status === "COMPLETED") {
-          navigate("/report?analysisId=" + encodeURIComponent(run.analysisId));
+        if (outcome.path) {
+          navigate(outcome.path);
           return;
         }
         if (isAnalysisTerminal(next.status)) {
-          setError(
-            next.errorMessage ||
-              (next.status === "NOT_COMPARABLE"
-                ? "영상의 자세를 신뢰할 수 있게 비교하지 못했습니다. 촬영 방향과 전신 노출을 확인해 주세요."
-                : "분석에 실패했습니다. 다시 시도해 주세요."),
-          );
+          setError(outcome.error || "");
+          setNotice(outcome.notice || "");
           return;
         }
         setError("");
@@ -326,47 +341,39 @@ export default function ComparePage() {
       setError("MP4·MOV·WebM 파일(200MB 이하)을 선택해 주세요.");
       return;
     }
-    submitLock.current = true;
-    setBusy(true);
-    setError("");
-    setRun(null);
-    try {
-      const receipt = await api.submit({
-        referenceId: reference.referenceId,
-        video: file,
-      });
-      if (!receipt?.analysisId || !receipt.status)
-        throw new Error("분석 접수 정보를 받지 못했습니다.");
-      setRun(receipt);
-      if (
-        isAnalysisTerminal(receipt.status) &&
-        receipt.status !== "COMPLETED"
-      ) {
-        setError(
-          receipt.errorMessage ||
-            (receipt.status === "NOT_COMPARABLE"
-              ? "영상의 자세를 신뢰할 수 있게 비교하지 못했습니다. 촬영 방향과 전신 노출을 확인해 주세요."
-              : "분석을 접수하지 못했습니다. 다시 시도해 주세요."),
-        );
-      } else if (receipt.status === "COMPLETED") {
-        navigate(
-          "/report?analysisId=" + encodeURIComponent(receipt.analysisId),
-        );
+    await withSubmissionLock(submitLock, async () => {
+      setBusy(true);
+      setError("");
+      setNotice("");
+      setRun(null);
+      try {
+        const receipt = await api.submit({
+          referenceId: reference.referenceId,
+          video: file,
+        });
+        if (!receipt?.analysisId || !receipt.status)
+          throw new Error("분석 접수 정보를 받지 못했습니다.");
+        setRun(receipt);
+        const outcome = await comparisonOutcome(receipt.analysisId, receipt);
+        if (outcome.path) navigate(outcome.path);
+        else {
+          setError(outcome.error || "");
+          setNotice(outcome.notice || "");
+        }
+      } catch (e) {
+        if (e.status === 401) login({ expired: true, from: compareReturn });
+        else setError(getComparisonError(e, precision));
+      } finally {
+        setBusy(false);
       }
-    } catch (e) {
-      if (e.status === 401) login({ expired: true, from: compareReturn });
-      else setError(getComparisonError(e, precision));
-    } finally {
-      submitLock.current = false;
-      setBusy(false);
-    }
+    });
   }
 
   if (sessionLoading || !memberId) {
     return (
       <main className="shell inner-page history">
         <h1>
-          {precision ? "스쿼트 AI 자세 분석" : "전문가 영상과 내 동작 비교"}
+          {precision ? "운동 정밀 자세 분석" : "전문가 영상과 내 동작 비교"}
         </h1>
         {sessionLoading ? (
           <p role="status">로그인 상태를 확인하고 있습니다.</p>
@@ -384,12 +391,18 @@ export default function ComparePage() {
     <main className="shell inner-page">
       <div className="eyeline">LIBRARY / ANALYSIS</div>
       <h1>
-        {precision ? "스쿼트 AI 자세 분석" : "전문가 영상과 내 동작 비교"}
+        {precision && reference?.exerciseId === "PLANK"
+          ? "PLANK 정밀 자세 분석"
+          : precision
+            ? "스쿼트 AI 자세 분석"
+            : "전문가 영상과 내 동작 비교"}
       </h1>
       <p className="lead">
-        {precision
-          ? "선택한 스쿼트 기준 영상과 비교해 반복 횟수, 자세 점수와 피드백을 분석합니다. 기준 프로필이 준비되지 않은 영상은 분석을 시작할 수 없습니다."
-          : "선택한 전문가 영상을 기준으로 공통 AI 비교 엔진이 움직임의 유사도를 분석합니다."}
+        {precision && reference?.exerciseId === "PLANK"
+          ? "선택한 기준 영상과 함께 지속성·정렬·안정성·회복을 관측합니다. 종합 점수와 등급은 제공하지 않습니다."
+          : precision
+            ? "선택한 스쿼트 기준 영상과 비교해 반복 횟수, 자세 점수와 피드백을 분석합니다. 기준 프로필이 준비되지 않은 영상은 분석을 시작할 수 없습니다."
+            : "선택한 전문가 영상을 기준으로 공통 AI 비교 엔진이 움직임의 유사도를 분석합니다."}
       </p>
       <div className={styles.layout}>
         <section className={styles.panel}>
@@ -442,6 +455,7 @@ export default function ComparePage() {
               setMode(event.target.value);
               setRun(null);
               setError("");
+              setNotice("");
             }}
           />
           <p className={styles.uploadIntro}>
@@ -562,7 +576,9 @@ export default function ComparePage() {
               : processing
                 ? "분석 진행 중..."
                 : precision
-                  ? "정밀 스쿼트 분석 시작"
+                  ? reference?.exerciseId === "PLANK"
+                    ? "PLANK 정밀 분석 시작"
+                    : "정밀 스쿼트 분석 시작"
                   : "공통 AI 비교 시작"}
           </button>
           {run && (
@@ -574,6 +590,11 @@ export default function ComparePage() {
           {error && (
             <p role="alert" className={styles.error}>
               {error}
+            </p>
+          )}
+          {notice && (
+            <p role="status" className={styles.status}>
+              {notice}
             </p>
           )}
           <p className={styles.hint}>

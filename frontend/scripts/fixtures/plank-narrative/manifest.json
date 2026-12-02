@@ -1,0 +1,82 @@
+[
+  {
+    "zipPath": "examples/index.json",
+    "fixture": "index.json.fixture",
+    "sha256": "d89c91146717f2d7cef2c61831b93f8a9f7521ae0716cc82e00d59088708e4ac"
+  },
+  {
+    "zipPath": "examples/completed/detail.json",
+    "fixture": "completed/detail.json.fixture",
+    "sha256": "7ec469380ce0353686496dbabaabd7df17ee1479b6957da34c4cb27c60f00a3c"
+  },
+  {
+    "zipPath": "examples/completed/result.json",
+    "fixture": "completed/result.json.fixture",
+    "sha256": "706a0f80c88b3d54b03b82ec6cf98382eedf84d67ecf67240ea7f0e23df0b26c"
+  },
+  {
+    "zipPath": "examples/completed/summary.json",
+    "fixture": "completed/summary.json.fixture",
+    "sha256": "87afd82130f9236182e00c2b0c36ec942cbf8f606e4724969e99ca339d52c8d4"
+  },
+  {
+    "zipPath": "examples/not-comparable/detail.json",
+    "fixture": "not-comparable/detail.json.fixture",
+    "sha256": "4053fd8a321ec0740f629e5f6b0d4c5c871118b7a7dff916019108de6cefa32b"
+  },
+  {
+    "zipPath": "examples/not-comparable/result.json",
+    "fixture": "not-comparable/result.json.fixture",
+    "sha256": "ce4981b857ad34479f54abdd7ac964f4374c34e3d4295ef28ed60ad8365dd828"
+  },
+  {
+    "zipPath": "examples/not-comparable/summary.json",
+    "fixture": "not-comparable/summary.json.fixture",
+    "sha256": "1bf3c923a397c3764f005bb4c22de13c009f36eb4f2fd658829165c5a8bb6be6"
+  },
+  {
+    "zipPath": "examples/reference/detail.json",
+    "fixture": "reference/detail.json.fixture",
+    "sha256": "c1d7c5124c2b01597b45b3f9a3a07492a4dd1d469ea9809e164b049bd9004867"
+  },
+  {
+    "zipPath": "examples/reference/result.json",
+    "fixture": "reference/result.json.fixture",
+    "sha256": "55e52e25ebb8273159fbbdf45ef3961045f8f4cb2ffb0dc2b1ab7f93319151f3"
+  },
+  {
+    "zipPath": "examples/reference/summary.json",
+    "fixture": "reference/summary.json.fixture",
+    "sha256": "fcaf9470fd14fb2dd0888ee044db2e291b980abfbe471cdee86b33be1aae210d"
+  },
+  {
+    "zipPath": "examples/reference-withheld/detail.json",
+    "fixture": "reference-withheld/detail.json.fixture",
+    "sha256": "7eabab673aecd308628f55d9e407e919e18e20bb55ac6ed882fe05a6917e79ba"
+  },
+  {
+    "zipPath": "examples/reference-withheld/result.json",
+    "fixture": "reference-withheld/result.json.fixture",
+    "sha256": "dd51d526d140587e74026df6099ee4c638277b53c317a1c871861686a8468795"
+  },
+  {
+    "zipPath": "examples/reference-withheld/summary.json",
+    "fixture": "reference-withheld/summary.json.fixture",
+    "sha256": "4b51c25940e84f0ef2f1b23db7276cf91695261af8a89e73d83a76e96a99efe3"
+  },
+  {
+    "zipPath": "examples/response-only/detail.json",
+    "fixture": "response-only/detail.json.fixture",
+    "sha256": "142ad6553a4f06ddf911563ec713746b9fd5506aedac8472dc3c327439367786"
+  },
+  {
+    "zipPath": "examples/response-only/result.json",
+    "fixture": "response-only/result.json.fixture",
+    "sha256": "706a0f80c88b3d54b03b82ec6cf98382eedf84d67ecf67240ea7f0e23df0b26c"
+  },
+  {
+    "zipPath": "examples/response-only/summary.json",
+    "fixture": "response-only/summary.json.fixture",
+    "sha256": "dffaa2e5fe35b8d9974da49b1e66fb47a475c6037c0854f3d52b03da7209a31a"
+  }
+]
