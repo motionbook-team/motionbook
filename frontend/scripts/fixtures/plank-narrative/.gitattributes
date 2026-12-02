@@ -1,0 +1,2 @@
+# These handoff fixtures are verified against their original byte-level hashes.
+*.json.fixture -text
