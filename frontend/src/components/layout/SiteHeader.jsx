@@ -3,13 +3,17 @@ import { useNavigate } from "react-router";
 import { useApp } from "../../context/appContext.js";
 import { useAuth } from "../../context/authContext.js";
 import { useExpertQualification } from "../../context/expertQualificationContext.js";
-import { memberWorkspaces } from "../../pages/memberNavigation.js";
+import {
+  activateWorkspace,
+  expertApplicationsPath,
+  memberWorkspaces,
+} from "../../pages/memberNavigation.js";
 import useLoginReturn from "../useLoginReturn.js";
 
 const groups = [
-  { key: "user", label: "사용자", entry: "/" },
-  { key: "expert", label: "전문가", entry: "/expert/manage" },
-  { key: "admin", label: "관리자", entry: "/mypage#admin" },
+  { key: "user", label: "사용자" },
+  { key: "expert", label: "전문가" },
+  { key: "admin", label: "관리자" },
 ];
 
 export default function SiteHeader() {
@@ -40,9 +44,8 @@ export default function SiteHeader() {
     navigate(to);
   }
   function preview(next) {
-    if (!workspaces.includes(next)) return;
-    SetRole(next);
-    path(groups.find((group) => group.key === next).entry);
+    if (!activateWorkspace(next, workspaces, SetRole)) return;
+    setMenu(false);
   }
 
   const workspaceButtons = permitted.map(({ key, label }) => (
@@ -100,18 +103,20 @@ export default function SiteHeader() {
               <button onClick={() => page("experts")}>전문가 찾기</button>
               <button onClick={() => page("library")}>라이브러리</button>
             </>
+          ) : activeRole === "admin" ? (
+            <>
+              <button onClick={() => path("/admin/members")}>회원 조회</button>
+              <button onClick={() => path(expertApplicationsPath)}>
+                전문가 신청 심사
+              </button>
+              <button onClick={() => path("/admin/videos")}>영상 분류</button>
+            </>
           ) : (
             <>
               <button onClick={() => page("home")}>홈</button>
               <button onClick={() => page("library")}>라이브러리</button>
               <button onClick={() => page("experts")}>전문가 찾기</button>
               <button onClick={() => page("studio")}>자세 분석 시연</button>
-              {activeRole === "admin" &&
-                summary?.qualificationStatus === "ACTIVE" && (
-                  <button onClick={() => path("/expert/manage")}>
-                    전문가 콘텐츠 센터
-                  </button>
-                )}
             </>
           )}
         </nav>

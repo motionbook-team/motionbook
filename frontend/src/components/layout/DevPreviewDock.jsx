@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { Link, useLocation } from "react-router";
 import { useApp } from "../../context/appContext.js";
 import { useAuth } from "../../context/authContext.js";
 import { useExpertQualification } from "../../context/expertQualificationContext.js";
 import {
+  activateWorkspace,
   expertApplicationsPath,
   memberWorkspaces,
 } from "../../pages/memberNavigation.js";
@@ -13,7 +14,6 @@ import "./DevPreviewDock.css";
 const groups = {
   user: {
     label: "사용자",
-    entry: "/",
     pages: [
       { label: "홈", to: "/" },
       { label: "운동 영상 둘러보기", to: "/library" },
@@ -25,7 +25,6 @@ const groups = {
   },
   expert: {
     label: "전문가",
-    entry: "/expert/manage",
     pages: [
       { label: "마이페이지", to: "/mypage" },
       { label: "전문가 콘텐츠 센터", to: "/expert/manage" },
@@ -35,7 +34,6 @@ const groups = {
   },
   admin: {
     label: "운영자",
-    entry: "/mypage#admin",
     pages: [
       { label: "마이페이지", to: "/mypage" },
       { label: "운영 관리", to: "/mypage#admin" },
@@ -51,7 +49,6 @@ export default function DevPreviewDock() {
   const { member } = useAuth();
   const { summary } = useExpertQualification();
   const { pathname } = useLocation();
-  const navigate = useNavigate();
   const dockRef = useRef(null);
   const [open, setOpen] = useState(false);
 
@@ -78,13 +75,12 @@ export default function DevPreviewDock() {
     member?.role,
     summary?.qualificationStatus,
   ).map((key) => [key, groups[key]]);
-  const selected = allowed.some(([key]) => key === role) ? role : "user";
+  const availableWorkspaces = allowed.map(([key]) => key);
+  const selected = availableWorkspaces.includes(role) ? role : "user";
   const current = groups[selected];
 
   function selectGroup(next) {
-    if (!allowed.some(([key]) => key === next)) return;
-    SetRole(next);
-    navigate(groups[next].entry);
+    activateWorkspace(next, availableWorkspaces, SetRole);
   }
 
   return (
