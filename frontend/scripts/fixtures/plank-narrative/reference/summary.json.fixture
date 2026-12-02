@@ -1,0 +1,1380 @@
+{
+  "status": "READY",
+  "analysisId": "e2dd5d19-d23e-4cbe-aeee-d2c622f0e5f6",
+  "algorithmVersion": "plank-research-v1+sha256.7c0cb4be1457fc5f2954be7ebf4c83beebf9099f80b964037ec83525dff029ab",
+  "resultSha256": "55e52e25ebb8273159fbbdf45ef3961045f8f4cb2ffb0dc2b1ab7f93319151f3",
+  "schema": "motionbook.plank.performance-narrative.v1",
+  "evidenceLink": {
+    "otherFiles": "TRUSTED_RUN_DIRECTORY_WITH_CROSS_CHECKED_PROVENANCE_NOT_RESPONSE_DIGESTED",
+    "reason": null,
+    "status": "BOUND_TO_SERVER_RUN",
+    "verifiedAgainstResponse": [
+      "EVENT_CANDIDATES",
+      "FEATURE_TIMELINE",
+      "REFERENCE_DEFINITIONS",
+      "SETS",
+      "SUPPORT_TIMELINE"
+    ]
+  },
+  "summary": {
+    "axisPlacements": {
+      "alignment": [
+        {
+          "itemId": "ex-9f388f2b53a95086d4b1773c826d4ab5d5f2af6fc38d3ee12bad32e2b3b15596",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-e64b6d6a344a9b8307e652e76f2daa13478b63194b0147e297adcf1f373d614d",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-9c18138709b0e0031a783640e11ebfcc7a82102113a985800a22ef7c43ea7757",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-48478be975ec1efa933bbafa14ba8a234b7df736c0671b328c58837463297260",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-d68d48c8a2cebcdf59d3879eecd795eecfad966d79c420453cadb75935c453cb",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-9eed2e548df3da2cadd6eeb9bee7066bce51c3ef77ac10e6e695ed1b4e558b1f",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-c97786417dc81398b9e2d879f1b319c3c01eb096a0263f46b9f5cc90beffab31",
+          "mode": "REFERENCE"
+        },
+        {
+          "itemId": "ex-3c44d3ada299599cd125593cc8f64aa585a9f707eec08f72226ce6489780d4c7",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-640ee5bc46ffd5468160d98b6a6adacccb61e8153fd9fcaa25d0c79f5e9c825c",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-79d05c6c2484c25a0c3fb8274652197203ed552df4dc2a7e99d7a6cbf323186c",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-74eff4aed60f49108161cf81691e802b4b60ea8de6b6541e4433f0086aab6366",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-99d3dcdf9d6ebfe24a7e62629bc027c07d054cfee666f4ab7fbbddc02e788998",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-22a75c2e3d7d7cf202e710014e191cee568312de73e1becf52e62e458b610c7c",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-1885ee0754abb7a9df09dea25a0d23694b86a35bbada15ea73dbe994f0eddd7b",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-0a546a3eafcb0eec5ebe6fac0e2ae3b619422b6b69927146afdece7c9f12bc8b",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-3f05bd812d5b225ff6fffe860689a1f99a85acce6a73a17e147c19d63bdeb9b1",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-1f268cb164e2a9d536dca9fbd02298ad56c104c99f8c340fb83fc28f5d9d4f9e",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-9844dc4a069018a61658a86d353ea32e8e218e2e1300dbb281c9a7eeb6ba1864",
+          "mode": "DISPLAY"
+        }
+      ],
+      "continuity": [
+        {
+          "itemId": "ex-417de9e5f2a5e4ef7543b0e209972fcdb115864e9499acd6ad71138596e52a0a",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-82eb52f041334903d9097cf1c37ae29a159407e496d9f3b4f2e029ba4113923c",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-4b958b87bb5ba5b5fd8b708e03749d7a831302f7df3641fb05bbed96605f88e2",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-c97786417dc81398b9e2d879f1b319c3c01eb096a0263f46b9f5cc90beffab31",
+          "mode": "REFERENCE"
+        },
+        {
+          "itemId": "ex-3c44d3ada299599cd125593cc8f64aa585a9f707eec08f72226ce6489780d4c7",
+          "mode": "REFERENCE"
+        },
+        {
+          "itemId": "ex-640ee5bc46ffd5468160d98b6a6adacccb61e8153fd9fcaa25d0c79f5e9c825c",
+          "mode": "REFERENCE"
+        },
+        {
+          "itemId": "ex-79d05c6c2484c25a0c3fb8274652197203ed552df4dc2a7e99d7a6cbf323186c",
+          "mode": "REFERENCE"
+        },
+        {
+          "itemId": "ex-74eff4aed60f49108161cf81691e802b4b60ea8de6b6541e4433f0086aab6366",
+          "mode": "REFERENCE"
+        },
+        {
+          "itemId": "ex-99d3dcdf9d6ebfe24a7e62629bc027c07d054cfee666f4ab7fbbddc02e788998",
+          "mode": "REFERENCE"
+        },
+        {
+          "itemId": "ex-8acc07bc3a2d5c6d4b9dcd5859397c62468c2123305911b84eb5bf387b5a0dd5",
+          "mode": "REFERENCE"
+        },
+        {
+          "itemId": "ex-22a75c2e3d7d7cf202e710014e191cee568312de73e1becf52e62e458b610c7c",
+          "mode": "REFERENCE"
+        },
+        {
+          "itemId": "ex-d47562d724e157f80381e03ddbce0cf7849eba349b36fbdcc4804de76dd806ea",
+          "mode": "REFERENCE"
+        },
+        {
+          "itemId": "ex-1885ee0754abb7a9df09dea25a0d23694b86a35bbada15ea73dbe994f0eddd7b",
+          "mode": "REFERENCE"
+        }
+      ],
+      "recovery": [
+        {
+          "itemId": "ex-8f31ae8ebb62e47f73b4fa2ab4a76f00a4ad6c7172143346421e28229da7a649",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-6203fdd80f562a16b829553ad2cf81705005724b9a0ceaea8b8b576d1349286b",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-cc3c80cdc4e60c332baaccc84634793fb65188aab4440742f558d0132608a931",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-c97786417dc81398b9e2d879f1b319c3c01eb096a0263f46b9f5cc90beffab31",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-c95b49977a1867ed91798fefc9c865d4caf46b1fca9728505abed45e846bd6f0",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-55457cb6bdc92e59ee3ed6b3493365b5bb66e13cc47dc17b6cde0cbce25e6a05",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-42075d8589b056a3960a0be2ea5ad8bbbde602e0aa833a461a14bc16602a216c",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-69bb90414c9d454c2c455c9418bb3587e213f335706d9e8154729752e44b5223",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-032e5e10ababc0464b73e91a0082094539290dd5b966a453fdbc550776c5a670",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-594831382667199b8c354923c7565e661d3d388c0c23b25bf58f801fd18a4de1",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-59152f3578aa59a41f8c4d3cb293d3e92b5912618c6954a2a5b194a42b3213cb",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-96df84fae2ead29f23a4a6faa1ee1a02333119d71ef073b66a55d30a219d445a",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-61524bceb2f82e0ec2ff5442897a6c328e43751266cb5a877f36bf1964cd82a4",
+          "mode": "DISPLAY"
+        }
+      ],
+      "stability": [
+        {
+          "itemId": "ex-16e897fa97ff3b40be326b69bd3cd9a8747ac3c861e989bf9e470806d78ec7fe",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-b1431359ae9294f07f443d109b8aad3664898c3143d40f8cc6107f11a2f71374",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-c97786417dc81398b9e2d879f1b319c3c01eb096a0263f46b9f5cc90beffab31",
+          "mode": "REFERENCE"
+        },
+        {
+          "itemId": "ex-3c44d3ada299599cd125593cc8f64aa585a9f707eec08f72226ce6489780d4c7",
+          "mode": "REFERENCE"
+        },
+        {
+          "itemId": "ex-640ee5bc46ffd5468160d98b6a6adacccb61e8153fd9fcaa25d0c79f5e9c825c",
+          "mode": "REFERENCE"
+        },
+        {
+          "itemId": "ex-79d05c6c2484c25a0c3fb8274652197203ed552df4dc2a7e99d7a6cbf323186c",
+          "mode": "REFERENCE"
+        },
+        {
+          "itemId": "ex-74eff4aed60f49108161cf81691e802b4b60ea8de6b6541e4433f0086aab6366",
+          "mode": "REFERENCE"
+        },
+        {
+          "itemId": "ex-99d3dcdf9d6ebfe24a7e62629bc027c07d054cfee666f4ab7fbbddc02e788998",
+          "mode": "REFERENCE"
+        },
+        {
+          "itemId": "ex-8acc07bc3a2d5c6d4b9dcd5859397c62468c2123305911b84eb5bf387b5a0dd5",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-22a75c2e3d7d7cf202e710014e191cee568312de73e1becf52e62e458b610c7c",
+          "mode": "REFERENCE"
+        },
+        {
+          "itemId": "ex-d47562d724e157f80381e03ddbce0cf7849eba349b36fbdcc4804de76dd806ea",
+          "mode": "DISPLAY"
+        },
+        {
+          "itemId": "ex-1885ee0754abb7a9df09dea25a0d23694b86a35bbada15ea73dbe994f0eddd7b",
+          "mode": "REFERENCE"
+        },
+        {
+          "itemId": "ex-0a546a3eafcb0eec5ebe6fac0e2ae3b619422b6b69927146afdece7c9f12bc8b",
+          "mode": "REFERENCE"
+        },
+        {
+          "itemId": "ex-3f05bd812d5b225ff6fffe860689a1f99a85acce6a73a17e147c19d63bdeb9b1",
+          "mode": "REFERENCE"
+        }
+      ]
+    },
+    "detailItemIdsInTimeOrder": [
+      "ex-8f31ae8ebb62e47f73b4fa2ab4a76f00a4ad6c7172143346421e28229da7a649",
+      "ex-6203fdd80f562a16b829553ad2cf81705005724b9a0ceaea8b8b576d1349286b",
+      "ex-8acc07bc3a2d5c6d4b9dcd5859397c62468c2123305911b84eb5bf387b5a0dd5",
+      "ex-0a546a3eafcb0eec5ebe6fac0e2ae3b619422b6b69927146afdece7c9f12bc8b",
+      "ex-99d3dcdf9d6ebfe24a7e62629bc027c07d054cfee666f4ab7fbbddc02e788998",
+      "ex-74eff4aed60f49108161cf81691e802b4b60ea8de6b6541e4433f0086aab6366",
+      "ex-22a75c2e3d7d7cf202e710014e191cee568312de73e1becf52e62e458b610c7c",
+      "ex-1885ee0754abb7a9df09dea25a0d23694b86a35bbada15ea73dbe994f0eddd7b",
+      "ex-cc3c80cdc4e60c332baaccc84634793fb65188aab4440742f558d0132608a931",
+      "ex-c97786417dc81398b9e2d879f1b319c3c01eb096a0263f46b9f5cc90beffab31",
+      "ex-c95b49977a1867ed91798fefc9c865d4caf46b1fca9728505abed45e846bd6f0",
+      "ex-55457cb6bdc92e59ee3ed6b3493365b5bb66e13cc47dc17b6cde0cbce25e6a05",
+      "ex-79d05c6c2484c25a0c3fb8274652197203ed552df4dc2a7e99d7a6cbf323186c",
+      "ex-3f05bd812d5b225ff6fffe860689a1f99a85acce6a73a17e147c19d63bdeb9b1",
+      "ex-d47562d724e157f80381e03ddbce0cf7849eba349b36fbdcc4804de76dd806ea",
+      "ex-640ee5bc46ffd5468160d98b6a6adacccb61e8153fd9fcaa25d0c79f5e9c825c",
+      "ex-3c44d3ada299599cd125593cc8f64aa585a9f707eec08f72226ce6489780d4c7",
+      "ex-42075d8589b056a3960a0be2ea5ad8bbbde602e0aa833a461a14bc16602a216c"
+    ],
+    "feedbackCheckIndexesByCategory": {
+      "CONFIRM_UNRESOLVED_FINDING": [
+        1
+      ],
+      "IMPROVE_CAPTURE_OR_OBSERVATION": [
+        2,
+        3
+      ],
+      "REVIEW_OBSERVED_PERFORMANCE": [
+        0
+      ]
+    },
+    "mode": "LINKED_OBSERVATION",
+    "overview": {
+      "explanationIds": [
+        "ex-417de9e5f2a5e4ef7543b0e209972fcdb115864e9499acd6ad71138596e52a0a",
+        "ex-82eb52f041334903d9097cf1c37ae29a159407e496d9f3b4f2e029ba4113923c",
+        "ex-4b958b87bb5ba5b5fd8b708e03749d7a831302f7df3641fb05bbed96605f88e2"
+      ],
+      "ko": "영상에서 지지 배치가 보인 구간을 중심으로, 확인할 수 있었던 자세와 변화를 연결했습니다. 지지 구간 후보의 수만으로 실제 운동 세트 수를 확정할 수 없습니다. 자세 변화는 관측된 구간 중 일부를 골라 보여 드립니다."
+    },
+    "presentationByItemId": {
+      "ex-032e5e10ababc0464b73e91a0082094539290dd5b966a453fdbc550776c5a670": {
+        "presentationFromExplanationId": "ex-032e5e10ababc0464b73e91a0082094539290dd5b966a453fdbc550776c5a670"
+      },
+      "ex-0a546a3eafcb0eec5ebe6fac0e2ae3b619422b6b69927146afdece7c9f12bc8b": {
+        "presentationFromExplanationId": "ex-0a546a3eafcb0eec5ebe6fac0e2ae3b619422b6b69927146afdece7c9f12bc8b"
+      },
+      "ex-16e897fa97ff3b40be326b69bd3cd9a8747ac3c861e989bf9e470806d78ec7fe": {
+        "presentationFromExplanationId": "ex-16e897fa97ff3b40be326b69bd3cd9a8747ac3c861e989bf9e470806d78ec7fe"
+      },
+      "ex-1885ee0754abb7a9df09dea25a0d23694b86a35bbada15ea73dbe994f0eddd7b": {
+        "ko": "1.28~1.36초에 지지 배치가 관측된 표본에서 모델 L 쪽 골반의 종방향 상대 위치의 변동이 작았습니다. 같은 표본을 비교하면 개인 초기 기준 범위 안, 제공된 전문가 영상 기준 범위 아래에 해당했습니다."
+      },
+      "ex-1f268cb164e2a9d536dca9fbd02298ad56c104c99f8c340fb83fc28f5d9d4f9e": {
+        "presentationFromExplanationId": "ex-1f268cb164e2a9d536dca9fbd02298ad56c104c99f8c340fb83fc28f5d9d4f9e"
+      },
+      "ex-22a75c2e3d7d7cf202e710014e191cee568312de73e1becf52e62e458b610c7c": {
+        "ko": "1.16~1.36초에 지지 배치가 관측된 표본에서 모델 L 쪽 전신 정렬 영상각의 시간 변화는 ‘변동 후보’로 기록됐습니다. 같은 표본을 비교하면 고정 기하 기준 범위 아래, 개인 초기 기준 범위 안, 제공된 전문가 영상 기준 범위 아래에 해당했습니다."
+      },
+      "ex-3c44d3ada299599cd125593cc8f64aa585a9f707eec08f72226ce6489780d4c7": {
+        "ko": "7.12~7.92초에 지지 배치가 관측된 표본에서 모델 R 쪽 골반의 종방향 상대 위치의 변동이 작았습니다. 같은 표본을 비교하면 개인 초기 기준 범위 안, 제공된 전문가 영상 기준 범위 아래에 해당했습니다."
+      },
+      "ex-3f05bd812d5b225ff6fffe860689a1f99a85acce6a73a17e147c19d63bdeb9b1": {
+        "presentationFromExplanationId": "ex-3f05bd812d5b225ff6fffe860689a1f99a85acce6a73a17e147c19d63bdeb9b1"
+      },
+      "ex-417de9e5f2a5e4ef7543b0e209972fcdb115864e9499acd6ad71138596e52a0a": {
+        "presentationFromExplanationId": "ex-417de9e5f2a5e4ef7543b0e209972fcdb115864e9499acd6ad71138596e52a0a"
+      },
+      "ex-42075d8589b056a3960a0be2ea5ad8bbbde602e0aa833a461a14bc16602a216c": {
+        "presentationFromExplanationId": "ex-42075d8589b056a3960a0be2ea5ad8bbbde602e0aa833a461a14bc16602a216c"
+      },
+      "ex-48478be975ec1efa933bbafa14ba8a234b7df736c0671b328c58837463297260": {
+        "presentationFromExplanationId": "ex-48478be975ec1efa933bbafa14ba8a234b7df736c0671b328c58837463297260"
+      },
+      "ex-4b958b87bb5ba5b5fd8b708e03749d7a831302f7df3641fb05bbed96605f88e2": {
+        "presentationFromExplanationId": "ex-4b958b87bb5ba5b5fd8b708e03749d7a831302f7df3641fb05bbed96605f88e2"
+      },
+      "ex-55457cb6bdc92e59ee3ed6b3493365b5bb66e13cc47dc17b6cde0cbce25e6a05": {
+        "presentationFromExplanationId": "ex-55457cb6bdc92e59ee3ed6b3493365b5bb66e13cc47dc17b6cde0cbce25e6a05"
+      },
+      "ex-59152f3578aa59a41f8c4d3cb293d3e92b5912618c6954a2a5b194a42b3213cb": {
+        "presentationFromExplanationId": "ex-59152f3578aa59a41f8c4d3cb293d3e92b5912618c6954a2a5b194a42b3213cb"
+      },
+      "ex-594831382667199b8c354923c7565e661d3d388c0c23b25bf58f801fd18a4de1": {
+        "presentationFromExplanationId": "ex-594831382667199b8c354923c7565e661d3d388c0c23b25bf58f801fd18a4de1"
+      },
+      "ex-61524bceb2f82e0ec2ff5442897a6c328e43751266cb5a877f36bf1964cd82a4": {
+        "presentationFromExplanationId": "ex-61524bceb2f82e0ec2ff5442897a6c328e43751266cb5a877f36bf1964cd82a4"
+      },
+      "ex-6203fdd80f562a16b829553ad2cf81705005724b9a0ceaea8b8b576d1349286b": {
+        "presentationFromExplanationId": "ex-6203fdd80f562a16b829553ad2cf81705005724b9a0ceaea8b8b576d1349286b"
+      },
+      "ex-640ee5bc46ffd5468160d98b6a6adacccb61e8153fd9fcaa25d0c79f5e9c825c": {
+        "ko": "6.96~7.68초에 지지 배치가 관측된 표본에서 모델 R 쪽 전신 정렬 영상각의 시간 변화는 ‘변동 후보’로 기록됐습니다. 같은 표본을 비교하면 고정 기하 기준 범위 아래, 개인 초기 기준 범위 안, 제공된 전문가 영상 기준 범위 아래에 해당했습니다."
+      },
+      "ex-69bb90414c9d454c2c455c9418bb3587e213f335706d9e8154729752e44b5223": {
+        "presentationFromExplanationId": "ex-69bb90414c9d454c2c455c9418bb3587e213f335706d9e8154729752e44b5223"
+      },
+      "ex-74eff4aed60f49108161cf81691e802b4b60ea8de6b6541e4433f0086aab6366": {
+        "ko": "1.04~1.40초에 지지 배치가 관측된 표본에서 모델 R 쪽 골반의 횡방향 상대 위치의 시간 변화는 ‘변동 후보’로 기록됐습니다. 같은 표본을 비교하면 고정 기하 기준 범위 위, 제공된 전문가 영상 기준 범위 위에 해당했습니다."
+      },
+      "ex-79d05c6c2484c25a0c3fb8274652197203ed552df4dc2a7e99d7a6cbf323186c": {
+        "ko": "6.36~6.88초에 지지 배치가 관측된 표본에서 모델 R 쪽 골반의 종방향 상대 위치의 시간 변화는 ‘점진적 변화 후보’로 기록됐습니다. 같은 표본을 비교하면 제공된 전문가 영상 기준 범위 아래에 해당했습니다."
+      },
+      "ex-82eb52f041334903d9097cf1c37ae29a159407e496d9f3b4f2e029ba4113923c": {
+        "presentationFromExplanationId": "ex-82eb52f041334903d9097cf1c37ae29a159407e496d9f3b4f2e029ba4113923c"
+      },
+      "ex-8acc07bc3a2d5c6d4b9dcd5859397c62468c2123305911b84eb5bf387b5a0dd5": {
+        "ko": "0.40~0.64초에 지지 배치가 관측된 표본에서 모델 R 쪽 팔꿈치 영상각의 시간 변화는 ‘급격한 변화 후보’로 기록됐습니다."
+      },
+      "ex-8f31ae8ebb62e47f73b4fa2ab4a76f00a4ad6c7172143346421e28229da7a649": {
+        "presentationFromExplanationId": "ex-8f31ae8ebb62e47f73b4fa2ab4a76f00a4ad6c7172143346421e28229da7a649"
+      },
+      "ex-96df84fae2ead29f23a4a6faa1ee1a02333119d71ef073b66a55d30a219d445a": {
+        "presentationFromExplanationId": "ex-96df84fae2ead29f23a4a6faa1ee1a02333119d71ef073b66a55d30a219d445a"
+      },
+      "ex-9844dc4a069018a61658a86d353ea32e8e218e2e1300dbb281c9a7eeb6ba1864": {
+        "presentationFromExplanationId": "ex-9844dc4a069018a61658a86d353ea32e8e218e2e1300dbb281c9a7eeb6ba1864"
+      },
+      "ex-99d3dcdf9d6ebfe24a7e62629bc027c07d054cfee666f4ab7fbbddc02e788998": {
+        "ko": "0.64~0.96초에 지지 배치가 관측된 표본에서 모델 R 쪽 골반의 종방향 상대 위치의 시간 변화는 ‘점진적 변화 후보’로 기록됐습니다. 같은 표본을 비교하면 제공된 전문가 영상 기준 범위 아래에 해당했습니다."
+      },
+      "ex-9c18138709b0e0031a783640e11ebfcc7a82102113a985800a22ef7c43ea7757": {
+        "presentationFromExplanationId": "ex-9c18138709b0e0031a783640e11ebfcc7a82102113a985800a22ef7c43ea7757"
+      },
+      "ex-9eed2e548df3da2cadd6eeb9bee7066bce51c3ef77ac10e6e695ed1b4e558b1f": {
+        "presentationFromExplanationId": "ex-9eed2e548df3da2cadd6eeb9bee7066bce51c3ef77ac10e6e695ed1b4e558b1f"
+      },
+      "ex-9f388f2b53a95086d4b1773c826d4ab5d5f2af6fc38d3ee12bad32e2b3b15596": {
+        "presentationFromExplanationId": "ex-9f388f2b53a95086d4b1773c826d4ab5d5f2af6fc38d3ee12bad32e2b3b15596"
+      },
+      "ex-b1431359ae9294f07f443d109b8aad3664898c3143d40f8cc6107f11a2f71374": {
+        "presentationFromExplanationId": "ex-b1431359ae9294f07f443d109b8aad3664898c3143d40f8cc6107f11a2f71374"
+      },
+      "ex-c95b49977a1867ed91798fefc9c865d4caf46b1fca9728505abed45e846bd6f0": {
+        "presentationFromExplanationId": "ex-c95b49977a1867ed91798fefc9c865d4caf46b1fca9728505abed45e846bd6f0"
+      },
+      "ex-c97786417dc81398b9e2d879f1b319c3c01eb096a0263f46b9f5cc90beffab31": {
+        "ko": "지지 배치가 관측된 표본에서 모델 L 쪽 골반의 횡방향 상대 위치의 개인 초기 기준 이탈 후보가 1.96초에 기록됐습니다. 2.08초에는 같은 기준 범위 안으로 다시 들어왔습니다. 재진입 이후 기준 범위 유지는 확인하지 못했습니다. 이탈 이전의 경계는 확인되지 않았습니다. 이후 확인에 필요한 구간 전체를 평가하지 못했습니다. 첫 이탈 표본의 시간 분류는 ‘급격한 변화 후보’였습니다."
+      },
+      "ex-cc3c80cdc4e60c332baaccc84634793fb65188aab4440742f558d0132608a931": {
+        "presentationFromExplanationId": "ex-cc3c80cdc4e60c332baaccc84634793fb65188aab4440742f558d0132608a931"
+      },
+      "ex-d47562d724e157f80381e03ddbce0cf7849eba349b36fbdcc4804de76dd806ea": {
+        "ko": "6.88~7.04초에 지지 배치가 관측된 표본에서 모델 R 쪽 팔꿈치 영상각의 시간 변화는 ‘급격한 변화 후보’로 기록됐습니다."
+      },
+      "ex-d68d48c8a2cebcdf59d3879eecd795eecfad966d79c420453cadb75935c453cb": {
+        "presentationFromExplanationId": "ex-d68d48c8a2cebcdf59d3879eecd795eecfad966d79c420453cadb75935c453cb"
+      },
+      "ex-e64b6d6a344a9b8307e652e76f2daa13478b63194b0147e297adcf1f373d614d": {
+        "presentationFromExplanationId": "ex-e64b6d6a344a9b8307e652e76f2daa13478b63194b0147e297adcf1f373d614d"
+      }
+    },
+    "preservedHoldsPointer": "/preservedHolds",
+    "uncertaintyExplanationIds": [
+      "ex-417de9e5f2a5e4ef7543b0e209972fcdb115864e9499acd6ad71138596e52a0a",
+      "ex-16e897fa97ff3b40be326b69bd3cd9a8747ac3c861e989bf9e470806d78ec7fe",
+      "ex-82eb52f041334903d9097cf1c37ae29a159407e496d9f3b4f2e029ba4113923c",
+      "ex-4b958b87bb5ba5b5fd8b708e03749d7a831302f7df3641fb05bbed96605f88e2",
+      "ex-b1431359ae9294f07f443d109b8aad3664898c3143d40f8cc6107f11a2f71374",
+      "ex-8f31ae8ebb62e47f73b4fa2ab4a76f00a4ad6c7172143346421e28229da7a649",
+      "ex-6203fdd80f562a16b829553ad2cf81705005724b9a0ceaea8b8b576d1349286b",
+      "ex-cc3c80cdc4e60c332baaccc84634793fb65188aab4440742f558d0132608a931",
+      "ex-c97786417dc81398b9e2d879f1b319c3c01eb096a0263f46b9f5cc90beffab31",
+      "ex-c95b49977a1867ed91798fefc9c865d4caf46b1fca9728505abed45e846bd6f0",
+      "ex-55457cb6bdc92e59ee3ed6b3493365b5bb66e13cc47dc17b6cde0cbce25e6a05",
+      "ex-42075d8589b056a3960a0be2ea5ad8bbbde602e0aa833a461a14bc16602a216c",
+      "ex-0a546a3eafcb0eec5ebe6fac0e2ae3b619422b6b69927146afdece7c9f12bc8b",
+      "ex-3f05bd812d5b225ff6fffe860689a1f99a85acce6a73a17e147c19d63bdeb9b1",
+      "ex-69bb90414c9d454c2c455c9418bb3587e213f335706d9e8154729752e44b5223",
+      "ex-032e5e10ababc0464b73e91a0082094539290dd5b966a453fdbc550776c5a670",
+      "ex-594831382667199b8c354923c7565e661d3d388c0c23b25bf58f801fd18a4de1",
+      "ex-1f268cb164e2a9d536dca9fbd02298ad56c104c99f8c340fb83fc28f5d9d4f9e",
+      "ex-59152f3578aa59a41f8c4d3cb293d3e92b5912618c6954a2a5b194a42b3213cb",
+      "ex-96df84fae2ead29f23a4a6faa1ee1a02333119d71ef073b66a55d30a219d445a",
+      "ex-61524bceb2f82e0ec2ff5442897a6c328e43751266cb5a877f36bf1964cd82a4",
+      "ex-9844dc4a069018a61658a86d353ea32e8e218e2e1300dbb281c9a7eeb6ba1864"
+    ]
+  },
+  "userView": {
+    "axes": {
+      "alignment": {
+        "detailExplanationIds": [
+          "ex-3c44d3ada299599cd125593cc8f64aa585a9f707eec08f72226ce6489780d4c7",
+          "ex-640ee5bc46ffd5468160d98b6a6adacccb61e8153fd9fcaa25d0c79f5e9c825c",
+          "ex-79d05c6c2484c25a0c3fb8274652197203ed552df4dc2a7e99d7a6cbf323186c",
+          "ex-74eff4aed60f49108161cf81691e802b4b60ea8de6b6541e4433f0086aab6366",
+          "ex-99d3dcdf9d6ebfe24a7e62629bc027c07d054cfee666f4ab7fbbddc02e788998",
+          "ex-22a75c2e3d7d7cf202e710014e191cee568312de73e1becf52e62e458b610c7c",
+          "ex-1885ee0754abb7a9df09dea25a0d23694b86a35bbada15ea73dbe994f0eddd7b",
+          "ex-0a546a3eafcb0eec5ebe6fac0e2ae3b619422b6b69927146afdece7c9f12bc8b",
+          "ex-3f05bd812d5b225ff6fffe860689a1f99a85acce6a73a17e147c19d63bdeb9b1"
+        ],
+        "summaryExplanationIds": [
+          "ex-9f388f2b53a95086d4b1773c826d4ab5d5f2af6fc38d3ee12bad32e2b3b15596",
+          "ex-e64b6d6a344a9b8307e652e76f2daa13478b63194b0147e297adcf1f373d614d",
+          "ex-9c18138709b0e0031a783640e11ebfcc7a82102113a985800a22ef7c43ea7757",
+          "ex-48478be975ec1efa933bbafa14ba8a234b7df736c0671b328c58837463297260",
+          "ex-d68d48c8a2cebcdf59d3879eecd795eecfad966d79c420453cadb75935c453cb",
+          "ex-9eed2e548df3da2cadd6eeb9bee7066bce51c3ef77ac10e6e695ed1b4e558b1f",
+          "ex-1f268cb164e2a9d536dca9fbd02298ad56c104c99f8c340fb83fc28f5d9d4f9e",
+          "ex-9844dc4a069018a61658a86d353ea32e8e218e2e1300dbb281c9a7eeb6ba1864"
+        ]
+      },
+      "continuity": {
+        "detailExplanationIds": [],
+        "summaryExplanationIds": [
+          "ex-417de9e5f2a5e4ef7543b0e209972fcdb115864e9499acd6ad71138596e52a0a",
+          "ex-82eb52f041334903d9097cf1c37ae29a159407e496d9f3b4f2e029ba4113923c",
+          "ex-4b958b87bb5ba5b5fd8b708e03749d7a831302f7df3641fb05bbed96605f88e2"
+        ]
+      },
+      "recovery": {
+        "detailExplanationIds": [
+          "ex-8f31ae8ebb62e47f73b4fa2ab4a76f00a4ad6c7172143346421e28229da7a649",
+          "ex-6203fdd80f562a16b829553ad2cf81705005724b9a0ceaea8b8b576d1349286b",
+          "ex-cc3c80cdc4e60c332baaccc84634793fb65188aab4440742f558d0132608a931",
+          "ex-c97786417dc81398b9e2d879f1b319c3c01eb096a0263f46b9f5cc90beffab31",
+          "ex-c95b49977a1867ed91798fefc9c865d4caf46b1fca9728505abed45e846bd6f0",
+          "ex-55457cb6bdc92e59ee3ed6b3493365b5bb66e13cc47dc17b6cde0cbce25e6a05",
+          "ex-42075d8589b056a3960a0be2ea5ad8bbbde602e0aa833a461a14bc16602a216c"
+        ],
+        "summaryExplanationIds": [
+          "ex-69bb90414c9d454c2c455c9418bb3587e213f335706d9e8154729752e44b5223",
+          "ex-032e5e10ababc0464b73e91a0082094539290dd5b966a453fdbc550776c5a670",
+          "ex-594831382667199b8c354923c7565e661d3d388c0c23b25bf58f801fd18a4de1",
+          "ex-59152f3578aa59a41f8c4d3cb293d3e92b5912618c6954a2a5b194a42b3213cb",
+          "ex-96df84fae2ead29f23a4a6faa1ee1a02333119d71ef073b66a55d30a219d445a",
+          "ex-61524bceb2f82e0ec2ff5442897a6c328e43751266cb5a877f36bf1964cd82a4"
+        ]
+      },
+      "stability": {
+        "detailExplanationIds": [
+          "ex-8acc07bc3a2d5c6d4b9dcd5859397c62468c2123305911b84eb5bf387b5a0dd5",
+          "ex-d47562d724e157f80381e03ddbce0cf7849eba349b36fbdcc4804de76dd806ea",
+          "ex-3c44d3ada299599cd125593cc8f64aa585a9f707eec08f72226ce6489780d4c7",
+          "ex-640ee5bc46ffd5468160d98b6a6adacccb61e8153fd9fcaa25d0c79f5e9c825c",
+          "ex-79d05c6c2484c25a0c3fb8274652197203ed552df4dc2a7e99d7a6cbf323186c",
+          "ex-74eff4aed60f49108161cf81691e802b4b60ea8de6b6541e4433f0086aab6366",
+          "ex-99d3dcdf9d6ebfe24a7e62629bc027c07d054cfee666f4ab7fbbddc02e788998",
+          "ex-22a75c2e3d7d7cf202e710014e191cee568312de73e1becf52e62e458b610c7c",
+          "ex-1885ee0754abb7a9df09dea25a0d23694b86a35bbada15ea73dbe994f0eddd7b"
+        ],
+        "summaryExplanationIds": [
+          "ex-16e897fa97ff3b40be326b69bd3cd9a8747ac3c861e989bf9e470806d78ec7fe",
+          "ex-b1431359ae9294f07f443d109b8aad3664898c3143d40f8cc6107f11a2f71374"
+        ]
+      }
+    },
+    "featureSpanPlacements": {
+      "alignment": [
+        {
+          "explanationId": "ex-3c44d3ada299599cd125593cc8f64aa585a9f707eec08f72226ce6489780d4c7",
+          "mode": "DISPLAY"
+        },
+        {
+          "explanationId": "ex-640ee5bc46ffd5468160d98b6a6adacccb61e8153fd9fcaa25d0c79f5e9c825c",
+          "mode": "DISPLAY"
+        },
+        {
+          "explanationId": "ex-79d05c6c2484c25a0c3fb8274652197203ed552df4dc2a7e99d7a6cbf323186c",
+          "mode": "DISPLAY"
+        },
+        {
+          "explanationId": "ex-74eff4aed60f49108161cf81691e802b4b60ea8de6b6541e4433f0086aab6366",
+          "mode": "DISPLAY"
+        },
+        {
+          "explanationId": "ex-99d3dcdf9d6ebfe24a7e62629bc027c07d054cfee666f4ab7fbbddc02e788998",
+          "mode": "DISPLAY"
+        },
+        {
+          "explanationId": "ex-22a75c2e3d7d7cf202e710014e191cee568312de73e1becf52e62e458b610c7c",
+          "mode": "DISPLAY"
+        },
+        {
+          "explanationId": "ex-1885ee0754abb7a9df09dea25a0d23694b86a35bbada15ea73dbe994f0eddd7b",
+          "mode": "DISPLAY"
+        }
+      ],
+      "continuity": [],
+      "recovery": [],
+      "stability": [
+        {
+          "explanationId": "ex-8acc07bc3a2d5c6d4b9dcd5859397c62468c2123305911b84eb5bf387b5a0dd5",
+          "mode": "DISPLAY"
+        },
+        {
+          "explanationId": "ex-d47562d724e157f80381e03ddbce0cf7849eba349b36fbdcc4804de76dd806ea",
+          "mode": "DISPLAY"
+        },
+        {
+          "explanationId": "ex-3c44d3ada299599cd125593cc8f64aa585a9f707eec08f72226ce6489780d4c7",
+          "mode": "REFERENCE"
+        },
+        {
+          "explanationId": "ex-640ee5bc46ffd5468160d98b6a6adacccb61e8153fd9fcaa25d0c79f5e9c825c",
+          "mode": "REFERENCE"
+        },
+        {
+          "explanationId": "ex-79d05c6c2484c25a0c3fb8274652197203ed552df4dc2a7e99d7a6cbf323186c",
+          "mode": "REFERENCE"
+        },
+        {
+          "explanationId": "ex-74eff4aed60f49108161cf81691e802b4b60ea8de6b6541e4433f0086aab6366",
+          "mode": "REFERENCE"
+        },
+        {
+          "explanationId": "ex-99d3dcdf9d6ebfe24a7e62629bc027c07d054cfee666f4ab7fbbddc02e788998",
+          "mode": "REFERENCE"
+        },
+        {
+          "explanationId": "ex-22a75c2e3d7d7cf202e710014e191cee568312de73e1becf52e62e458b610c7c",
+          "mode": "REFERENCE"
+        },
+        {
+          "explanationId": "ex-1885ee0754abb7a9df09dea25a0d23694b86a35bbada15ea73dbe994f0eddd7b",
+          "mode": "REFERENCE"
+        }
+      ]
+    },
+    "importantUncertaintyIds": [
+      "ex-4b958b87bb5ba5b5fd8b708e03749d7a831302f7df3641fb05bbed96605f88e2",
+      "ex-8f31ae8ebb62e47f73b4fa2ab4a76f00a4ad6c7172143346421e28229da7a649",
+      "ex-6203fdd80f562a16b829553ad2cf81705005724b9a0ceaea8b8b576d1349286b",
+      "ex-cc3c80cdc4e60c332baaccc84634793fb65188aab4440742f558d0132608a931",
+      "ex-c97786417dc81398b9e2d879f1b319c3c01eb096a0263f46b9f5cc90beffab31",
+      "ex-c95b49977a1867ed91798fefc9c865d4caf46b1fca9728505abed45e846bd6f0",
+      "ex-55457cb6bdc92e59ee3ed6b3493365b5bb66e13cc47dc17b6cde0cbce25e6a05",
+      "ex-42075d8589b056a3960a0be2ea5ad8bbbde602e0aa833a461a14bc16602a216c",
+      "ex-69bb90414c9d454c2c455c9418bb3587e213f335706d9e8154729752e44b5223",
+      "ex-032e5e10ababc0464b73e91a0082094539290dd5b966a453fdbc550776c5a670",
+      "ex-594831382667199b8c354923c7565e661d3d388c0c23b25bf58f801fd18a4de1",
+      "ex-1f268cb164e2a9d536dca9fbd02298ad56c104c99f8c340fb83fc28f5d9d4f9e",
+      "ex-59152f3578aa59a41f8c4d3cb293d3e92b5912618c6954a2a5b194a42b3213cb",
+      "ex-96df84fae2ead29f23a4a6faa1ee1a02333119d71ef073b66a55d30a219d445a",
+      "ex-61524bceb2f82e0ec2ff5442897a6c328e43751266cb5a877f36bf1964cd82a4",
+      "ex-9844dc4a069018a61658a86d353ea32e8e218e2e1300dbb281c9a7eeb6ba1864"
+    ],
+    "nextAttemptChecks": [
+      {
+        "evidenceIds": [
+          "ev-049c583bb4805798059c48bfe955be2550d7ea2e10ffbf447e1db8787f5fbe8e",
+          "ev-e908e6108976b3b8e77d110f973d15c231b2393c323654c7bccde301b20734ef",
+          "ev-be9b6879657c757261773203d30a153d7e95dc59a01e4e0aa74d6e4317326741",
+          "ev-d96026b333f66d67e1f75e7bfd851d4cf23c19cd797e4bd3f7ff08c7263a96fb",
+          "ev-0dc2a8179086d50b13aad21a1aecea5d0c2a94eb5ce71f537bae5025337cbe1a",
+          "ev-24e7df209d9853640ef74fc2901ef5effc635d5567864525f712408d64d5a90a",
+          "ev-681a3e38a5b1469d3d0b224cb7e80f13defa2eeb14f000e9c478c5c6e570cbc2"
+        ],
+        "explanationId": "ex-4b958b87bb5ba5b5fd8b708e03749d7a831302f7df3641fb05bbed96605f88e2",
+        "kind": "CHECK_TRANSITION_ON_VIDEO",
+        "presentation": {
+          "ko": "두 후보 사이에서 지지를 실제로 풀고 쉬었는지 영상을 다시 확인해 보세요. 화면으로 알기 어려우면 판단을 보류해도 됩니다."
+        },
+        "timeRange": {
+          "endBound": "CANDIDATE_TRANSITION_ANCHORS",
+          "endSeconds": 6.12,
+          "startSeconds": 2.08
+        }
+      },
+      {
+        "evidenceIds": [
+          "ev-4cbd0ad61d78d314797ae8da13d1d8aeb0d3067460c1355e8abf3bb6e1de54c6"
+        ],
+        "explanationId": "ex-c97786417dc81398b9e2d879f1b319c3c01eb096a0263f46b9f5cc90beffab31",
+        "kind": "CHECK_REENTRY_ON_VIDEO",
+        "presentation": {
+          "ko": "표시된 재진입 시각 이후에도 몸통과 다리가 영상에서 계속 보이는지 확인해 보세요."
+        },
+        "timeRange": {
+          "endBound": "EVENT_EVIDENCE",
+          "endSeconds": 2.08,
+          "startSeconds": 1.96
+        }
+      },
+      {
+        "evidenceIds": [
+          "ev-ced31bfe1cd220b1a61b6fe60eaa3551ed2288bd848b939cbd6065aed27ed45b",
+          "ev-cc95fd20987b1961a6de6d8dfeec5549a80604cb0c45d26872b09119f38b9c46",
+          "ev-4b49fdaa2d59d44bcd24639c42b703f052a9c860539c9321ca9345ae91fc7925",
+          "ev-f1eb28f9532a9ff7336c41daabe663dd232cefc8edae26dec94c4e1c50d1a1d4",
+          "ev-e39f970217f1db798dba675245af6100e84e11b7f24114d6db2d2caac5c3ffd7"
+        ],
+        "explanationId": "ex-0a546a3eafcb0eec5ebe6fac0e2ae3b619422b6b69927146afdece7c9f12bc8b",
+        "kind": "CHECK_OBSERVABILITY",
+        "presentation": {
+          "ko": "0.40초 부근에서 화면 밖으로 벗어나거나 다른 부위에 가려진 관절이 있는지 영상을 확인해 보세요."
+        },
+        "timeRange": {
+          "endBound": "POINT",
+          "endSeconds": 0.4,
+          "startSeconds": 0.4
+        }
+      },
+      {
+        "evidenceIds": [
+          "ev-582a5488b15bc730e61afec5b7c4aa9ea6055dae991bc2e7f1197e18e65ad3f4",
+          "ev-c39443bcdc88d8762ed21cec01dd6162205f7ea869875746277c80df57224a3c",
+          "ev-1fc0be96a9313b82841a1b92efa374608b5d1c2fa9c32f3e636fecca09abef7d",
+          "ev-d500e7db0b143d55674d57a6d670bf5fc29943203b4b2894d27c46d51845e0b7",
+          "ev-762def42889daef56fdb4c25fc77ea0b60e8bf088e9325895913c7138f2634f5"
+        ],
+        "explanationId": "ex-3f05bd812d5b225ff6fffe860689a1f99a85acce6a73a17e147c19d63bdeb9b1",
+        "kind": "CHECK_OBSERVABILITY",
+        "presentation": {
+          "ko": "6.36초 부근에서 화면 밖으로 벗어나거나 다른 부위에 가려진 관절이 있는지 영상을 확인해 보세요."
+        },
+        "timeRange": {
+          "endBound": "POINT",
+          "endSeconds": 6.36,
+          "startSeconds": 6.36
+        }
+      }
+    ],
+    "referenceContext": {
+      "evidenceIds": [
+        "ev-0112fa57b90b7b59000599a247b68532393b6aa5eec3b8de53c3ab96dbb680b8"
+      ],
+      "presentation": {
+        "ko": "관측이 가능한 일부 특징에 전문가 영상 기준을 적용했습니다."
+      },
+      "status": "AVAILABLE_ON_OBSERVED_CHANNELS"
+    }
+  },
+  "items": [
+    {
+      "id": "ex-417de9e5f2a5e4ef7543b0e209972fcdb115864e9499acd6ad71138596e52a0a",
+      "axis": "continuity",
+      "type": "SUPPORT_CANDIDATE",
+      "timeRange": {
+        "endBound": "LAST_ARCHIVED_SAMPLE",
+        "endSeconds": 2.72,
+        "startSeconds": 0.32
+      },
+      "availability": "PARTIAL",
+      "presentation": {
+        "ko": "1번 지지 구간 후보는 0.32초에 나타났고 1.32초에 시작 조건을 충족했습니다. 지지 배치가 관측된 구간의 합계는 1.64초입니다. 영상에서 실제 시작 시점은 확인하기 어려웠습니다. 이후 관측이 불확실해 지지가 계속됐는지 판단을 보류했습니다. 이 구간 후보 안에는 지지 여부를 판단하기 어려운 0.80초도 있었습니다."
+      },
+      "referenceBases": []
+    },
+    {
+      "id": "ex-16e897fa97ff3b40be326b69bd3cd9a8747ac3c861e989bf9e470806d78ec7fe",
+      "axis": "stability",
+      "type": "TEMPORAL_SAMPLE_SUMMARY",
+      "timeRange": {
+        "endBound": "LAST_ARCHIVED_SAMPLE",
+        "endSeconds": 2.72,
+        "startSeconds": 0.32
+      },
+      "availability": "PARTIAL",
+      "presentation": {
+        "ko": "시간 특징에서 작은 변동, 급격한 변화 후보, 변동 후보, 점진적 변화 후보 표본이 관측됐습니다. 시간창 부족으로 분류하지 못한 표본도 있습니다."
+      },
+      "referenceBases": []
+    },
+    {
+      "id": "ex-9f388f2b53a95086d4b1773c826d4ab5d5f2af6fc38d3ee12bad32e2b3b15596",
+      "axis": "alignment",
+      "type": "BASIS_SUMMARY",
+      "timeRange": {
+        "endBound": "LAST_ARCHIVED_SAMPLE",
+        "endSeconds": 2.72,
+        "startSeconds": 0.32
+      },
+      "availability": "SUPPORTED",
+      "presentation": {
+        "ko": "고정 기하 기준에 대해 범위 위·범위 아래 관측이 있었습니다."
+      },
+      "referenceBases": [
+        "fixed"
+      ]
+    },
+    {
+      "id": "ex-e64b6d6a344a9b8307e652e76f2daa13478b63194b0147e297adcf1f373d614d",
+      "axis": "alignment",
+      "type": "BASIS_SUMMARY",
+      "timeRange": {
+        "endBound": "LAST_ARCHIVED_SAMPLE",
+        "endSeconds": 2.72,
+        "startSeconds": 0.32
+      },
+      "availability": "SUPPORTED",
+      "presentation": {
+        "ko": "개인 초기 기준에 대해 범위 안·범위 위·범위 아래 관측이 있었습니다."
+      },
+      "referenceBases": [
+        "initial"
+      ]
+    },
+    {
+      "id": "ex-9c18138709b0e0031a783640e11ebfcc7a82102113a985800a22ef7c43ea7757",
+      "axis": "alignment",
+      "type": "BASIS_SUMMARY",
+      "timeRange": {
+        "endBound": "LAST_ARCHIVED_SAMPLE",
+        "endSeconds": 2.72,
+        "startSeconds": 0.32
+      },
+      "availability": "SUPPORTED",
+      "presentation": {
+        "ko": "제공된 전문가 영상 기준에 대해 범위 안·범위 위·범위 아래 관측이 있었습니다."
+      },
+      "referenceBases": [
+        "expert"
+      ]
+    },
+    {
+      "id": "ex-82eb52f041334903d9097cf1c37ae29a159407e496d9f3b4f2e029ba4113923c",
+      "axis": "continuity",
+      "type": "SUPPORT_CANDIDATE",
+      "timeRange": {
+        "endBound": "LAST_ARCHIVED_SAMPLE",
+        "endSeconds": 7.92,
+        "startSeconds": 6.12
+      },
+      "availability": "PARTIAL",
+      "presentation": {
+        "ko": "2번 지지 구간 후보는 6.12초에 나타났고 7.12초에 시작 조건을 충족했습니다. 지지 배치가 관측된 구간의 합계는 1.84초입니다. 영상에서 실제 시작 시점은 확인하기 어려웠습니다. 영상 끝까지 해제 확인을 완료하지 못했습니다."
+      },
+      "referenceBases": []
+    },
+    {
+      "id": "ex-4b958b87bb5ba5b5fd8b708e03749d7a831302f7df3641fb05bbed96605f88e2",
+      "axis": "continuity",
+      "type": "CONTINUITY_WITHHELD",
+      "timeRange": {
+        "endBound": "CANDIDATE_TRANSITION_ANCHORS",
+        "endSeconds": 6.12,
+        "startSeconds": 2.08
+      },
+      "availability": "WITHHELD",
+      "presentation": {
+        "ko": "1번과 2번 후보 사이의 실제 휴식과 재개는 확인하지 못했습니다."
+      },
+      "referenceBases": []
+    },
+    {
+      "id": "ex-b1431359ae9294f07f443d109b8aad3664898c3143d40f8cc6107f11a2f71374",
+      "axis": "stability",
+      "type": "TEMPORAL_SAMPLE_SUMMARY",
+      "timeRange": {
+        "endBound": "LAST_ARCHIVED_SAMPLE",
+        "endSeconds": 7.92,
+        "startSeconds": 6.12
+      },
+      "availability": "PARTIAL",
+      "presentation": {
+        "ko": "시간 특징에서 작은 변동, 급격한 변화 후보, 변동 후보, 점진적 변화 후보 표본이 관측됐습니다. 시간창 부족으로 분류하지 못한 표본도 있습니다."
+      },
+      "referenceBases": []
+    },
+    {
+      "id": "ex-48478be975ec1efa933bbafa14ba8a234b7df736c0671b328c58837463297260",
+      "axis": "alignment",
+      "type": "BASIS_SUMMARY",
+      "timeRange": {
+        "endBound": "LAST_ARCHIVED_SAMPLE",
+        "endSeconds": 7.92,
+        "startSeconds": 6.12
+      },
+      "availability": "SUPPORTED",
+      "presentation": {
+        "ko": "고정 기하 기준에 대해 범위 위·범위 아래 관측이 있었습니다."
+      },
+      "referenceBases": [
+        "fixed"
+      ]
+    },
+    {
+      "id": "ex-d68d48c8a2cebcdf59d3879eecd795eecfad966d79c420453cadb75935c453cb",
+      "axis": "alignment",
+      "type": "BASIS_SUMMARY",
+      "timeRange": {
+        "endBound": "LAST_ARCHIVED_SAMPLE",
+        "endSeconds": 7.92,
+        "startSeconds": 6.12
+      },
+      "availability": "SUPPORTED",
+      "presentation": {
+        "ko": "개인 초기 기준에 대해 범위 안·범위 위·범위 아래 관측이 있었습니다."
+      },
+      "referenceBases": [
+        "initial"
+      ]
+    },
+    {
+      "id": "ex-9eed2e548df3da2cadd6eeb9bee7066bce51c3ef77ac10e6e695ed1b4e558b1f",
+      "axis": "alignment",
+      "type": "BASIS_SUMMARY",
+      "timeRange": {
+        "endBound": "LAST_ARCHIVED_SAMPLE",
+        "endSeconds": 7.92,
+        "startSeconds": 6.12
+      },
+      "availability": "SUPPORTED",
+      "presentation": {
+        "ko": "제공된 전문가 영상 기준에 대해 범위 안·범위 위·범위 아래 관측이 있었습니다."
+      },
+      "referenceBases": [
+        "expert"
+      ]
+    },
+    {
+      "id": "ex-8f31ae8ebb62e47f73b4fa2ab4a76f00a4ad6c7172143346421e28229da7a649",
+      "axis": "recovery",
+      "type": "RECOVERY_EXAMPLE",
+      "timeRange": {
+        "endBound": "EVENT_EVIDENCE",
+        "endSeconds": 1.8,
+        "startSeconds": 0.32
+      },
+      "availability": "PARTIAL",
+      "presentation": {
+        "ko": "제공된 전문가 영상 기준에서 0.32초의 이탈 후보가 기록됐습니다. 대상 특징은 모델 L 측 골반의 횡방향 상대 위치입니다. 범위를 벗어난 후보가 있었고 이후 범위 재진입을 관측하지 못했습니다. 이후 확인에 필요한 구간 전체를 평가하지 못했습니다. 이탈 이전의 경계도 확인되지 않았습니다."
+      },
+      "referenceBases": [
+        "expert"
+      ]
+    },
+    {
+      "id": "ex-6203fdd80f562a16b829553ad2cf81705005724b9a0ceaea8b8b576d1349286b",
+      "axis": "recovery",
+      "type": "RECOVERY_EXAMPLE",
+      "timeRange": {
+        "endBound": "EVENT_EVIDENCE",
+        "endSeconds": 1.8,
+        "startSeconds": 0.32
+      },
+      "availability": "PARTIAL",
+      "presentation": {
+        "ko": "고정 기하 기준에서 0.32초의 이탈 후보가 기록됐습니다. 대상 특징은 모델 L 측 골반의 횡방향 상대 위치입니다. 범위를 벗어난 후보가 있었고 이후 범위 재진입을 관측하지 못했습니다. 이후 확인에 필요한 구간 전체를 평가하지 못했습니다. 이탈 이전의 경계도 확인되지 않았습니다."
+      },
+      "referenceBases": [
+        "fixed"
+      ]
+    },
+    {
+      "id": "ex-cc3c80cdc4e60c332baaccc84634793fb65188aab4440742f558d0132608a931",
+      "axis": "recovery",
+      "type": "RECOVERY_EXAMPLE",
+      "timeRange": {
+        "endBound": "EVENT_EVIDENCE",
+        "endSeconds": 1.8,
+        "startSeconds": 1.64
+      },
+      "availability": "PARTIAL",
+      "presentation": {
+        "ko": "개인 초기 기준에서 1.64초의 이탈 후보가 기록됐습니다. 대상 특징은 모델 L 측 골반의 횡방향 상대 위치입니다. 범위를 벗어난 후보가 있었고 이후 범위 재진입을 관측하지 못했습니다. 이후 확인에 필요한 구간 전체를 평가하지 못했습니다."
+      },
+      "referenceBases": [
+        "initial"
+      ]
+    },
+    {
+      "id": "ex-c97786417dc81398b9e2d879f1b319c3c01eb096a0263f46b9f5cc90beffab31",
+      "axis": "recovery",
+      "type": "RECOVERY_EXAMPLE",
+      "timeRange": {
+        "endBound": "EVENT_EVIDENCE",
+        "endSeconds": 2.08,
+        "startSeconds": 1.96
+      },
+      "availability": "PARTIAL",
+      "presentation": {
+        "ko": "개인 초기 기준에서 1.96초의 이탈 후보가 기록됐습니다. 대상 특징은 모델 L 측 골반의 횡방향 상대 위치입니다. 범위에 다시 들어왔지만 이후 유지 조건 충족은 확인하지 못했습니다. 이후 확인에 필요한 구간 전체를 평가하지 못했습니다. 이탈 이전의 경계도 확인되지 않았습니다."
+      },
+      "referenceBases": [
+        "initial"
+      ]
+    },
+    {
+      "id": "ex-c95b49977a1867ed91798fefc9c865d4caf46b1fca9728505abed45e846bd6f0",
+      "axis": "recovery",
+      "type": "RECOVERY_EXAMPLE",
+      "timeRange": {
+        "endBound": "EVENT_EVIDENCE",
+        "endSeconds": 7.96,
+        "startSeconds": 6.12
+      },
+      "availability": "PARTIAL",
+      "presentation": {
+        "ko": "제공된 전문가 영상 기준에서 6.12초의 이탈 후보가 기록됐습니다. 대상 특징은 모델 L 측 골반의 횡방향 상대 위치입니다. 범위를 벗어난 후보가 있었고 이후 범위 재진입을 관측하지 못했습니다. 이후 확인에 필요한 구간 전체를 평가하지 못했습니다. 이탈 이전의 경계도 확인되지 않았습니다."
+      },
+      "referenceBases": [
+        "expert"
+      ]
+    },
+    {
+      "id": "ex-55457cb6bdc92e59ee3ed6b3493365b5bb66e13cc47dc17b6cde0cbce25e6a05",
+      "axis": "recovery",
+      "type": "RECOVERY_EXAMPLE",
+      "timeRange": {
+        "endBound": "EVENT_EVIDENCE",
+        "endSeconds": 7.96,
+        "startSeconds": 6.12
+      },
+      "availability": "PARTIAL",
+      "presentation": {
+        "ko": "고정 기하 기준에서 6.12초의 이탈 후보가 기록됐습니다. 대상 특징은 모델 L 측 골반의 횡방향 상대 위치입니다. 범위를 벗어난 후보가 있었고 이후 범위 재진입을 관측하지 못했습니다. 이후 확인에 필요한 구간 전체를 평가하지 못했습니다. 이탈 이전의 경계도 확인되지 않았습니다."
+      },
+      "referenceBases": [
+        "fixed"
+      ]
+    },
+    {
+      "id": "ex-42075d8589b056a3960a0be2ea5ad8bbbde602e0aa833a461a14bc16602a216c",
+      "axis": "recovery",
+      "type": "RECOVERY_EXAMPLE",
+      "timeRange": {
+        "endBound": "EVENT_EVIDENCE",
+        "endSeconds": 7.96,
+        "startSeconds": 7.72
+      },
+      "availability": "PARTIAL",
+      "presentation": {
+        "ko": "개인 초기 기준에서 7.72초의 이탈 후보가 기록됐습니다. 대상 특징은 모델 L 측 골반의 횡방향 상대 위치입니다. 범위를 벗어난 후보가 있었고 이후 범위 재진입을 관측하지 못했습니다. 이후 확인에 필요한 구간 전체를 평가하지 못했습니다."
+      },
+      "referenceBases": [
+        "initial"
+      ]
+    },
+    {
+      "id": "ex-3c44d3ada299599cd125593cc8f64aa585a9f707eec08f72226ce6489780d4c7",
+      "axis": "alignment",
+      "type": "SAME_RUN_OBSERVED_SPAN",
+      "timeRange": {
+        "endBound": "LAST_DIRECT_SAMPLE",
+        "endSeconds": 7.92,
+        "startSeconds": 7.12
+      },
+      "availability": "SUPPORTED",
+      "presentation": {
+        "ko": "7.12~7.92초에 지지 배치가 관측됐습니다. 같은 구간에서 모델 R 측 골반의 종방향 상대 위치의 시간 특징은 ‘작은 변동’였습니다. 개인 초기 기준 비교 결과는 ‘범위 안’입니다. 제공된 전문가 영상 기준 비교 결과는 ‘범위 아래’입니다."
+      },
+      "referenceBases": [
+        "initial",
+        "expert"
+      ]
+    },
+    {
+      "id": "ex-640ee5bc46ffd5468160d98b6a6adacccb61e8153fd9fcaa25d0c79f5e9c825c",
+      "axis": "alignment",
+      "type": "SAME_RUN_OBSERVED_SPAN",
+      "timeRange": {
+        "endBound": "LAST_DIRECT_SAMPLE",
+        "endSeconds": 7.68,
+        "startSeconds": 6.96
+      },
+      "availability": "SUPPORTED",
+      "presentation": {
+        "ko": "6.96~7.68초에 지지 배치가 관측됐습니다. 같은 구간에서 모델 R 측 전신 정렬 영상각의 시간 특징은 ‘변동 후보’였습니다. 고정 기하 기준 비교 결과는 ‘범위 아래’입니다. 개인 초기 기준 비교 결과는 ‘범위 안’입니다. 제공된 전문가 영상 기준 비교 결과는 ‘범위 아래’입니다."
+      },
+      "referenceBases": [
+        "fixed",
+        "initial",
+        "expert"
+      ]
+    },
+    {
+      "id": "ex-79d05c6c2484c25a0c3fb8274652197203ed552df4dc2a7e99d7a6cbf323186c",
+      "axis": "alignment",
+      "type": "SAME_RUN_OBSERVED_SPAN",
+      "timeRange": {
+        "endBound": "LAST_DIRECT_SAMPLE",
+        "endSeconds": 6.88,
+        "startSeconds": 6.36
+      },
+      "availability": "SUPPORTED",
+      "presentation": {
+        "ko": "6.36~6.88초에 지지 배치가 관측됐습니다. 같은 구간에서 모델 R 측 골반의 종방향 상대 위치의 시간 특징은 ‘점진적 변화 후보’였습니다. 제공된 전문가 영상 기준 비교 결과는 ‘범위 아래’입니다."
+      },
+      "referenceBases": [
+        "expert"
+      ]
+    },
+    {
+      "id": "ex-74eff4aed60f49108161cf81691e802b4b60ea8de6b6541e4433f0086aab6366",
+      "axis": "alignment",
+      "type": "SAME_RUN_OBSERVED_SPAN",
+      "timeRange": {
+        "endBound": "LAST_DIRECT_SAMPLE",
+        "endSeconds": 1.4,
+        "startSeconds": 1.04
+      },
+      "availability": "SUPPORTED",
+      "presentation": {
+        "ko": "1.04~1.40초에 지지 배치가 관측됐습니다. 같은 구간에서 모델 R 측 골반의 횡방향 상대 위치의 시간 특징은 ‘변동 후보’였습니다. 고정 기하 기준 비교 결과는 ‘범위 위’입니다. 제공된 전문가 영상 기준 비교 결과는 ‘범위 위’입니다."
+      },
+      "referenceBases": [
+        "fixed",
+        "expert"
+      ]
+    },
+    {
+      "id": "ex-99d3dcdf9d6ebfe24a7e62629bc027c07d054cfee666f4ab7fbbddc02e788998",
+      "axis": "alignment",
+      "type": "SAME_RUN_OBSERVED_SPAN",
+      "timeRange": {
+        "endBound": "LAST_DIRECT_SAMPLE",
+        "endSeconds": 0.96,
+        "startSeconds": 0.64
+      },
+      "availability": "SUPPORTED",
+      "presentation": {
+        "ko": "0.64~0.96초에 지지 배치가 관측됐습니다. 같은 구간에서 모델 R 측 골반의 종방향 상대 위치의 시간 특징은 ‘점진적 변화 후보’였습니다. 제공된 전문가 영상 기준 비교 결과는 ‘범위 아래’입니다."
+      },
+      "referenceBases": [
+        "expert"
+      ]
+    },
+    {
+      "id": "ex-8acc07bc3a2d5c6d4b9dcd5859397c62468c2123305911b84eb5bf387b5a0dd5",
+      "axis": "stability",
+      "type": "SAME_RUN_OBSERVED_SPAN",
+      "timeRange": {
+        "endBound": "LAST_DIRECT_SAMPLE",
+        "endSeconds": 0.64,
+        "startSeconds": 0.4
+      },
+      "availability": "SUPPORTED",
+      "presentation": {
+        "ko": "0.40~0.64초에 지지 배치가 관측됐습니다. 같은 구간에서 모델 R 측 팔꿈치 영상각의 시간 특징은 ‘급격한 변화 후보’였습니다."
+      },
+      "referenceBases": []
+    },
+    {
+      "id": "ex-22a75c2e3d7d7cf202e710014e191cee568312de73e1becf52e62e458b610c7c",
+      "axis": "alignment",
+      "type": "SAME_RUN_OBSERVED_SPAN",
+      "timeRange": {
+        "endBound": "LAST_DIRECT_SAMPLE",
+        "endSeconds": 1.36,
+        "startSeconds": 1.16
+      },
+      "availability": "SUPPORTED",
+      "presentation": {
+        "ko": "1.16~1.36초에 지지 배치가 관측됐습니다. 같은 구간에서 모델 L 측 전신 정렬 영상각의 시간 특징은 ‘변동 후보’였습니다. 고정 기하 기준 비교 결과는 ‘범위 아래’입니다. 개인 초기 기준 비교 결과는 ‘범위 안’입니다. 제공된 전문가 영상 기준 비교 결과는 ‘범위 아래’입니다."
+      },
+      "referenceBases": [
+        "fixed",
+        "initial",
+        "expert"
+      ]
+    },
+    {
+      "id": "ex-d47562d724e157f80381e03ddbce0cf7849eba349b36fbdcc4804de76dd806ea",
+      "axis": "stability",
+      "type": "SAME_RUN_OBSERVED_SPAN",
+      "timeRange": {
+        "endBound": "LAST_DIRECT_SAMPLE",
+        "endSeconds": 7.04,
+        "startSeconds": 6.88
+      },
+      "availability": "SUPPORTED",
+      "presentation": {
+        "ko": "6.88~7.04초에 지지 배치가 관측됐습니다. 같은 구간에서 모델 R 측 팔꿈치 영상각의 시간 특징은 ‘급격한 변화 후보’였습니다."
+      },
+      "referenceBases": []
+    },
+    {
+      "id": "ex-1885ee0754abb7a9df09dea25a0d23694b86a35bbada15ea73dbe994f0eddd7b",
+      "axis": "alignment",
+      "type": "SAME_RUN_OBSERVED_SPAN",
+      "timeRange": {
+        "endBound": "LAST_DIRECT_SAMPLE",
+        "endSeconds": 1.36,
+        "startSeconds": 1.28
+      },
+      "availability": "SUPPORTED",
+      "presentation": {
+        "ko": "1.28~1.36초에 지지 배치가 관측됐습니다. 같은 구간에서 모델 L 측 골반의 종방향 상대 위치의 시간 특징은 ‘작은 변동’였습니다. 개인 초기 기준 비교 결과는 ‘범위 안’입니다. 제공된 전문가 영상 기준 비교 결과는 ‘범위 아래’입니다."
+      },
+      "referenceBases": [
+        "initial",
+        "expert"
+      ]
+    },
+    {
+      "id": "ex-0a546a3eafcb0eec5ebe6fac0e2ae3b619422b6b69927146afdece7c9f12bc8b",
+      "axis": "alignment",
+      "type": "FEATURES_WITH_MIXED_OBSERVABILITY",
+      "timeRange": {
+        "endBound": "POINT",
+        "endSeconds": 0.4,
+        "startSeconds": 0.4
+      },
+      "availability": "PARTIAL",
+      "presentation": {
+        "ko": "0.40초 모델 L 측에서 골반의 횡방향 상대 위치·골반의 종방향 상대 위치·전신 정렬 영상각·고관절 영상각을 직접 관측으로 계산했습니다. 팔꿈치 영상각은 계산을 보류했습니다."
+      },
+      "referenceBases": []
+    },
+    {
+      "id": "ex-3f05bd812d5b225ff6fffe860689a1f99a85acce6a73a17e147c19d63bdeb9b1",
+      "axis": "alignment",
+      "type": "FEATURES_WITH_MIXED_OBSERVABILITY",
+      "timeRange": {
+        "endBound": "POINT",
+        "endSeconds": 6.36,
+        "startSeconds": 6.36
+      },
+      "availability": "PARTIAL",
+      "presentation": {
+        "ko": "6.36초 모델 L 측에서 골반의 횡방향 상대 위치·골반의 종방향 상대 위치·전신 정렬 영상각·고관절 영상각을 직접 관측으로 계산했습니다. 팔꿈치 영상각은 계산을 보류했습니다."
+      },
+      "referenceBases": []
+    },
+    {
+      "id": "ex-69bb90414c9d454c2c455c9418bb3587e213f335706d9e8154729752e44b5223",
+      "axis": "recovery",
+      "type": "RECOVERY_SUMMARY",
+      "timeRange": {
+        "endBound": "SET_SUMMARY_WITHOUT_END",
+        "endSeconds": null,
+        "startSeconds": 0.32
+      },
+      "availability": "PARTIAL",
+      "presentation": {
+        "ko": "고정 기하 기준에 대한 이탈 후보 중 범위 재진입을 관측하지 못한 기록이 있습니다."
+      },
+      "referenceBases": [
+        "fixed"
+      ]
+    },
+    {
+      "id": "ex-032e5e10ababc0464b73e91a0082094539290dd5b966a453fdbc550776c5a670",
+      "axis": "recovery",
+      "type": "RECOVERY_SUMMARY",
+      "timeRange": {
+        "endBound": "SET_SUMMARY_WITHOUT_END",
+        "endSeconds": null,
+        "startSeconds": 0.32
+      },
+      "availability": "PARTIAL",
+      "presentation": {
+        "ko": "개인 초기 기준에 대한 이탈 후보 중 범위에 다시 들어왔지만 이후 유지를 확인하지 못한 기록이 있습니다. 범위 재진입을 관측하지 못한 기록이 있습니다."
+      },
+      "referenceBases": [
+        "initial"
+      ]
+    },
+    {
+      "id": "ex-594831382667199b8c354923c7565e661d3d388c0c23b25bf58f801fd18a4de1",
+      "axis": "recovery",
+      "type": "RECOVERY_SUMMARY",
+      "timeRange": {
+        "endBound": "SET_SUMMARY_WITHOUT_END",
+        "endSeconds": null,
+        "startSeconds": 0.32
+      },
+      "availability": "PARTIAL",
+      "presentation": {
+        "ko": "제공된 전문가 영상 기준에 대한 이탈 후보 중 범위 재진입을 관측하지 못한 기록이 있습니다."
+      },
+      "referenceBases": [
+        "expert"
+      ]
+    },
+    {
+      "id": "ex-1f268cb164e2a9d536dca9fbd02298ad56c104c99f8c340fb83fc28f5d9d4f9e",
+      "axis": "alignment",
+      "type": "PARTIAL_FEATURE_COVERAGE",
+      "timeRange": {
+        "endBound": "SET_SUMMARY_WITHOUT_END",
+        "endSeconds": null,
+        "startSeconds": 0.32
+      },
+      "availability": "PARTIAL",
+      "presentation": {
+        "ko": "직접 관측으로 계산한 특징이 있었고, 일부 특징은 추정되거나 계산을 보류했습니다."
+      },
+      "referenceBases": []
+    },
+    {
+      "id": "ex-59152f3578aa59a41f8c4d3cb293d3e92b5912618c6954a2a5b194a42b3213cb",
+      "axis": "recovery",
+      "type": "RECOVERY_SUMMARY",
+      "timeRange": {
+        "endBound": "SET_SUMMARY_WITHOUT_END",
+        "endSeconds": null,
+        "startSeconds": 6.12
+      },
+      "availability": "PARTIAL",
+      "presentation": {
+        "ko": "고정 기하 기준에 대한 이탈 후보 중 범위 재진입을 관측하지 못한 기록이 있습니다."
+      },
+      "referenceBases": [
+        "fixed"
+      ]
+    },
+    {
+      "id": "ex-96df84fae2ead29f23a4a6faa1ee1a02333119d71ef073b66a55d30a219d445a",
+      "axis": "recovery",
+      "type": "RECOVERY_SUMMARY",
+      "timeRange": {
+        "endBound": "SET_SUMMARY_WITHOUT_END",
+        "endSeconds": null,
+        "startSeconds": 6.12
+      },
+      "availability": "PARTIAL",
+      "presentation": {
+        "ko": "개인 초기 기준에 대한 이탈 후보 중 범위 재진입을 관측하지 못한 기록이 있습니다."
+      },
+      "referenceBases": [
+        "initial"
+      ]
+    },
+    {
+      "id": "ex-61524bceb2f82e0ec2ff5442897a6c328e43751266cb5a877f36bf1964cd82a4",
+      "axis": "recovery",
+      "type": "RECOVERY_SUMMARY",
+      "timeRange": {
+        "endBound": "SET_SUMMARY_WITHOUT_END",
+        "endSeconds": null,
+        "startSeconds": 6.12
+      },
+      "availability": "PARTIAL",
+      "presentation": {
+        "ko": "제공된 전문가 영상 기준에 대한 이탈 후보 중 범위 재진입을 관측하지 못한 기록이 있습니다."
+      },
+      "referenceBases": [
+        "expert"
+      ]
+    },
+    {
+      "id": "ex-9844dc4a069018a61658a86d353ea32e8e218e2e1300dbb281c9a7eeb6ba1864",
+      "axis": "alignment",
+      "type": "PARTIAL_FEATURE_COVERAGE",
+      "timeRange": {
+        "endBound": "SET_SUMMARY_WITHOUT_END",
+        "endSeconds": null,
+        "startSeconds": 6.12
+      },
+      "availability": "PARTIAL",
+      "presentation": {
+        "ko": "직접 관측으로 계산한 특징이 있었고, 일부 특징은 추정되거나 계산을 보류했습니다."
+      },
+      "referenceBases": []
+    }
+  ],
+  "nextAttemptChecks": [
+    {
+      "evidenceIds": [
+        "ev-049c583bb4805798059c48bfe955be2550d7ea2e10ffbf447e1db8787f5fbe8e",
+        "ev-e908e6108976b3b8e77d110f973d15c231b2393c323654c7bccde301b20734ef",
+        "ev-be9b6879657c757261773203d30a153d7e95dc59a01e4e0aa74d6e4317326741",
+        "ev-d96026b333f66d67e1f75e7bfd851d4cf23c19cd797e4bd3f7ff08c7263a96fb",
+        "ev-0dc2a8179086d50b13aad21a1aecea5d0c2a94eb5ce71f537bae5025337cbe1a",
+        "ev-24e7df209d9853640ef74fc2901ef5effc635d5567864525f712408d64d5a90a",
+        "ev-681a3e38a5b1469d3d0b224cb7e80f13defa2eeb14f000e9c478c5c6e570cbc2"
+      ],
+      "explanationId": "ex-4b958b87bb5ba5b5fd8b708e03749d7a831302f7df3641fb05bbed96605f88e2",
+      "kind": "CHECK_TRANSITION_ON_VIDEO",
+      "presentation": {
+        "ko": "두 후보 사이에서 지지를 실제로 풀고 쉬었는지 영상을 다시 확인해 보세요. 화면으로 알기 어려우면 판단을 보류해도 됩니다."
+      },
+      "timeRange": {
+        "endBound": "CANDIDATE_TRANSITION_ANCHORS",
+        "endSeconds": 6.12,
+        "startSeconds": 2.08
+      }
+    },
+    {
+      "evidenceIds": [
+        "ev-4cbd0ad61d78d314797ae8da13d1d8aeb0d3067460c1355e8abf3bb6e1de54c6"
+      ],
+      "explanationId": "ex-c97786417dc81398b9e2d879f1b319c3c01eb096a0263f46b9f5cc90beffab31",
+      "kind": "CHECK_REENTRY_ON_VIDEO",
+      "presentation": {
+        "ko": "표시된 재진입 시각 이후에도 몸통과 다리가 영상에서 계속 보이는지 확인해 보세요."
+      },
+      "timeRange": {
+        "endBound": "EVENT_EVIDENCE",
+        "endSeconds": 2.08,
+        "startSeconds": 1.96
+      }
+    },
+    {
+      "evidenceIds": [
+        "ev-ced31bfe1cd220b1a61b6fe60eaa3551ed2288bd848b939cbd6065aed27ed45b",
+        "ev-cc95fd20987b1961a6de6d8dfeec5549a80604cb0c45d26872b09119f38b9c46",
+        "ev-4b49fdaa2d59d44bcd24639c42b703f052a9c860539c9321ca9345ae91fc7925",
+        "ev-f1eb28f9532a9ff7336c41daabe663dd232cefc8edae26dec94c4e1c50d1a1d4",
+        "ev-e39f970217f1db798dba675245af6100e84e11b7f24114d6db2d2caac5c3ffd7"
+      ],
+      "explanationId": "ex-0a546a3eafcb0eec5ebe6fac0e2ae3b619422b6b69927146afdece7c9f12bc8b",
+      "kind": "CHECK_OBSERVABILITY",
+      "presentation": {
+        "ko": "0.40초 부근에서 화면 밖으로 벗어나거나 다른 부위에 가려진 관절이 있는지 영상을 확인해 보세요."
+      },
+      "timeRange": {
+        "endBound": "POINT",
+        "endSeconds": 0.4,
+        "startSeconds": 0.4
+      }
+    },
+    {
+      "evidenceIds": [
+        "ev-582a5488b15bc730e61afec5b7c4aa9ea6055dae991bc2e7f1197e18e65ad3f4",
+        "ev-c39443bcdc88d8762ed21cec01dd6162205f7ea869875746277c80df57224a3c",
+        "ev-1fc0be96a9313b82841a1b92efa374608b5d1c2fa9c32f3e636fecca09abef7d",
+        "ev-d500e7db0b143d55674d57a6d670bf5fc29943203b4b2894d27c46d51845e0b7",
+        "ev-762def42889daef56fdb4c25fc77ea0b60e8bf088e9325895913c7138f2634f5"
+      ],
+      "explanationId": "ex-3f05bd812d5b225ff6fffe860689a1f99a85acce6a73a17e147c19d63bdeb9b1",
+      "kind": "CHECK_OBSERVABILITY",
+      "presentation": {
+        "ko": "6.36초 부근에서 화면 밖으로 벗어나거나 다른 부위에 가려진 관절이 있는지 영상을 확인해 보세요."
+      },
+      "timeRange": {
+        "endBound": "POINT",
+        "endSeconds": 6.36,
+        "startSeconds": 6.36
+      }
+    }
+  ]
+}

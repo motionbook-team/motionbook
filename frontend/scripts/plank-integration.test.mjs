@@ -96,7 +96,7 @@ for (const [name, sample] of Object.entries(samples))
       result: data.result,
       status: data.statusInfo.status,
     });
-    assert.ok(html.includes("운동 분석 리포트"));
+    assert.ok(html.includes("플랭크 운동 분석 결과"));
     assert.ok(!html.includes("0점"));
     assert.deepEqual(sample, before);
   });

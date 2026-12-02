@@ -1,6 +1,8 @@
 import { Fragment, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { analysisApi } from "../services/analyses.js";
+import { plankNarrativeSource } from "../services/plankNarrativeApi.js";
+import { useAuth } from "../context/authContext.js";
 import { loadAnalysisReport } from "../services/loadAnalysisReport.js";
 import { isPlankObservation } from "../services/analysisHistory.js";
 import PlankAnalysisReport from "../components/analysis/PlankAnalysisReport.jsx";
@@ -343,6 +345,7 @@ export function ReportStatusNotice({ statusInfo, unavailable }) {
 }
 
 export default function LiveAnalysisReport() {
+  const { member } = useAuth();
   const login = useLoginReturn();
   const [params] = useSearchParams();
   const analysisId = params.get("analysisId");
@@ -428,7 +431,12 @@ export default function LiveAnalysisReport() {
   if (isPlankObservation(result)) {
     return (
       <main className="shell inner-page">
-        <PlankAnalysisReport result={result} status={state.statusInfo.status} />
+        <PlankAnalysisReport
+          result={result}
+          status={state.statusInfo.status}
+          memberId={member?.memberId}
+          narrativeSource={plankNarrativeSource}
+        />
         <PlankReportArtifacts
           analysisId={result.analysisId}
           artifacts={result.artifacts}

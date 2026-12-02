@@ -1,0 +1,222 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { readFile } from "node:fs/promises";
+import { buildPlankUserReport } from "../src/services/plankUserReport.js";
+const samples = {};
+for (const name of [
+  "completed",
+  "reference",
+  "reference-withheld",
+  "not-comparable",
+  "response-only",
+]) {
+  samples[name] = Object.fromEntries(
+    await Promise.all(
+      ["result", "summary", "detail"].map(async (key) => [
+        key,
+        JSON.parse(
+          await readFile(
+            new URL(
+              `./fixtures/plank-narrative/${name}/${key}.json.fixture`,
+              import.meta.url,
+            ),
+            "utf8",
+          ),
+        ),
+      ]),
+    ),
+  );
+}
+const modelOf = (sample) =>
+  buildPlankUserReport(
+    sample.result,
+    sample.result.jobStatus,
+    sample.summary,
+    sample.detail,
+  );
+for (const [name, sample] of Object.entries(samples))
+  test(`${name}: short plain-language display keeps every original source object`, () => {
+    const before = structuredClone(sample),
+      model = modelOf(sample);
+    assert.equal(model.cards.length, 4);
+    for (const card of model.cards) assert.ok(card.sentences.length + 1 <= 3);
+    assert.equal(model.source.result, sample.result);
+    assert.equal(model.source.summary, sample.summary);
+    assert.equal(model.source.detail, sample.detail);
+    assert.equal(
+      model.source.explanationIds.length,
+      sample.summary.items.length,
+    );
+    assert.equal(
+      model.source.evidenceIds.length,
+      Object.keys(sample.detail.detail.evidence).length,
+    );
+    assert.deepEqual(sample, before);
+    assert.equal(sample.result.score, null);
+  });
+test("different comparison bases remain independent, without a good/bad posture verdict", () => {
+  const sample = structuredClone(samples.reference);
+  const set = sample.result.plankDetails.sets[0];
+  set.alignment.initial = {
+    status: "AVAILABLE",
+    channels: [{ status: "AVAILABLE", observedCounts: { IN_RANGE: 2 } }],
+  };
+  set.alignment.fixed = {
+    status: "AVAILABLE",
+    channels: [{ status: "AVAILABLE", observedCounts: { OUT_ABOVE: 3 } }],
+  };
+  const model = modelOf(sample),
+    rows = model.comparisons.filter((x) => x.setId === set.setId);
+  assert.match(rows.find((x) => x.basis === "initial").text, /비슷하게/);
+  assert.match(rows.find((x) => x.basis === "fixed").text, /다르게/);
+  assert.ok(
+    !model.cards.some((x) =>
+      /잘못된 자세예요|좋은 자세예요|나쁜 자세예요/.test(x.highlight),
+    ),
+  );
+});
+test("reentry and subsequent hold are distinct and unavailable recovery is not success", () => {
+  const sample = structuredClone(samples.reference),
+    set = sample.result.plankDetails.sets[0];
+  for (const [counts, expected] of [
+    [{ confirmedByResearchRule: 1 }, /잠시 유지한 것으로/],
+    [{ reentryUnconfirmed: 1 }, /유지했는지는 알기 어려워요/],
+    [{ noReentryObserved: 1 }, /확인하지 못했어요/],
+  ]) {
+    set.recovery.initial = { status: "CANDIDATES", counts };
+    assert.match(
+      modelOf(sample).comparisons.find(
+        (x) => x.setId === set.setId && x.basis === "initial",
+      ).recovery,
+      expected,
+    );
+  }
+  set.recovery.initial.status = "WITHHELD";
+  assert.match(
+    modelOf(sample).comparisons.find(
+      (x) => x.setId === set.setId && x.basis === "initial",
+    ).recovery,
+    /확인하기 어려워요/,
+  );
+});
+test("image axes and model side never become physical movement directions", () => {
+  const model = modelOf(samples.reference);
+  assert.deepEqual(model.consultation.ambiguousFeatures.sort(), ["q", "u"]);
+  for (const row of model.changes) {
+    assert.ok(
+      !/왼쪽|오른쪽|(?:위로|아래로) 움직|종방향|횡방향|모델/.test(row.text),
+    );
+    if (row.type === "SAME_RUN_OBSERVED_SPAN")
+      assert.match(row.text, /것처럼 보여요/);
+    assert.ok(row.evidenceIds.length > 0);
+  }
+});
+test("duplicate filming checks group their original explanation and evidence IDs", () => {
+  const sample = samples.reference,
+    model = modelOf(sample);
+  assert.ok(model.checks.length < sample.summary.nextAttemptChecks.length);
+  const expected = sample.summary.nextAttemptChecks.flatMap(
+    (x) => x.evidenceIds,
+  );
+  const actual = model.checks.flatMap((x) => x.evidenceIds);
+  assert.deepEqual([...new Set(actual)].sort(), [...new Set(expected)].sort());
+});
+test("unknown holds are retained internally and receive no invented interpretation", () => {
+  const sample = structuredClone(samples.completed);
+  sample.result.plankDetails.mandatoryHolds.push({
+    reason: "UNCONFIRMED_NEW_REASON",
+  });
+  const model = modelOf(sample);
+  assert.ok(
+    model.consultation.unknownHoldCodes.includes("UNCONFIRMED_NEW_REASON"),
+  );
+  assert.ok(model.uncertainties.some((x) => x.includes("결론을 내리지")));
+  assert.ok(
+    !model.uncertainties.some((x) => x.includes("UNCONFIRMED_NEW_REASON")),
+  );
+});
+test("missing observations stay unknown, and observed intervals are never added", () => {
+  const model = modelOf(samples.completed);
+  assert.deepEqual(
+    model.segments.map((x) => x.seconds),
+    ["1.6초", "1.8초"],
+  );
+  assert.ok(!JSON.stringify(model.cards).includes("3.4초"));
+  const insufficient = modelOf(samples["not-comparable"]);
+  assert.equal(insufficient.segments.length, 0);
+  assert.ok(!JSON.stringify(insufficient.cards).includes("0.0초"));
+});
+
+test("unrequested expert comparison is distinct from withheld comparison in details too", () => {
+  const noReference = modelOf(samples.completed);
+  const withheld = modelOf(samples["reference-withheld"]);
+  assert.ok(
+    noReference.comparisons
+      .filter((x) => x.basis === "expert")
+      .every((x) => x.text === "전문가 영상과는 비교하지 않았어요."),
+  );
+  assert.ok(
+    withheld.comparisons
+      .filter((x) => x.basis === "expert")
+      .every((x) => x.text.includes("어려워요")),
+  );
+});
+
+test("DISPLAY is shown once by explanation ID and REFERENCE is never promoted to body text", () => {
+  const sample = structuredClone(samples.reference);
+  const original = modelOf(sample);
+  assert.ok(original.changes.length > 0);
+  assert.equal(
+    new Set(original.changes.map((row) => row.id)).size,
+    original.changes.length,
+  );
+  for (const row of original.changes)
+    assert.ok(original.source.displayExplanationIds.includes(row.id));
+  for (const placements of Object.values(sample.summary.summary.axisPlacements))
+    for (const row of placements) row.mode = "REFERENCE";
+  assert.equal(modelOf(sample).changes.length, 0);
+  assert.equal(modelOf(sample).source.detail, sample.detail);
+});
+
+test("overlapping time ranges never merge distinct explanations or comparison bases", () => {
+  const sample = structuredClone(samples.reference);
+  const rows = sample.detail.detail.explanations.filter((row) =>
+    modelOf(sample).changes.some((x) => x.id === row.id),
+  );
+  assert.ok(rows.length > 1);
+  rows[1].timeRange = structuredClone(rows[0].timeRange);
+  const model = modelOf(sample);
+  assert.ok(model.changes.some((row) => row.id === rows[0].id));
+  assert.ok(model.changes.some((row) => row.id === rows[1].id));
+  const mixed = model.changes.find((row) => row.bases.length > 1);
+  assert.ok(mixed);
+  assert.equal(
+    new Set(mixed.bases.map((x) => x.basis)).size,
+    mixed.bases.length,
+  );
+});
+
+test("reentry time without later confirmation stays uncertain; continuity gaps never mean exercise ended", () => {
+  const sample = structuredClone(samples.reference);
+  const candidate = sample.detail.detail.explanations.find(
+    (x) =>
+      x.type === "RECOVERY_EXAMPLE" &&
+      modelOf(sample).changes.some((row) => row.id === x.id),
+  );
+  assert.ok(candidate);
+  candidate.facts.reentrySeconds = 1.3;
+  candidate.facts.confirmedSeconds = null;
+  assert.match(
+    modelOf(sample).changes.find((row) => row.id === candidate.id).text,
+    /유지했는지는 알기 어려워요/,
+  );
+  candidate.facts.confirmedSeconds = 1.8;
+  assert.match(
+    modelOf(sample).changes.find((row) => row.id === candidate.id).text,
+    /잠시 유지된 것으로/,
+  );
+  const segment = modelOf(sample).segments[0];
+  assert.ok(
+    segment.timing.some((row) => row.label.includes("알기 어려웠던 시간")),
+  );
+});

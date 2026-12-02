@@ -1,0 +1,52 @@
+{
+  "completed": {
+    "jobStatus": "COMPLETED",
+    "score": null,
+    "narrativeStatus": "READY",
+    "referenceStatus": "NOT_REQUESTED",
+    "algorithmVersion": "plank-research-v1+sha256.f274c30e83da1ccd825550b281df9b2b333189b67a5032af678e15ba6a844e2b",
+    "summaryMode": "LINKED_OBSERVATION",
+    "evidenceCount": 370,
+    "controlledMissingArchive": false
+  },
+  "reference": {
+    "jobStatus": "COMPLETED",
+    "score": null,
+    "narrativeStatus": "READY",
+    "referenceStatus": "AVAILABLE_ON_OBSERVED_CHANNELS",
+    "algorithmVersion": "plank-research-v1+sha256.7c0cb4be1457fc5f2954be7ebf4c83beebf9099f80b964037ec83525dff029ab",
+    "summaryMode": "LINKED_OBSERVATION",
+    "evidenceCount": 339,
+    "controlledMissingArchive": false
+  },
+  "reference-withheld": {
+    "jobStatus": "COMPLETED",
+    "score": null,
+    "narrativeStatus": "READY",
+    "referenceStatus": "WITHHELD",
+    "algorithmVersion": "plank-research-v1+sha256.f274c30e83da1ccd825550b281df9b2b333189b67a5032af678e15ba6a844e2b",
+    "summaryMode": "LINKED_OBSERVATION",
+    "evidenceCount": 374,
+    "controlledMissingArchive": false
+  },
+  "not-comparable": {
+    "jobStatus": "NOT_COMPARABLE",
+    "score": null,
+    "narrativeStatus": "READY",
+    "referenceStatus": "WITHHELD",
+    "algorithmVersion": "plank-research-v1+sha256.7c0cb4be1457fc5f2954be7ebf4c83beebf9099f80b964037ec83525dff029ab",
+    "summaryMode": "OBSERVATION_WITHHELD",
+    "evidenceCount": 15,
+    "controlledMissingArchive": false
+  },
+  "response-only": {
+    "jobStatus": "COMPLETED",
+    "score": null,
+    "narrativeStatus": "RESPONSE_ONLY",
+    "referenceStatus": "NOT_REQUESTED",
+    "algorithmVersion": "plank-research-v1+sha256.f274c30e83da1ccd825550b281df9b2b333189b67a5032af678e15ba6a844e2b",
+    "summaryMode": "RESPONSE_SUMMARY",
+    "evidenceCount": 41,
+    "controlledMissingArchive": true
+  }
+}

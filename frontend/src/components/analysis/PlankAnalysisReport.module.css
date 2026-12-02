@@ -409,3 +409,181 @@
   border: 1px solid var(--line, #deded6);
   color: var(--ink, #202923);
 }
+
+.narrative {
+  display: grid;
+  gap: 24px;
+}
+.narrativeIntro h2 {
+  margin-top: 0;
+}
+.narrativeList {
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.8;
+}
+.narrativeList > li {
+  margin-bottom: 12px;
+  scroll-margin-top: 100px;
+}
+.narrativeList p {
+  margin: 0 0 6px;
+}
+.narrativeLink {
+  color: var(--forest);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font: inherit;
+  cursor: pointer;
+}
+.narrativeTag {
+  color: var(--extra-6);
+}
+.narrativeLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.userReport {
+  display: grid;
+  gap: 24px;
+}
+.userSummary {
+  display: block;
+  text-align: left;
+  padding: 28px 32px;
+}
+.userSummary h2 {
+  margin: 0 0 12px;
+  font-size: 22px;
+}
+.userSummary p {
+  margin: 8px 0;
+  line-height: 1.7;
+}
+.userLead {
+  font-size: 20px;
+  font-weight: 600;
+}
+.userFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+  margin: 16px 0;
+}
+.userFacts span {
+  display: block;
+  color: var(--extra-6);
+  font-size: 14px;
+}
+.userFacts strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 24px;
+}
+.userAxes {
+  align-items: start;
+}
+.userCard {
+  padding: 24px;
+  min-width: 0;
+}
+.userCard h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+  font-size: 20px;
+}
+.userHighlight {
+  display: block;
+  font-size: 21px;
+  line-height: 1.5;
+  color: var(--forest);
+}
+.userCard p {
+  margin: 12px 0 0;
+  font-size: 15px;
+  line-height: 1.8;
+}
+.userNotice {
+  padding: 12px 16px;
+  border-left: 3px solid var(--lime);
+  background: var(--extra-12);
+}
+.userNext h2 {
+  margin-top: 0;
+  font-size: 22px;
+}
+.userNext li,
+.userReport .disclosureBody li {
+  margin-bottom: 10px;
+  line-height: 1.8;
+}
+.userCompare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.userCompare section {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.userCompare h4 {
+  margin: 0 0 8px;
+}
+.userCompare p {
+  margin: 6px 0;
+}
+.supportTimes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  list-style: none;
+  padding: 0;
+}
+.supportTimes strong {
+  color: var(--forest);
+  font-size: 24px;
+}
+.postureArea {
+  padding: 28px;
+  margin-bottom: 24px;
+}
+.postureArea h2 {
+  margin: 0 0 16px;
+  font-size: 22px;
+}
+.postureArea > p {
+  line-height: 1.8;
+  margin: 10px 0;
+}
+.observationList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: 0;
+  list-style: none;
+}
+.observationList > li {
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+  line-height: 1.8;
+}
+.observationList p {
+  margin: 6px 0;
+}
+@media (max-width: 680px) {
+  .userAxes,
+  .observationList,
+  .userCompare {
+    grid-template-columns: 1fr;
+  }
+  .userSummary {
+    padding: 20px;
+  }
+  .postureArea {
+    padding: 20px;
+  }
+}

@@ -1,0 +1,1445 @@
+{
+  "status": "READY",
+  "analysisId": "beafe7f6-2ad3-4ee2-a68f-d96bb8ec7bef",
+  "algorithmVersion": "plank-research-v1+sha256.7c0cb4be1457fc5f2954be7ebf4c83beebf9099f80b964037ec83525dff029ab",
+  "resultSha256": "ce4981b857ad34479f54abdd7ac964f4374c34e3d4295ef28ed60ad8365dd828",
+  "schema": "motionbook.plank.performance-narrative.v1",
+  "evidenceLink": {
+    "otherFiles": "TRUSTED_RUN_DIRECTORY_WITH_CROSS_CHECKED_PROVENANCE_NOT_RESPONSE_DIGESTED",
+    "reason": null,
+    "status": "BOUND_TO_SERVER_RUN",
+    "verifiedAgainstResponse": [
+      "EVENT_CANDIDATES",
+      "FEATURE_TIMELINE",
+      "REFERENCE_DEFINITIONS",
+      "SETS",
+      "SUPPORT_TIMELINE"
+    ]
+  },
+  "detail": {
+    "evidence": {
+      "ev-0c994a9f1e71dfdccb1c789affd357e5b9bdaa7b449e8bf02d54379ccaf1992c": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "dataRows": [
+            361,
+            362,
+            363,
+            364,
+            365,
+            366,
+            367,
+            368,
+            369,
+            370,
+            371,
+            372,
+            373,
+            374,
+            375,
+            376,
+            377,
+            378,
+            379,
+            380,
+            381,
+            382,
+            383,
+            384,
+            385,
+            386,
+            387,
+            388,
+            389,
+            390,
+            391,
+            392,
+            393,
+            394,
+            395,
+            396,
+            397,
+            398,
+            399,
+            400,
+            401,
+            402,
+            403,
+            404,
+            405,
+            406,
+            407,
+            408,
+            409,
+            410,
+            411,
+            412,
+            413,
+            414,
+            415,
+            416,
+            417,
+            418,
+            419,
+            420,
+            421,
+            422,
+            423,
+            424,
+            425,
+            426,
+            427,
+            428,
+            429,
+            430,
+            431,
+            432
+          ]
+        },
+        "source": "posture.csv",
+        "sourceSha256": "1e8fbee2805beb8768df709bd406b4f107034176fa8954da4ca2c8bc0672c638"
+      },
+      "ev-1898c2e852d50629af4f0fdabbc3451d7b2ef545fee6b1506de52e2ded7f9bca": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "dataRows": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49,
+            50,
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63,
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72
+          ]
+        },
+        "source": "frames.csv",
+        "sourceSha256": "aab739b438a645837bd326d9ff4785930e5eb944d08b92cd8ad555dec2e9d105"
+      },
+      "ev-38dfa117afb22466d8ee2312c3aefb262fe9432fab96e09737bf979a8e9fc327": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "dataRows": [
+            217,
+            218,
+            219,
+            220,
+            221,
+            222,
+            223,
+            224,
+            225,
+            226,
+            227,
+            228,
+            229,
+            230,
+            231,
+            232,
+            233,
+            234,
+            235,
+            236,
+            237,
+            238,
+            239,
+            240,
+            241,
+            242,
+            243,
+            244,
+            245,
+            246,
+            247,
+            248,
+            249,
+            250,
+            251,
+            252,
+            253,
+            254,
+            255,
+            256,
+            257,
+            258,
+            259,
+            260,
+            261,
+            262,
+            263,
+            264,
+            265,
+            266,
+            267,
+            268,
+            269,
+            270,
+            271,
+            272,
+            273,
+            274,
+            275,
+            276,
+            277,
+            278,
+            279,
+            280,
+            281,
+            282,
+            283,
+            284,
+            285,
+            286,
+            287,
+            288
+          ]
+        },
+        "source": "posture.csv",
+        "sourceSha256": "1e8fbee2805beb8768df709bd406b4f107034176fa8954da4ca2c8bc0672c638"
+      },
+      "ev-39b792bdf09efaf3c4f1a5b2018f7a337172e1e1d72fa65f45a22cafffe92d7d": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "dataRows": [
+            577,
+            578,
+            579,
+            580,
+            581,
+            582,
+            583,
+            584,
+            585,
+            586,
+            587,
+            588,
+            589,
+            590,
+            591,
+            592,
+            593,
+            594,
+            595,
+            596,
+            597,
+            598,
+            599,
+            600,
+            601,
+            602,
+            603,
+            604,
+            605,
+            606,
+            607,
+            608,
+            609,
+            610,
+            611,
+            612,
+            613,
+            614,
+            615,
+            616,
+            617,
+            618,
+            619,
+            620,
+            621,
+            622,
+            623,
+            624,
+            625,
+            626,
+            627,
+            628,
+            629,
+            630,
+            631,
+            632,
+            633,
+            634,
+            635,
+            636,
+            637,
+            638,
+            639,
+            640,
+            641,
+            642,
+            643,
+            644,
+            645,
+            646,
+            647,
+            648
+          ]
+        },
+        "source": "posture.csv",
+        "sourceSha256": "1e8fbee2805beb8768df709bd406b4f107034176fa8954da4ca2c8bc0672c638"
+      },
+      "ev-3b483028c33ef5cc42668d401c91e6596884a351d773520ba71048cf2e8ddd89": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "dataRows": [
+            433,
+            434,
+            435,
+            436,
+            437,
+            438,
+            439,
+            440,
+            441,
+            442,
+            443,
+            444,
+            445,
+            446,
+            447,
+            448,
+            449,
+            450,
+            451,
+            452,
+            453,
+            454,
+            455,
+            456,
+            457,
+            458,
+            459,
+            460,
+            461,
+            462,
+            463,
+            464,
+            465,
+            466,
+            467,
+            468,
+            469,
+            470,
+            471,
+            472,
+            473,
+            474,
+            475,
+            476,
+            477,
+            478,
+            479,
+            480,
+            481,
+            482,
+            483,
+            484,
+            485,
+            486,
+            487,
+            488,
+            489,
+            490,
+            491,
+            492,
+            493,
+            494,
+            495,
+            496,
+            497,
+            498,
+            499,
+            500,
+            501,
+            502,
+            503,
+            504
+          ]
+        },
+        "source": "posture.csv",
+        "sourceSha256": "1e8fbee2805beb8768df709bd406b4f107034176fa8954da4ca2c8bc0672c638"
+      },
+      "ev-445e1df10fe7b781f52a0d3f2382525d502f5183574930ea839e2a110115b238": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "dataRows": [
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            82,
+            83,
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99,
+            100,
+            101,
+            102,
+            103,
+            104,
+            105,
+            106,
+            107,
+            108,
+            109,
+            110,
+            111,
+            112,
+            113,
+            114,
+            115,
+            116,
+            117,
+            118,
+            119,
+            120,
+            121,
+            122,
+            123,
+            124,
+            125,
+            126,
+            127,
+            128,
+            129,
+            130,
+            131,
+            132,
+            133,
+            134,
+            135,
+            136,
+            137,
+            138,
+            139,
+            140,
+            141,
+            142,
+            143,
+            144
+          ]
+        },
+        "source": "posture.csv",
+        "sourceSha256": "1e8fbee2805beb8768df709bd406b4f107034176fa8954da4ca2c8bc0672c638"
+      },
+      "ev-745316f2f1c8f967cd6cb2b4129129d9d978ed2377bb948abae8b5c24fccba67": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "dataRows": [
+            289,
+            290,
+            291,
+            292,
+            293,
+            294,
+            295,
+            296,
+            297,
+            298,
+            299,
+            300,
+            301,
+            302,
+            303,
+            304,
+            305,
+            306,
+            307,
+            308,
+            309,
+            310,
+            311,
+            312,
+            313,
+            314,
+            315,
+            316,
+            317,
+            318,
+            319,
+            320,
+            321,
+            322,
+            323,
+            324,
+            325,
+            326,
+            327,
+            328,
+            329,
+            330,
+            331,
+            332,
+            333,
+            334,
+            335,
+            336,
+            337,
+            338,
+            339,
+            340,
+            341,
+            342,
+            343,
+            344,
+            345,
+            346,
+            347,
+            348,
+            349,
+            350,
+            351,
+            352,
+            353,
+            354,
+            355,
+            356,
+            357,
+            358,
+            359,
+            360
+          ]
+        },
+        "source": "posture.csv",
+        "sourceSha256": "1e8fbee2805beb8768df709bd406b4f107034176fa8954da4ca2c8bc0672c638"
+      },
+      "ev-8e5a90d924c7a0f82e1cdd424c4bf4d9b4fbc29068a3867cabe14b78a7ba6fa1": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "jsonPointer": "/plankDetails/mandatoryHolds/0"
+        },
+        "source": "response",
+        "sourceSha256": "501c97c1ef6b0ebf70dcc48ea8ae889abe89fef3b06317482627f3f320afade2",
+        "upstreamReference": {
+          "artifactKey": "REFERENCE_DEFINITIONS",
+          "selector": {
+            "reference": "expert"
+          }
+        }
+      },
+      "ev-b32dfca41875fcdcde13848fc257b70df6874d1edc9603c708078ad2bf0914a4": {
+        "level": "REFERENCE_COMPARISON",
+        "locator": {
+          "jsonPointer": "/plankDetails/referenceComparison/comparisonStatus"
+        },
+        "source": "response",
+        "sourceSha256": "501c97c1ef6b0ebf70dcc48ea8ae889abe89fef3b06317482627f3f320afade2"
+      },
+      "ev-bb70e74eb83cb9bfe12be12624a571ec2b346db09452689923516443e6162de1": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "jsonPointer": "/plankDetails/mandatoryHolds/1"
+        },
+        "source": "response",
+        "sourceSha256": "501c97c1ef6b0ebf70dcc48ea8ae889abe89fef3b06317482627f3f320afade2",
+        "upstreamReference": {
+          "artifactKey": "SUPPORT_TIMELINE",
+          "selector": {}
+        }
+      },
+      "ev-d269b67bfd0f28c2b7bf51d61077abbadac6a33038a0c589845b72ca868600f9": {
+        "level": "RUN_OUTCOME",
+        "locator": {
+          "jsonPointer": "/plankDetails/observationStatus"
+        },
+        "source": "response",
+        "sourceSha256": "501c97c1ef6b0ebf70dcc48ea8ae889abe89fef3b06317482627f3f320afade2"
+      },
+      "ev-d367d28d1d7c54b8ff72b6b1af941b0bfedd7019f1e710353213beea26600fbf": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "dataRows": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49,
+            50,
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63,
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72
+          ]
+        },
+        "source": "posture.csv",
+        "sourceSha256": "1e8fbee2805beb8768df709bd406b4f107034176fa8954da4ca2c8bc0672c638"
+      },
+      "ev-e3d5e80688749070e07f583e774c915fd78f206707b9df5c759f0cd927e90886": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "dataRows": [
+            145,
+            146,
+            147,
+            148,
+            149,
+            150,
+            151,
+            152,
+            153,
+            154,
+            155,
+            156,
+            157,
+            158,
+            159,
+            160,
+            161,
+            162,
+            163,
+            164,
+            165,
+            166,
+            167,
+            168,
+            169,
+            170,
+            171,
+            172,
+            173,
+            174,
+            175,
+            176,
+            177,
+            178,
+            179,
+            180,
+            181,
+            182,
+            183,
+            184,
+            185,
+            186,
+            187,
+            188,
+            189,
+            190,
+            191,
+            192,
+            193,
+            194,
+            195,
+            196,
+            197,
+            198,
+            199,
+            200,
+            201,
+            202,
+            203,
+            204,
+            205,
+            206,
+            207,
+            208,
+            209,
+            210,
+            211,
+            212,
+            213,
+            214,
+            215,
+            216
+          ]
+        },
+        "source": "posture.csv",
+        "sourceSha256": "1e8fbee2805beb8768df709bd406b4f107034176fa8954da4ca2c8bc0672c638"
+      },
+      "ev-eb3ccfcc99ac71456195b255791cc46afac09ed0a41d0d10f3f6c1153b0f4ca3": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "dataRows": [
+            649,
+            650,
+            651,
+            652,
+            653,
+            654,
+            655,
+            656,
+            657,
+            658,
+            659,
+            660,
+            661,
+            662,
+            663,
+            664,
+            665,
+            666,
+            667,
+            668,
+            669,
+            670,
+            671,
+            672,
+            673,
+            674,
+            675,
+            676,
+            677,
+            678,
+            679,
+            680,
+            681,
+            682,
+            683,
+            684,
+            685,
+            686,
+            687,
+            688,
+            689,
+            690,
+            691,
+            692,
+            693,
+            694,
+            695,
+            696,
+            697,
+            698,
+            699,
+            700,
+            701,
+            702,
+            703,
+            704,
+            705,
+            706,
+            707,
+            708,
+            709,
+            710,
+            711,
+            712,
+            713,
+            714,
+            715,
+            716,
+            717,
+            718,
+            719,
+            720
+          ]
+        },
+        "source": "posture.csv",
+        "sourceSha256": "1e8fbee2805beb8768df709bd406b4f107034176fa8954da4ca2c8bc0672c638"
+      },
+      "ev-ee6114ef0ffd07e518ca743af83787f5caf04e73791a2b8fdf816cfd13cf7a10": {
+        "level": "HELD_IN_SOURCE",
+        "locator": {
+          "dataRows": [
+            505,
+            506,
+            507,
+            508,
+            509,
+            510,
+            511,
+            512,
+            513,
+            514,
+            515,
+            516,
+            517,
+            518,
+            519,
+            520,
+            521,
+            522,
+            523,
+            524,
+            525,
+            526,
+            527,
+            528,
+            529,
+            530,
+            531,
+            532,
+            533,
+            534,
+            535,
+            536,
+            537,
+            538,
+            539,
+            540,
+            541,
+            542,
+            543,
+            544,
+            545,
+            546,
+            547,
+            548,
+            549,
+            550,
+            551,
+            552,
+            553,
+            554,
+            555,
+            556,
+            557,
+            558,
+            559,
+            560,
+            561,
+            562,
+            563,
+            564,
+            565,
+            566,
+            567,
+            568,
+            569,
+            570,
+            571,
+            572,
+            573,
+            574,
+            575,
+            576
+          ]
+        },
+        "source": "posture.csv",
+        "sourceSha256": "1e8fbee2805beb8768df709bd406b4f107034176fa8954da4ca2c8bc0672c638"
+      }
+    },
+    "evidenceLink": {
+      "otherFiles": "TRUSTED_RUN_DIRECTORY_WITH_CROSS_CHECKED_PROVENANCE_NOT_RESPONSE_DIGESTED",
+      "reason": null,
+      "status": "BOUND_TO_SERVER_RUN",
+      "verifiedAgainstResponse": [
+        "EVENT_CANDIDATES",
+        "FEATURE_TIMELINE",
+        "REFERENCE_DEFINITIONS",
+        "SETS",
+        "SUPPORT_TIMELINE"
+      ]
+    },
+    "explanations": [
+      {
+        "availability": "WITHHELD",
+        "axis": "continuity",
+        "evidenceIds": [
+          "ev-d269b67bfd0f28c2b7bf51d61077abbadac6a33038a0c589845b72ca868600f9"
+        ],
+        "facts": {},
+        "featureDependencies": [],
+        "id": "ex-ad521762ca576e5bfa11525674191c88428ffa9efcb7e3fc737286bc2d0b2bf2",
+        "limitations": [
+          "NO_PERSON_OBSERVED"
+        ],
+        "presentation": {
+          "ko": "영상에서 플랭크 지지 구간 후보를 확인할 만큼 관측이 충분하지 않았습니다."
+        },
+        "referenceBases": [],
+        "setCandidateId": null,
+        "subject": "continuity",
+        "timeRange": {
+          "endBound": "NOT_EXPORTED",
+          "endSeconds": null,
+          "startSeconds": null
+        },
+        "type": "OBSERVATION_INSUFFICIENT"
+      }
+    ],
+    "featureContext": {
+      "catalog": [
+        {
+          "dependencyGroup": "shoulder-hip-ankle",
+          "derivedFrom": [],
+          "feature": "q",
+          "joints": [
+            "shoulder",
+            "hip",
+            "ankle"
+          ],
+          "label": "골반의 횡방향 상대 위치"
+        },
+        {
+          "dependencyGroup": "shoulder-hip-ankle",
+          "derivedFrom": [],
+          "feature": "u",
+          "joints": [
+            "shoulder",
+            "hip",
+            "ankle"
+          ],
+          "label": "골반의 종방향 상대 위치"
+        },
+        {
+          "dependencyGroup": "shoulder-hip-ankle",
+          "derivedFrom": [
+            "q",
+            "u"
+          ],
+          "feature": "alignment_deg",
+          "joints": [
+            "shoulder",
+            "hip",
+            "ankle"
+          ],
+          "label": "전신 정렬 영상각"
+        },
+        {
+          "dependencyGroup": "shoulder-hip-knee",
+          "derivedFrom": [],
+          "feature": "thetaHip",
+          "joints": [
+            "shoulder",
+            "hip",
+            "knee"
+          ],
+          "label": "고관절 영상각"
+        },
+        {
+          "dependencyGroup": "shoulder-elbow-wrist",
+          "derivedFrom": [],
+          "feature": "elbow_deg",
+          "joints": [
+            "shoulder",
+            "elbow",
+            "wrist"
+          ],
+          "label": "팔꿈치 영상각"
+        }
+      ],
+      "dependencyGroups": [],
+      "interpretationScope": "SHARED_OBSERVATION_INPUTS",
+      "representativeSelection": {
+        "byExplanationId": {},
+        "featureOrder": [
+          "q",
+          "u",
+          "alignment_deg",
+          "thetaHip",
+          "elbow_deg"
+        ],
+        "order": [
+          "DESCENDING_DIRECT_SAMPLE_COUNT",
+          "EARLIEST_FRAME",
+          "MODEL_SIDE",
+          "EXISTING_FEATURE_ORDER"
+        ],
+        "purpose": "DISPLAY_COVERAGE"
+      },
+      "samples": [],
+      "schema": "motionbook.plank.feature-context.v1",
+      "sharedSampleRelations": []
+    },
+    "nextAttemptChecks": [
+      {
+        "evidenceIds": [
+          "ev-d269b67bfd0f28c2b7bf51d61077abbadac6a33038a0c589845b72ca868600f9"
+        ],
+        "explanationId": "ex-ad521762ca576e5bfa11525674191c88428ffa9efcb7e3fc737286bc2d0b2bf2",
+        "kind": "CHECK_OBSERVABILITY",
+        "presentation": {
+          "ko": "영상에서 전완, 몸통, 다리가 함께 보이는지 확인해 보세요."
+        },
+        "timeRange": {
+          "endBound": "NOT_EXPORTED",
+          "endSeconds": null,
+          "startSeconds": null
+        }
+      }
+    ],
+    "performanceNarrative": {
+      "detail": {
+        "feedbackSourceIndexesByDisplayIndex": {
+          "0": [
+            0
+          ]
+        },
+        "interpretationLimits": [
+          "SELECTED_SAMPLES_ONLY",
+          "SUPPORT_CANDIDATES_ARE_VIDEO_OBSERVATIONS",
+          "SHARED_INPUTS_ARE_NOT_INDEPENDENT_EVENTS",
+          "DISPLAY_ORDER_DOES_NOT_ESTABLISH_PHYSICAL_ORDER_OR_CAUSE"
+        ],
+        "itemsById": {
+          "ex-ad521762ca576e5bfa11525674191c88428ffa9efcb7e3fc737286bc2d0b2bf2": {
+            "explanationIds": [
+              "ex-ad521762ca576e5bfa11525674191c88428ffa9efcb7e3fc737286bc2d0b2bf2"
+            ],
+            "referenceBases": [],
+            "setCandidateId": null,
+            "timeRangeFromExplanationId": "ex-ad521762ca576e5bfa11525674191c88428ffa9efcb7e3fc737286bc2d0b2bf2"
+          }
+        },
+        "scope": {
+          "analysisId": "beafe7f6-2ad3-4ee2-a68f-d96bb8ec7bef",
+          "archiveSha256": "da28fd47cc1ee8e63ec1b6ffd78ad4a213d1f0c40095bb3da59aefa380003e72"
+        },
+        "selection": {
+          "method": "EXISTING_REPRESENTATIVE_SAMPLES_OR_RECORDED_ANCHORS",
+          "representativeSelectionPointer": null
+        }
+      },
+      "schema": "motionbook.plank.performance-narrative.v1",
+      "summary": {
+        "axisPlacements": {
+          "alignment": [],
+          "continuity": [
+            {
+              "itemId": "ex-ad521762ca576e5bfa11525674191c88428ffa9efcb7e3fc737286bc2d0b2bf2",
+              "mode": "DISPLAY"
+            }
+          ],
+          "recovery": [],
+          "stability": []
+        },
+        "detailItemIdsInTimeOrder": [],
+        "feedbackCheckIndexesByCategory": {
+          "CONFIRM_UNRESOLVED_FINDING": [],
+          "IMPROVE_CAPTURE_OR_OBSERVATION": [
+            0
+          ],
+          "REVIEW_OBSERVED_PERFORMANCE": []
+        },
+        "mode": "OBSERVATION_WITHHELD",
+        "overview": {
+          "explanationIds": [
+            "ex-ad521762ca576e5bfa11525674191c88428ffa9efcb7e3fc737286bc2d0b2bf2"
+          ],
+          "ko": null
+        },
+        "presentationByItemId": {
+          "ex-ad521762ca576e5bfa11525674191c88428ffa9efcb7e3fc737286bc2d0b2bf2": {
+            "presentationFromExplanationId": "ex-ad521762ca576e5bfa11525674191c88428ffa9efcb7e3fc737286bc2d0b2bf2"
+          }
+        },
+        "preservedHoldsPointer": "/preservedHolds",
+        "uncertaintyExplanationIds": [
+          "ex-ad521762ca576e5bfa11525674191c88428ffa9efcb7e3fc737286bc2d0b2bf2"
+        ]
+      }
+    },
+    "preservedHolds": [
+      {
+        "evidenceId": "ev-8e5a90d924c7a0f82e1cdd424c4bf4d9b4fbc29068a3867cabe14b78a7ba6fa1",
+        "original": {
+          "axis": "alignment",
+          "basis": "expert",
+          "evidence": {
+            "artifactKey": "REFERENCE_DEFINITIONS",
+            "selector": {
+              "reference": "expert"
+            }
+          },
+          "reason": "NO_COMPARABLE_USER_REFERENCE_CHANNELS"
+        }
+      },
+      {
+        "evidenceId": "ev-bb70e74eb83cb9bfe12be12624a571ec2b346db09452689923516443e6162de1",
+        "original": {
+          "axis": "continuity",
+          "evidence": {
+            "artifactKey": "SUPPORT_TIMELINE",
+            "selector": {}
+          },
+          "reason": "NO_PERSON_OBSERVED"
+        }
+      },
+      {
+        "evidenceId": "ev-1898c2e852d50629af4f0fdabbc3451d7b2ef545fee6b1506de52e2ded7f9bca",
+        "original": {
+          "reason": "NO_DETECTION",
+          "set_id": "",
+          "state": "UNOBSERVABLE"
+        }
+      },
+      {
+        "evidenceId": "ev-38dfa117afb22466d8ee2312c3aefb262fe9432fab96e09737bf979a8e9fc327",
+        "original": {
+          "feature": "alignment_deg",
+          "hold_reasons": [
+            "IDENTITY_WITHHELD"
+          ],
+          "set_id": "",
+          "side": "L",
+          "stability": "OBSERVATION_UNCERTAIN",
+          "trust": "HELD_DEPENDENCY"
+        }
+      },
+      {
+        "evidenceId": "ev-745316f2f1c8f967cd6cb2b4129129d9d978ed2377bb948abae8b5c24fccba67",
+        "original": {
+          "feature": "elbow_deg",
+          "hold_reasons": [
+            "IDENTITY_WITHHELD"
+          ],
+          "set_id": "",
+          "side": "L",
+          "stability": "OBSERVATION_UNCERTAIN",
+          "trust": "HELD_DEPENDENCY"
+        }
+      },
+      {
+        "evidenceId": "ev-d367d28d1d7c54b8ff72b6b1af941b0bfedd7019f1e710353213beea26600fbf",
+        "original": {
+          "feature": "q",
+          "hold_reasons": [
+            "IDENTITY_WITHHELD"
+          ],
+          "set_id": "",
+          "side": "L",
+          "stability": "OBSERVATION_UNCERTAIN",
+          "trust": "HELD_DEPENDENCY"
+        }
+      },
+      {
+        "evidenceId": "ev-e3d5e80688749070e07f583e774c915fd78f206707b9df5c759f0cd927e90886",
+        "original": {
+          "feature": "thetaHip",
+          "hold_reasons": [
+            "IDENTITY_WITHHELD"
+          ],
+          "set_id": "",
+          "side": "L",
+          "stability": "OBSERVATION_UNCERTAIN",
+          "trust": "HELD_DEPENDENCY"
+        }
+      },
+      {
+        "evidenceId": "ev-445e1df10fe7b781f52a0d3f2382525d502f5183574930ea839e2a110115b238",
+        "original": {
+          "feature": "u",
+          "hold_reasons": [
+            "IDENTITY_WITHHELD"
+          ],
+          "set_id": "",
+          "side": "L",
+          "stability": "OBSERVATION_UNCERTAIN",
+          "trust": "HELD_DEPENDENCY"
+        }
+      },
+      {
+        "evidenceId": "ev-39b792bdf09efaf3c4f1a5b2018f7a337172e1e1d72fa65f45a22cafffe92d7d",
+        "original": {
+          "feature": "alignment_deg",
+          "hold_reasons": [
+            "IDENTITY_WITHHELD"
+          ],
+          "set_id": "",
+          "side": "R",
+          "stability": "OBSERVATION_UNCERTAIN",
+          "trust": "HELD_DEPENDENCY"
+        }
+      },
+      {
+        "evidenceId": "ev-eb3ccfcc99ac71456195b255791cc46afac09ed0a41d0d10f3f6c1153b0f4ca3",
+        "original": {
+          "feature": "elbow_deg",
+          "hold_reasons": [
+            "IDENTITY_WITHHELD"
+          ],
+          "set_id": "",
+          "side": "R",
+          "stability": "OBSERVATION_UNCERTAIN",
+          "trust": "HELD_DEPENDENCY"
+        }
+      },
+      {
+        "evidenceId": "ev-0c994a9f1e71dfdccb1c789affd357e5b9bdaa7b449e8bf02d54379ccaf1992c",
+        "original": {
+          "feature": "q",
+          "hold_reasons": [
+            "IDENTITY_WITHHELD"
+          ],
+          "set_id": "",
+          "side": "R",
+          "stability": "OBSERVATION_UNCERTAIN",
+          "trust": "HELD_DEPENDENCY"
+        }
+      },
+      {
+        "evidenceId": "ev-ee6114ef0ffd07e518ca743af83787f5caf04e73791a2b8fdf816cfd13cf7a10",
+        "original": {
+          "feature": "thetaHip",
+          "hold_reasons": [
+            "IDENTITY_WITHHELD"
+          ],
+          "set_id": "",
+          "side": "R",
+          "stability": "OBSERVATION_UNCERTAIN",
+          "trust": "HELD_DEPENDENCY"
+        }
+      },
+      {
+        "evidenceId": "ev-3b483028c33ef5cc42668d401c91e6596884a351d773520ba71048cf2e8ddd89",
+        "original": {
+          "feature": "u",
+          "hold_reasons": [
+            "IDENTITY_WITHHELD"
+          ],
+          "set_id": "",
+          "side": "R",
+          "stability": "OBSERVATION_UNCERTAIN",
+          "trust": "HELD_DEPENDENCY"
+        }
+      }
+    ],
+    "schema": "motionbook.plank.performance-explanation.v1",
+    "sourceFiles": {
+      "events.csv": "15f145f1b40d78195ebcd07e81f8e73434e7b00c9af754845c939b1c45eda3ab",
+      "features.jsonl": "af8256483c4b6230d2f27bc2d288d158a8d38f4ba8e84be050021c7e360e8122",
+      "frames.csv": "aab739b438a645837bd326d9ff4785930e5eb944d08b92cd8ad555dec2e9d105",
+      "inference.json": "94e516f848bd44ed23b20f9b83162b9aadbacbb6cd332feb9c539bd38d2701c3",
+      "posture.csv": "1e8fbee2805beb8768df709bd406b4f107034176fa8954da4ca2c8bc0672c638",
+      "raw-pose.jsonl": "ada6e900cfc35fa6d89f2466ec1a805adbd2c64e20fb7a2fba0f1960329dd810",
+      "references.csv": "303afc97e97f2b6d526a62d51037b6428bdf2e1643602c142f1c2ead4a829ffb",
+      "response": "501c97c1ef6b0ebf70dcc48ea8ae889abe89fef3b06317482627f3f320afade2",
+      "result.json": "ce4981b857ad34479f54abdd7ac964f4374c34e3d4295ef28ed60ad8365dd828",
+      "sets.csv": "0da7163ee0916971f405ab4412fcd69861395d2b2b502e34df314a6f47f638d5",
+      "summary.json": "43898b64d853eb60d5318a9de7a1b37a0b7e56f07731ebfc6815364078a29058",
+      "tracking.jsonl": "83fb6a54ef484adb61c9e92a566577fd436857c8ef98ae29d0febab28d1faca2"
+    },
+    "sourceIdentity": {
+      "algorithmVersion": "plank-research-v1+sha256.7c0cb4be1457fc5f2954be7ebf4c83beebf9099f80b964037ec83525dff029ab",
+      "analysisId": "beafe7f6-2ad3-4ee2-a68f-d96bb8ec7bef",
+      "archiveSchema": "motionbook-plank-research-v1",
+      "archiveSha256": "da28fd47cc1ee8e63ec1b6ffd78ad4a213d1f0c40095bb3da59aefa380003e72",
+      "jobStatus": "NOT_COMPARABLE",
+      "modelCheckpointSha256": "eb3bb8268828aeaf515cec23a4bfafd793944a86fe9af94ba7823609c14522a9",
+      "observationMode": "FRESH_YOLO_INFERENCE",
+      "observationStatus": "NO_PERSON_OBSERVED",
+      "resultKind": "OBSERVATION",
+      "score": null,
+      "videoSha256": "37a30ca0d1a9e43c765beb004e251eeb9c1e2d3364a110921b1fa0791e6478d0"
+    },
+    "sourceMode": "SERVICE_RESPONSE_WITH_SAME_RUN_ARCHIVE",
+    "temporalRelations": {
+      "detail": {
+        "existingReferenceCandidatesByEvidenceId": {},
+        "relations": []
+      },
+      "schema": "motionbook.plank.temporal-relations.v1",
+      "scope": {
+        "analysisId": "beafe7f6-2ad3-4ee2-a68f-d96bb8ec7bef",
+        "archiveSha256": "da28fd47cc1ee8e63ec1b6ffd78ad4a213d1f0c40095bb3da59aefa380003e72"
+      },
+      "summary": {
+        "continuityWithheldExplanationIds": [],
+        "displaySpanExplanationIds": [],
+        "focusSupportWithheldExplanationIds": [],
+        "researchRepresentationExplanationIds": []
+      },
+      "timeEvidenceLimits": [
+        "DISPLAY_SAMPLES_ARE_NOT_ONSET_OR_CONFIRMATION_TIMES",
+        "WINDOW_MEMBER_FRAMES_AND_RESULT_AVAILABILITY_TIME_NOT_EXPORTED",
+        "SHARED_OBSERVATIONS_DO_NOT_ESTABLISH_INDEPENDENT_OR_IDENTICAL_EVENTS"
+      ]
+    },
+    "unavailableInSource": [
+      "RESEARCH_TEMPORAL_REPRESENTATION_COMPARISON",
+      "INDEPENDENT_HUMAN_TRUTH",
+      "RESEARCH_EVENT_RELATION_GRAPH"
+    ],
+    "userView": {
+      "axes": {
+        "alignment": {
+          "detailExplanationIds": [],
+          "summaryExplanationIds": []
+        },
+        "continuity": {
+          "detailExplanationIds": [],
+          "summaryExplanationIds": [
+            "ex-ad521762ca576e5bfa11525674191c88428ffa9efcb7e3fc737286bc2d0b2bf2"
+          ]
+        },
+        "recovery": {
+          "detailExplanationIds": [],
+          "summaryExplanationIds": []
+        },
+        "stability": {
+          "detailExplanationIds": [],
+          "summaryExplanationIds": []
+        }
+      },
+      "featureSpanPlacements": {
+        "alignment": [],
+        "continuity": [],
+        "recovery": [],
+        "stability": []
+      },
+      "importantUncertaintyIds": [
+        "ex-ad521762ca576e5bfa11525674191c88428ffa9efcb7e3fc737286bc2d0b2bf2"
+      ],
+      "nextAttemptChecks": [
+        {
+          "evidenceIds": [
+            "ev-d269b67bfd0f28c2b7bf51d61077abbadac6a33038a0c589845b72ca868600f9"
+          ],
+          "explanationId": "ex-ad521762ca576e5bfa11525674191c88428ffa9efcb7e3fc737286bc2d0b2bf2",
+          "kind": "CHECK_OBSERVABILITY",
+          "presentation": {
+            "ko": "영상에서 전완, 몸통, 다리가 함께 보이는지 확인해 보세요."
+          },
+          "timeRange": {
+            "endBound": "NOT_EXPORTED",
+            "endSeconds": null,
+            "startSeconds": null
+          }
+        }
+      ],
+      "referenceContext": {
+        "evidenceIds": [
+          "ev-b32dfca41875fcdcde13848fc257b70df6874d1edc9603c708078ad2bf0914a4"
+        ],
+        "presentation": {
+          "ko": "전문가 영상은 제공됐으나 이 결과에서 해당 기준 비교를 보류했습니다."
+        },
+        "status": "WITHHELD"
+      }
+    }
+  }
+}
