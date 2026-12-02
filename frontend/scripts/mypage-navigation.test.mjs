@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -6,6 +7,38 @@ import { MemoryRouter } from "react-router";
 import { createServer } from "vite";
 
 import { myPageExpertMenu } from "../src/pages/myPageExpertMenu.js";
+import { activateWorkspace } from "../src/pages/memberNavigation.js";
+
+test("header and floating workspace selectors do not navigate when switching roles", () => {
+  const header = readFileSync(
+    new URL("../src/components/layout/SiteHeader.jsx", import.meta.url),
+    "utf8",
+  );
+  const dock = readFileSync(
+    new URL("../src/components/layout/DevPreviewDock.jsx", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(header, /activateWorkspace\(next, workspaces, SetRole\)/);
+  assert.doesNotMatch(header, /path\(groups\.find/);
+  assert.match(dock, /activateWorkspace\(next, availableWorkspaces, SetRole\)/);
+  assert.doesNotMatch(dock, /navigate\(groups\[next\]\.entry\)/);
+});
+
+test("workspace switching changes only the selected menu role", () => {
+  let activeRole = "user";
+  const changes = [];
+  const setRole = (next) => {
+    activeRole = next;
+    changes.push(next);
+  };
+
+  assert.equal(activateWorkspace("admin", ["user", "admin"], setRole), true);
+  assert.equal(activeRole, "admin");
+  assert.deepEqual(changes, ["admin"]);
+  assert.equal(activateWorkspace("admin", ["user"], setRole), false);
+  assert.deepEqual(changes, ["admin"]);
+});
 
 test("expert menus follow the server qualification and application states", () => {
   const menu = (qualificationStatus, application) =>
@@ -15,7 +48,11 @@ test("expert menus follow the server qualification and application states", () =
     });
   assert.equal(menu("NONE").canApply, true);
   assert.equal(menu("NONE", "PENDING").status, "전문가 신청 심사 중");
-  assert.equal(menu("NONE", "REJECTED").status, "전문가 신청 거절");
+  assert.equal(
+    menu("NONE", "REJECTED").status,
+    "\uc7ac\uc2ec\uc0ac \uc2e0\uccad \uac00\ub2a5",
+  );
+  assert.equal(menu("NONE", "REJECTED").canApply, true);
   assert.deepEqual(
     menu("ACTIVE", "PENDING").links.map(({ to }) => to),
     ["/expert/manage", "/expert/manage/profile", "/account/sales"],
@@ -26,7 +63,6 @@ test("expert menus follow the server qualification and application states", () =
   );
   for (const blocked of [
     menu("NONE", "PENDING"),
-    menu("NONE", "REJECTED"),
     menu("NONE", "APPROVED"),
     menu("UNKNOWN"),
     myPageExpertMenu(null),
@@ -143,13 +179,12 @@ test("학습실·기록 메뉴를 마이페이지에 모으고 나머지 헤더�
       { memberId: "admin", role: "ADMIN" },
       "admin",
     );
-    assert.doesNotMatch(
-      adminHeader,
-      /회원 조회|전문가 신청 심사|영상 분류|운영 관리/,
-    );
+    for (const label of ["회원 조회", "전문가 신청 심사", "영상 분류"])
+      assert.ok(adminHeader.includes(label));
     assert.match(adminHeader, /마이페이지 ↗/);
     for (const label of ["홈", "라이브러리", "전문가 찾기", "자세 분석 시연"])
-      assert.ok(adminHeader.includes(label));
+      assert.ok(!adminHeader.includes(label));
+    assert.ok(!adminHeader.includes("전문가 콘텐츠 센터"));
   } finally {
     await vite.close();
   }
