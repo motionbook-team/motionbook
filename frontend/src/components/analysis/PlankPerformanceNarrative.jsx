@@ -4,7 +4,10 @@ import {
   narrativeStatusText,
 } from "../../services/plankNarrative.js";
 import { plankMeasurement } from "../../services/plankReportAdapter.js";
-import { buildPlankUserReport } from "../../services/plankUserReport.js";
+import {
+  buildPlankUserReport,
+  plankNoticeParagraphs,
+} from "../../services/plankUserReport.js";
 import shared from "../../pages/ReportPage.module.css";
 import squat from "../../pages/SquatReport.module.css";
 import styles from "./PlankAnalysisReport.module.css";
@@ -71,7 +74,6 @@ function Observation({ row }) {
           {basis.label}: {basis.text}
         </p>
       ))}
-      {row.observationLimit && <p>{row.observationLimit}</p>}
     </li>
   );
 }
@@ -84,6 +86,19 @@ export default function PlankPerformanceNarrative({
   loadDetail,
 }) {
   const model = buildPlankUserReport(result, status, summary, detail);
+  const postureParagraphs = plankNoticeParagraphs([
+    [model.cards[1].highlight, model.cards[1].sentences[0]],
+    [
+      model.cards[2].highlight,
+      model.cards[2].sentences[1] ?? model.cards[2].sentences[0],
+    ],
+    [model.cards[3].highlight, model.cards[3].sentences[0]],
+  ]);
+  const boundaryNotices = [
+    ...new Set(
+      model.changes.map((row) => row.observationLimit).filter(Boolean),
+    ),
+  ];
   // Select separate examples by their explicit type/feature, never by overlap.
   // Other IDs keep their own body text in the disclosure.
   const visibleChanges = [
@@ -158,16 +173,9 @@ export default function PlankPerformanceNarrative({
           aria-label="운동 자세"
         >
           <h2>운동 자세</h2>
-          <p>
-            {model.cards[1].highlight} {model.cards[1].sentences[0]}
-          </p>
-          <p>
-            {model.cards[2].highlight}{" "}
-            {model.cards[2].sentences[1] ?? model.cards[2].sentences[0]}
-          </p>
-          <p>
-            {model.cards[3].highlight} {model.cards[3].sentences[0]}
-          </p>
+          {postureParagraphs.map((text) => (
+            <p key={text}>{text}</p>
+          ))}
           {model.reference && <p role="status">{model.reference}</p>}
           <p>
             기준과의 차이와 운동 중 자세 변화는 서로 다른 내용이에요. 기준과
@@ -180,6 +188,24 @@ export default function PlankPerformanceNarrative({
               ))}
             </ul>
           )}
+          {boundaryNotices.map((text) => (
+            <p
+              key={text}
+              data-explanation-ids={model.changes
+                .filter((row) => row.observationLimit === text)
+                .map((row) => row.id)
+                .join(" ")}
+              data-evidence-ids={[
+                ...new Set(
+                  model.changes
+                    .filter((row) => row.observationLimit === text)
+                    .flatMap((row) => row.evidenceIds),
+                ),
+              ].join(" ")}
+            >
+              {text}
+            </p>
+          ))}
           {remainingChanges.length > 0 && (
             <p>그 밖에 확인한 내용은 아래 상세 보기에 모았어요.</p>
           )}

@@ -8,6 +8,24 @@ const bases = {
   initial: "처음 운동을 시작했을 때의 자세",
   expert: "전문가의 자세",
 };
+
+// Display-only deduplication; source cards and their evidence remain unchanged.
+export function plankNoticeParagraphs(paragraphs) {
+  const seen = new Set();
+  return paragraphs
+    .map((sentences) =>
+      sentences
+        .filter(Boolean)
+        .flatMap((sentence) => {
+          const text = sentence.trim().replace(/[.!?]+$/, "");
+          if (!text || seen.has(text)) return [];
+          seen.add(text);
+          return [`${text}.`];
+        })
+        .join(" "),
+    )
+    .filter(Boolean);
+}
 const holdGroups = [
   [
     ["ONSET_UNCERTAIN", "LEFT_CENSORED_CLIP"],
@@ -391,7 +409,11 @@ export function buildPlankUserReport(result, status, summary, detail) {
           observationLimit:
             x.type === "RECOVERY_EXAMPLE" &&
             (x.facts?.rightCensored || x.facts?.leftCensoredOrUnknown)
-              ? "영상의 시작이나 끝이 잘려 전후 모습을 충분히 확인하지 못했어요."
+              ? x.facts?.rightCensored && x.facts?.leftCensoredOrUnknown
+                ? "이 변화의 전후를 충분히 확인하지 못했어요."
+                : x.facts?.rightCensored
+                  ? "영상이 끝날 때까지 이후 움직임을 충분히 확인하지 못했어요."
+                  : "이 변화가 나타나기 전 모습을 충분히 확인하지 못했어요."
               : null,
         },
       ];

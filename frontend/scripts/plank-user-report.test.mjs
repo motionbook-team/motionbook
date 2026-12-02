@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFile } from "node:fs/promises";
-import { buildPlankUserReport } from "../src/services/plankUserReport.js";
+import {
+  buildPlankUserReport,
+  plankNoticeParagraphs,
+} from "../src/services/plankUserReport.js";
 const samples = {};
 for (const name of [
   "completed",
@@ -219,4 +222,45 @@ test("reentry time without later confirmation stays uncertain; continuity gaps n
   assert.ok(
     segment.timing.some((row) => row.label.includes("알기 어려웠던 시간")),
   );
+});
+
+test("observation boundary wording distinguishes missing before/after without asserting video editing", () => {
+  const sample = structuredClone(samples.reference);
+  const candidate = sample.detail.detail.explanations.find(
+    (x) =>
+      x.type === "RECOVERY_EXAMPLE" &&
+      modelOf(sample).changes.some((row) => row.id === x.id),
+  );
+  for (const [left, right, expected] of [
+    [true, true, /이 변화의 전후/],
+    [true, false, /나타나기 전 모습/],
+    [false, true, /영상이 끝날 때까지 이후/],
+    [false, false, null],
+  ]) {
+    candidate.facts.leftCensoredOrUnknown = left;
+    candidate.facts.rightCensored = right;
+    const text = modelOf(sample).changes.find(
+      (row) => row.id === candidate.id,
+    ).observationLimit;
+    if (expected) assert.match(text, expected);
+    else assert.equal(text, null);
+    assert.doesNotMatch(text ?? "", /잘려|편집/);
+  }
+});
+
+test("only identical display sentences are suppressed, distinct holds and sources remain", () => {
+  const paragraphs = plankNoticeParagraphs([
+    ["영상만으로는 정확히 알기 어려워요.", "시작을 확인하지 못했어요."],
+    ["영상만으로는 정확히 알기 어려워요.", "이후 유지를 확인하지 못했어요."],
+  ]);
+  assert.equal(
+    paragraphs.join(" ").split("영상만으로는 정확히 알기 어려워요.").length - 1,
+    1,
+  );
+  assert.ok(paragraphs.join(" ").includes("시작을 확인하지 못했어요."));
+  assert.ok(paragraphs.join(" ").includes("이후 유지를 확인하지 못했어요."));
+  const sample = samples["not-comparable"],
+    before = structuredClone(sample);
+  modelOf(sample);
+  assert.deepEqual(sample, before);
 });

@@ -79,6 +79,35 @@ test("all handoff JSON bytes match their original SHA-256 manifest", async () =>
   }
 });
 
+test("NOT_COMPARABLE repeats its generic hold once without deleting other reasons", () => {
+  const html = render(cases["not-comparable"]);
+  assert.equal(html.split("영상만으로는 정확히 알기 어려워요.").length - 1, 1);
+  assert.match(html, /운동을 하지 않았거나 자세가 나빴다는 뜻은 아니에요/);
+});
+
+test("repeated boundary notices display once and retain all explanation and evidence links", () => {
+  const html = render(cases.reference);
+  assert.doesNotMatch(html, /영상의 시작이나 끝이 잘려/);
+  assert.equal(
+    html.split("이 변화의 전후를 충분히 확인하지 못했어요.").length - 1,
+    1,
+  );
+  const model = buildPlankUserReport(
+    cases.reference.result,
+    "COMPLETED",
+    cases.reference.summary,
+    cases.reference.detail,
+  );
+  for (const row of model.changes.filter((x) => x.observationLimit)) {
+    assert.ok(html.includes(row.id));
+    for (const id of row.evidenceIds) assert.ok(html.includes(id));
+  }
+  assert.equal(
+    model.source.detail.detail.preservedHolds.length,
+    cases.reference.detail.detail.preservedHolds.length,
+  );
+});
+
 for (const [name, sample] of Object.entries(cases)) {
   test(`${name}: real summary/detail identity, status, null score and report remain valid`, () => {
     const before = structuredClone(sample),
