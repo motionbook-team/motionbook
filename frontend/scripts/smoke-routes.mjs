@@ -24,7 +24,7 @@ const routes = [
     "운동 분석 리포트",
   ],
   ["/precision", "__PRECISION_REDIRECT__"],
-  ["/report", "동작 비교 리포트"],
+  ["/report", "스쿼트 운동 분석 결과"],
   ["/experts", "전문가 찾기"],
   ["/login", "로그인"],
   ["/signup", "회원가입"],

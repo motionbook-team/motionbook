@@ -7,6 +7,7 @@ import { loadAnalysisReport } from "../services/loadAnalysisReport.js";
 import { isPlankObservation } from "../services/analysisHistory.js";
 import PlankAnalysisReport from "../components/analysis/PlankAnalysisReport.jsx";
 import PlankReportArtifacts from "../components/analysis/PlankReportArtifacts.jsx";
+import SquatUserReport from "../components/analysis/SquatUserReport.jsx";
 import useLoginReturn from "../components/useLoginReturn.js";
 import {
   formatFeedbackMessages,
@@ -441,6 +442,13 @@ export default function LiveAnalysisReport() {
           analysisId={result.analysisId}
           artifacts={result.artifacts}
         />
+      </main>
+    );
+  }
+  if (precisionSquat) {
+    return (
+      <main className="shell inner-page">
+        <SquatUserReport result={result} />
       </main>
     );
   }

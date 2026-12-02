@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import LiveAnalysisReport from "./LiveAnalysisReport.jsx";
+import SquatUserReport from "../components/analysis/SquatUserReport.jsx";
 import { useApp } from "../context/appContext.js";
 import {
   formatAnalysisDate,
@@ -156,6 +157,25 @@ function ExerciseReport({ app, exercise, scenario }) {
     if (typeof next !== "number") return;
     event.preventDefault();
     activateTab(next);
+  }
+
+  if (exercise.code === "SQUAT" && completed) {
+    return (
+      <main className="shell inner-page">
+        <p className="warning">시연용 데이터 · 실제 분석 결과가 아닙니다.</p>
+        <SquatUserReport
+          result={{
+            exerciseId: "SQUAT",
+            analysisMode: "PRECISION",
+            feedback: record.feedbackMessages,
+            squatDetails: {
+              feedback: record.feedback,
+              repetitions: { completed: record.repetitions },
+            },
+          }}
+        />
+      </main>
+    );
   }
 
   return (
