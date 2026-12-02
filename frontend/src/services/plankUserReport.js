@@ -42,7 +42,7 @@ const holdGroups = [
   ],
   [
     ["RECOVERY_OR_BOUNDARY_UNCERTAIN"],
-    "자세가 돌아온 것인지 영상이 끝난 것인지 구분하기 어려워요.",
+    "기준 범위로 돌아왔는지, 돌아온 뒤 유지됐는지 충분히 확인하지 못한 구간이 있어요.",
   ],
   [
     ["NO_PERSON_OBSERVED", "NO_DETECTION"],

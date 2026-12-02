@@ -285,3 +285,33 @@ test("actual 1.64–1.80 second evidence does not imply that the 7.96 second vid
   assert.equal(row.facts, explanation.facts);
   assert.doesNotMatch(row.observationLimit, /영상.*끝|잘림|잘려/);
 });
+
+test("actual recovery uncertainty retains holds but never implies a video boundary", () => {
+  for (const name of ["completed", "reference", "reference-withheld"]) {
+    const sample = samples[name],
+      before = structuredClone(sample),
+      model = modelOf(sample);
+    const text =
+      "기준 범위로 돌아왔는지, 돌아온 뒤 유지됐는지 충분히 확인하지 못한 구간이 있어요.";
+    assert.equal(model.uncertainties.filter((x) => x === text).length, 1);
+    assert.ok(
+      !model.uncertainties.includes(
+        "자세가 돌아온 것인지 영상이 끝난 것인지 구분하기 어려워요.",
+      ),
+    );
+    assert.deepEqual(sample, before);
+    assert.equal(model.source.detail, sample.detail);
+  }
+});
+
+test("RIGHT_CENSORED_CLIP wording remains unchanged independently of recovery holds", () => {
+  const sample = structuredClone(samples.completed);
+  sample.result.plankDetails.sets = [];
+  sample.result.plankDetails.mandatoryHolds = [
+    { reason: "RIGHT_CENSORED_CLIP" },
+  ];
+  const model = buildPlankUserReport(sample.result, "COMPLETED");
+  assert.deepEqual(model.uncertainties, [
+    "영상이 끝나 운동을 언제 마쳤는지 알기 어려워요.",
+  ]);
+});
