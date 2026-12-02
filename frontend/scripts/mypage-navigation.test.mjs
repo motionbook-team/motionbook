@@ -48,7 +48,11 @@ test("expert menus follow the server qualification and application states", () =
     });
   assert.equal(menu("NONE").canApply, true);
   assert.equal(menu("NONE", "PENDING").status, "전문가 신청 심사 중");
-  assert.equal(menu("NONE", "REJECTED").status, "전문가 신청 거절");
+  assert.equal(
+    menu("NONE", "REJECTED").status,
+    "\uc7ac\uc2ec\uc0ac \uc2e0\uccad \uac00\ub2a5",
+  );
+  assert.equal(menu("NONE", "REJECTED").canApply, true);
   assert.deepEqual(
     menu("ACTIVE", "PENDING").links.map(({ to }) => to),
     ["/expert/manage", "/expert/manage/profile", "/account/sales"],
@@ -59,7 +63,6 @@ test("expert menus follow the server qualification and application states", () =
   );
   for (const blocked of [
     menu("NONE", "PENDING"),
-    menu("NONE", "REJECTED"),
     menu("NONE", "APPROVED"),
     menu("UNKNOWN"),
     myPageExpertMenu(null),
