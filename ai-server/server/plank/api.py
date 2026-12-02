@@ -14,6 +14,8 @@ from fastapi.routing import APIRoute
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .runner import Config, RunError, Runner
+from .narratives import Narratives
+from .release import selected_engine
 
 
 class SharedVideo(BaseModel):
@@ -99,15 +101,18 @@ class PlankRoute(APIRoute):
         return validate
 
 
-def create_plank_router(config, *, busy=None, runner=None):
+def create_plank_router(config, *, busy=None, runner=None, narratives=None):
     engine = runner if runner is not None else Runner(config)
     available = busy if busy is not None else BoundedSemaphore(1)
     admission = Lock()
     router = APIRouter(route_class=PlankRoute)
 
+    def authorized(key):
+        return key and hmac.compare_digest(key.encode(), config.internal_key.encode())
+
     @router.post("/internal/analyze/precision/plank/v1", response_model=AnalyzeResult)
     def analyze(body: AnalyzeRequest, x_plank_internal_key: str | None = Header(default=None)):
-        if not x_plank_internal_key or not hmac.compare_digest(x_plank_internal_key.encode(), config.internal_key.encode()):
+        if not authorized(x_plank_internal_key):
             return error_response(RunError(401, "INTERNAL_AUTH_REQUIRED", "내부 요청 인증이 필요합니다."))
         acquired = False
         try:
@@ -120,6 +125,8 @@ def create_plank_router(config, *, busy=None, runner=None):
                     return error_response(RunError(503, "BUSY", "다른 분석을 처리 중입니다.", retryable=True))
                 job = engine.reserve(body)
             status, result = engine.run(body, job)
+            if narratives is not None and result["jobStatus"] in ("COMPLETED", "NOT_COMPARABLE"):
+                narratives.enqueue(body.analysisId)
             return JSONResponse(status_code=status, content=AnalyzeResult.model_validate(result).model_dump(mode="json"))
         except RunError as error:
             return error_response(error)
@@ -128,6 +135,16 @@ def create_plank_router(config, *, busy=None, runner=None):
         finally:
             if acquired:
                 available.release()
+    if narratives is not None:
+        @router.get("/internal/analyses/{analysis_id}/plank-narrative/v1")
+        def narrative(analysis_id: UUID, view: Literal["summary", "detail"] = "summary",
+                      x_plank_internal_key: str | None = Header(default=None)):
+            if not authorized(x_plank_internal_key):
+                return error_response(RunError(401, "INTERNAL_AUTH_REQUIRED", "내부 요청 인증이 필요합니다."))
+            try:
+                return narratives.lookup(analysis_id, view)
+            except (OSError, RuntimeError, ValueError, TypeError):
+                return {"status": "FAILED"}
     return router
 
 
@@ -136,13 +153,19 @@ def attach_plank(app, *, upload_root, busy):
     if os.environ.get("MOTIONBOOK_PLANK_ENABLED") != "1":
         return
     module = Path(__file__).resolve()
+    prototype, approved = selected_engine(os.environ)
     config = Config(
         root=Path(os.environ.get("MOTIONBOOK_PLANK_RUN_ROOT") or (upload_root / "plank-runtime")),
-        prototype=module.parent / "engine",
+        prototype=prototype,
         model=Path(os.environ.get("MOTIONBOOK_POSE_MODEL") or (module.parents[3] / "yolo26n-pose.pt")),
         ffprobe=Path(os.environ.get("MOTIONBOOK_FFPROBE") or shutil.which("ffprobe") or "ffprobe"),
         ffmpeg=Path(os.environ.get("MOTIONBOOK_FFMPEG") or shutil.which("ffmpeg") or "ffmpeg"),
         internal_key=os.environ.get("MOTIONBOOK_PLANK_INTERNAL_KEY", ""),
         shared_upload_root=upload_root,
     )
-    app.include_router(create_plank_router(config, busy=busy))
+    runner = Runner(config)
+    if runner.prototype_sha != approved:
+        raise ValueError("PLANK runner fingerprint mismatch")
+    narratives = Narratives(runner.runs)
+    app.router.add_event_handler("shutdown", narratives.close)
+    app.include_router(create_plank_router(config, busy=busy, runner=runner, narratives=narratives))
