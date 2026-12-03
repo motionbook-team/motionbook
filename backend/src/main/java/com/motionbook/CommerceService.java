@@ -4,6 +4,9 @@ import com.motionbook.auth.CurrentMember;
 import com.motionbook.auth.ExpertActivityAccess;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.*;
+import java.nio.file.*;
+import org.springframework.beans.factory.annotation.Value;
+import tools.jackson.databind.json.JsonMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -18,7 +21,7 @@ public class CommerceService {
     public record PackageView(UUID packageId, UUID expertId, String title, String description,
                               int priceKrw, String publicationStatus, List<VideoItem> videos, boolean purchasable) {}
     public record VideoAccess(boolean accessible, boolean free, boolean individuallyPurchasable,
-                              List<UUID> packageIds) {}
+                              List<UUID> packageIds, boolean squatPrecisionProfileReady) {}
     public record CatalogAccess(UUID referenceId, String accessMode, boolean accessible) {}
     public record PurchaseView(UUID purchaseId, String productType, UUID productId,
                                int amountKrw, String status, List<UUID> referenceIds) {}
@@ -29,6 +32,8 @@ public class CommerceService {
     private final CurrentMember current;
     private final ExpertActivityAccess expertActivity;
     private final PurchaseRepository products;
+    @Value("${motionbook.upload-dir:uploads}")
+    private String uploadDir = "uploads";
 
     public CommerceService(JdbcTemplate db, CurrentMember current, ExpertActivityAccess expertActivity, PurchaseRepository products) {
         this.db = db;
@@ -477,7 +482,7 @@ public class CommerceService {
     public VideoAccess access(UUID id,HttpServletRequest request) {
         if(!isPublished(id)) throw error(HttpStatus.NOT_FOUND,"공개된 영상이 아닙니다.");
         Map<String,Object> row=db.queryForMap(
-            "SELECT access_mode,price_krw,expert_id FROM reference_videos WHERE reference_id=?",id);
+            "SELECT access_mode,price_krw,expert_id,exercise_id FROM reference_videos WHERE reference_id=?",id);
         boolean packageMember = isPackageMember(id) || "PACKAGE_ONLY".equals(row.get("access_mode"));
         boolean free = !packageMember && "FREE".equals(row.get("access_mode"));
         UUID member=optionalMember(request);
@@ -493,7 +498,22 @@ public class CommerceService {
                 && ("INDIVIDUAL".equals(row.get("access_mode")) || "BOTH".equals(row.get("access_mode")))
                 && ((Number)row.get("price_krw")).intValue()>0
                 && products.activeSingleVideoProducts(id).size()==1
-                && expertActivity.hasActiveQualification((UUID)row.get("expert_id")), packages);
+                && expertActivity.hasActiveQualification((UUID)row.get("expert_id")), packages, squatProfileReady(id, (String) row.get("exercise_id")));
+    }
+
+    private boolean squatProfileReady(UUID id, String exercise) {
+        if (!"SQUAT".equals(exercise)) return false;
+        Path path = Path.of(uploadDir, "precision-squat-profiles", id + ".json");
+        try {
+            if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) return false;
+            var profile = JsonMapper.builder().build().readTree(path.toFile());
+            return "squat".equals(profile.path("exercise").asText())
+                && profile.path("completed_repetitions").asInt(0) > 0
+                && profile.path("repetitions").isArray()
+                && !profile.path("repetitions").isEmpty();
+        } catch (Exception invalid) {
+            return false;
+        }
     }
 
     public void requirePackageVideoAccess(UUID packageId, UUID videoId, HttpServletRequest request) {
