@@ -5,6 +5,7 @@ import {
   profileApi,
   nicknameError,
   imageError,
+  prepareProfileImage,
   passwordError,
   profileError,
 } from "../../services/profile.js";
@@ -262,7 +263,11 @@ export default function ProfileManagement({ member, memberType }) {
           className={styles.photoModal}
           onSubmit={(event) => {
             event.preventDefault();
-            change("image", () => profileApi.image(file), imageError(file));
+            change(
+              "image",
+              async () => profileApi.image(await prepareProfileImage(file)),
+              imageError(file),
+            );
           }}
         >
           <div className={styles.photoModalHeader}>
@@ -302,7 +307,7 @@ export default function ProfileManagement({ member, memberType }) {
               className={styles.fileInput}
               id="profile-image"
               type="file"
-              accept="image/jpeg,image/png"
+              accept="image/*"
               onChange={selectPhoto}
               disabled={!!busy}
             />
@@ -313,7 +318,10 @@ export default function ProfileManagement({ member, memberType }) {
               {file?.name || "선택된 사진이 없습니다."}
             </span>
           </div>
-          <p className={styles.photoHint}>JPEG 또는 PNG · 2 MiB 이하</p>
+          <p className={styles.photoHint}>
+            브라우저에서 열 수 있는 이미지 형식 · 원본 20MB 이하 · 저장 시 자동
+            변환 및 압축
+          </p>
 
           {error && (
             <p className={styles.modalError} role="alert">
@@ -346,7 +354,7 @@ export default function ProfileManagement({ member, memberType }) {
                 type="submit"
                 disabled={!file || !!busy}
               >
-                {busy === "image" ? "저장 중…" : "사진 저장"}
+                {busy === "image" ? "변환·저장 중…" : "사진 저장"}
               </button>
             </div>
           </div>

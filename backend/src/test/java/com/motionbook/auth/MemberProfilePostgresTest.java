@@ -130,9 +130,10 @@ class MemberProfilePostgresTest {
         byte[] png = pixels("png", Color.RED, 20, 20);
         imageUpload(a, "image/png", java.util.Arrays.copyOf(png, 40))
             .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_PROFILE_IMAGE"));
-        imageUpload(a, "image/png", new byte[2 * 1024 * 1024 + 1])
+        imageUpload(a, "image/png", pixels("png", Color.GREEN, 5000, 1)).andExpect(status().isOk());
+        imageUpload(a, "image/png", new byte[10 * 1024 * 1024 + 1])
             .andExpect(status().isPayloadTooLarge()).andExpect(jsonPath("$.code").value("PROFILE_IMAGE_TOO_LARGE"));
-        imageUpload(a, "image/png", pixels("png", Color.RED, 4097, 1))
+        imageUpload(a, "image/png", pixels("png", Color.RED, 12001, 1))
             .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("PROFILE_IMAGE_DIMENSIONS_EXCEEDED"));
 
         String secondUrl = imageUpload(a, "image/jpeg", pixels("jpeg", Color.BLUE, 20, 40))

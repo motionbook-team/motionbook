@@ -88,7 +88,7 @@ class MemberProfileController {
     @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
     ResponseEntity<Map<String, String>> tooLarge(HttpServletRequest request) {
         return failure(new MemberProfileFailure(HttpStatus.PAYLOAD_TOO_LARGE, "PROFILE_IMAGE_TOO_LARGE",
-            "프로필 이미지는 2 MiB 이하여야 합니다."), request);
+            "프로필 이미지 변환 파일은 10 MiB 이하여야 합니다."), request);
     }
 
     @ExceptionHandler({HttpMessageNotReadableException.class, HttpMediaTypeNotSupportedException.class,
