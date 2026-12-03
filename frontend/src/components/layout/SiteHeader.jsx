@@ -28,13 +28,7 @@ export default function SiteHeader() {
     Boolean(member) &&
     !qualificationLoading &&
     summary?.qualificationStatus === "ACTIVE";
-  const activeRole = isAdmin
-    ? workspaces.includes(role)
-      ? role
-      : "user"
-    : expertActive
-      ? "expert"
-      : "user";
+  const activeRole = isAdmin && role === "admin" ? "admin" : "user";
 
   useEffect(() => {
     if (activeRole !== role && (!member || isAdmin || !qualificationLoading)) {
@@ -102,11 +96,7 @@ export default function SiteHeader() {
               {workspaceButtons}
             </div>
           )}
-          {activeRole === "expert" ? (
-            <button onClick={() => page("expert-manage")}>
-              전문가 콘텐츠 센터
-            </button>
-          ) : activeRole === "admin" ? (
+          {activeRole === "admin" ? (
             <>
               <button onClick={() => path("/admin/members")}>회원 조회</button>
               <button onClick={() => path(expertApplicationsPath)}>
@@ -120,6 +110,11 @@ export default function SiteHeader() {
               <button onClick={() => page("library")}>라이브러리</button>
               <button onClick={() => page("experts")}>전문가 찾기</button>
               <button onClick={() => page("studio")}>자세 분석 시연</button>
+              {(isAdmin || expertActive) && (
+                <button onClick={() => page("expert-manage")}>
+                  전문가 콘텐츠 센터
+                </button>
+              )}
             </>
           )}
         </nav>

@@ -169,10 +169,10 @@ test("학습실·기록 메뉴를 마이페이지에 모으고 나머지 헤더�
     const expertNav =
       expertHeader.match(/<nav id="site-primary-menu"[\s\S]*?<\/nav>/)?.[0] ??
       "";
-    assert.doesNotMatch(
-      expertNav,
-      />전문가 찾기<\/button>|>라이브러리<\/button>|>홈<\/button>|>자세 분석 시연<\/button>/,
-    );
+    assert.match(expertNav, />전문가 찾기<\/button>/);
+    assert.match(expertNav, />라이브러리<\/button>/);
+    assert.match(expertNav, />홈<\/button>/);
+    assert.match(expertNav, />자세 분석 시연<\/button>/);
     assert.doesNotMatch(expertHeader, /전문가 개인 페이지/);
     const revokedExpertHeader = render(
       Header,
@@ -202,8 +202,9 @@ test("학습실·기록 메뉴를 마이페이지에 모으고 나머지 헤더�
       assert.match(group, />관리자<\/button>/);
       assert.doesNotMatch(group, />전문가<\/button>/);
     }
-    const adminUserHeader = render(Header, adminMember, "user", "ACTIVE");
+    const adminUserHeader = render(Header, adminMember, "user", "NONE");
     assert.match(adminUserHeader, />홈<\/button>/);
+    assert.match(adminUserHeader, /전문가 콘텐츠 센터/);
     assert.doesNotMatch(adminUserHeader, />회원 조회<\/button>/);
     const adminExpertPage = render(MyPage, adminMember, "admin", "ACTIVE");
     assert.match(adminExpertPage, /href="\/expert\/manage"/);

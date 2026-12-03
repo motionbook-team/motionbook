@@ -18,7 +18,7 @@ public class ExpertActivityAccess {
 
     public MemberAuthService.MemberView require(HttpServletRequest request) {
         var member = current.require(request);
-        if (!hasActiveQualification(member.memberId())) {
+        if (!"ADMIN".equals(member.role()) && !hasActiveQualification(member.memberId())) {
             throw new MemberAuthService.AuthFailure(HttpStatus.FORBIDDEN, "접근 권한이 없습니다.");
         }
         return member;

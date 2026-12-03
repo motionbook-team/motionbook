@@ -95,8 +95,8 @@ class MemberAccessTest {
     }
 
     @Test
-    void expertAccountRequiresActiveQualificationForEveryRole() throws Exception {
-        for (UUID id : new UUID[] {userId, expertId, adminId}) {
+    void expertAccountRequiresActiveQualificationExceptForAdmin() throws Exception {
+        for (UUID id : new UUID[] {userId, expertId}) {
             var account = session(id);
             mvc.perform(get("/api/auth/account/expert").session(account))
                 .andExpect(status().isForbidden());
@@ -108,6 +108,7 @@ class MemberAccessTest {
             mvc.perform(get("/api/auth/account/expert").session(account))
                 .andExpect(status().isForbidden());
         }
+        mvc.perform(get("/api/auth/account/expert").session(session(adminId))).andExpect(status().isOk());
         mvc.perform(get("/api/admin/members").session(session(expertId))).andExpect(status().isForbidden());
         mvc.perform(get("/api/admin/members").session(session(adminId))).andExpect(status().isOk());
     }
@@ -127,10 +128,11 @@ class MemberAccessTest {
         db.execute("DROP TABLE expert_qualifications");
         assertThrows(org.springframework.dao.DataAccessException.class,
             () -> expertAccess.hasActiveQualification(expertId));
-        for (UUID id : new UUID[] {userId, expertId, adminId}) {
+        for (UUID id : new UUID[] {userId, expertId}) {
             mvc.perform(get("/api/auth/account/expert").session(session(id)))
                 .andExpect(status().isServiceUnavailable());
         }
+        mvc.perform(get("/api/auth/account/expert").session(session(adminId))).andExpect(status().isOk());
         mvc.perform(get("/api/auth/account/admin").session(session(adminId)))
             .andExpect(status().isOk());
     }
