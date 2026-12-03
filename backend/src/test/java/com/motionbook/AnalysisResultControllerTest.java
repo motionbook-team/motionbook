@@ -70,7 +70,7 @@ class AnalysisResultControllerTest {
                 original_file_name VARCHAR, duration_seconds DOUBLE PRECISION)
             """);
         db.execute("""
-            CREATE TABLE analysis_jobs (analysis_id UUID PRIMARY KEY, upload_id UUID, user_id UUID,
+            CREATE TABLE analysis_jobs (analysis_id UUID PRIMARY KEY, reference_id UUID, upload_id UUID, user_id UUID,
                 status VARCHAR, analysis_mode VARCHAR)
             """);
         db.execute("""

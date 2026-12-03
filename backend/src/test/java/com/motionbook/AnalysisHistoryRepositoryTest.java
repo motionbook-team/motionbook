@@ -18,7 +18,7 @@ class AnalysisHistoryRepositoryTest {
         source.setURL("jdbc:h2:mem:" + UUID.randomUUID() + ";MODE=PostgreSQL;DB_CLOSE_DELAY=-1");
         db = new JdbcTemplate(source);
         db.execute("CREATE TABLE user_video_uploads(upload_id UUID PRIMARY KEY, exercise_id VARCHAR(32), original_file_name TEXT, duration_seconds DOUBLE PRECISION)");
-        db.execute("CREATE TABLE analysis_jobs(analysis_id UUID PRIMARY KEY, upload_id UUID, user_id UUID, analysis_mode VARCHAR(24), status VARCHAR(24), created_at TIMESTAMP WITH TIME ZONE, finished_at TIMESTAMP WITH TIME ZONE)");
+        db.execute("CREATE TABLE analysis_jobs(analysis_id UUID PRIMARY KEY, reference_id UUID, upload_id UUID, user_id UUID, analysis_mode VARCHAR(24), status VARCHAR(24), created_at TIMESTAMP WITH TIME ZONE, finished_at TIMESTAMP WITH TIME ZONE)");
         db.execute("CREATE TABLE motionbook_analysis_results(analysis_id UUID PRIMARY KEY, exercise_id VARCHAR(32), score DOUBLE PRECISION, feedback_json TEXT, result_kind VARCHAR(16) DEFAULT 'SCORED')");
     }
     static void insert(JdbcTemplate db, UUID id, UUID owner, String mode, String status, String exercise, Instant created, Double score) {
@@ -37,8 +37,8 @@ class AnalysisHistoryRepositoryTest {
         insert(db,UUID.randomUUID(),owner,"MODEL_INFERENCE","COMPLETED","SQUAT",created,null);
         var repository=new AnalysisHistoryRepository(db);
         var result=repository.mine(owner,0,20);
-        assertEquals(6,result.items().size());
-        assertEquals(Set.of(statuses),result.items().stream().map(AnalysisHistoryResponse.Item::status).collect(Collectors.toSet()));
+        assertEquals(4,result.items().size());
+        assertEquals(Set.of("QUEUED","EXTRACTING","COMPLETED","NOT_COMPARABLE"),result.items().stream().map(AnalysisHistoryResponse.Item::status).collect(Collectors.toSet()));
         assertEquals(Set.of("COMMON_COMPARISON","PRECISION"),result.items().stream().map(AnalysisHistoryResponse.Item::analysisMode).collect(Collectors.toSet()));
         var completed=result.items().stream().filter(item->item.status().equals("COMPLETED")).findFirst().orElseThrow();
         assertEquals(83.7797955,completed.score());

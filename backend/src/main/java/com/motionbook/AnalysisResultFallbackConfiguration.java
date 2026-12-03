@@ -90,7 +90,7 @@ public class AnalysisResultFallbackConfiguration {
             );
             if ("MODEL_INFERENCE".equals(mode)) {
                 List<Map<String, Object>> modelRows = db.query("""
-                    SELECT r.analysis_id, r.exercise_id, r.model_family, r.model_version,
+                    SELECT r.analysis_id, j.reference_id, r.exercise_id, r.model_family, r.model_version,
                            r.feature_schema, r.predicted_label, r.confidence,
                            r.pose_quality, r.feedback_json
                     FROM motionbook_model_results r
@@ -99,6 +99,7 @@ public class AnalysisResultFallbackConfiguration {
                     """, (rs, row) -> {
                     Map<String, Object> result = new LinkedHashMap<>();
                     result.put("analysisId", rs.getObject("analysis_id", UUID.class));
+                result.put("referenceId", rs.getObject("reference_id", UUID.class));
                     result.put("analysisMode", "MODEL_INFERENCE");
                     result.put("exerciseId", rs.getString("exercise_id"));
                     result.put("modelFamily", rs.getString("model_family"));
@@ -121,7 +122,7 @@ public class AnalysisResultFallbackConfiguration {
                 return modelRows.get(0);
             }
             List<Map<String, Object>> rows = db.query("""
-                SELECT r.analysis_id, r.exercise_id, r.score, r.feedback_json,
+                SELECT r.analysis_id, j.reference_id, r.exercise_id, r.score, r.feedback_json,
                        r.squat_details_json, r.result_kind, r.result_schema_version,
                        r.algorithm_version, r.plank_details_json, r.artifacts_json,
                        j.analysis_mode
@@ -131,6 +132,7 @@ public class AnalysisResultFallbackConfiguration {
                 """, (rs, row) -> {
                 Map<String, Object> result = new LinkedHashMap<>();
                 result.put("analysisId", rs.getObject("analysis_id", UUID.class));
+                result.put("referenceId", rs.getObject("reference_id", UUID.class));
                 result.put("exerciseId", rs.getString("exercise_id"));
                 result.put("analysisMode", rs.getString("analysis_mode"));
                 result.put("score", rs.getObject("score", Double.class));

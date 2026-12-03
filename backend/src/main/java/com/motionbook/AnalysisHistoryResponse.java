@@ -13,6 +13,7 @@ public record AnalysisHistoryResponse(List<Item> items, int page, int size, bool
         Instant createdAt,
         Instant finishedAt,
         Double score,
-        String resultKind
+        String resultKind,
+        UUID referenceId
     ) {}
 }
