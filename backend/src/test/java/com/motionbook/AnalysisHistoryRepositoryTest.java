@@ -37,8 +37,8 @@ class AnalysisHistoryRepositoryTest {
         insert(db,UUID.randomUUID(),owner,"MODEL_INFERENCE","COMPLETED","SQUAT",created,null);
         var repository=new AnalysisHistoryRepository(db);
         var result=repository.mine(owner,0,20);
-        assertEquals(4,result.items().size());
-        assertEquals(Set.of("QUEUED","EXTRACTING","COMPLETED","NOT_COMPARABLE"),result.items().stream().map(AnalysisHistoryResponse.Item::status).collect(Collectors.toSet()));
+        assertEquals(6,result.items().size());
+        assertEquals(Set.of("QUEUED","EXTRACTING","COMPARING","COMPLETED","FAILED","NOT_COMPARABLE"),result.items().stream().map(AnalysisHistoryResponse.Item::status).collect(Collectors.toSet()));
         assertEquals(Set.of("COMMON_COMPARISON","PRECISION"),result.items().stream().map(AnalysisHistoryResponse.Item::analysisMode).collect(Collectors.toSet()));
         var completed=result.items().stream().filter(item->item.status().equals("COMPLETED")).findFirst().orElseThrow();
         assertEquals(83.7797955,completed.score());
@@ -88,6 +88,26 @@ class AnalysisHistoryRepositoryTest {
         assertEquals("PLANK", item.exerciseId());
         assertNull(item.score());
         assertEquals("OBSERVATION", item.resultKind());
+    }
+
+    @Test void legacySquatCommonHistoryPreservesReferenceAndMode() {
+        UUID owner = UUID.randomUUID(), other = UUID.randomUUID();
+        UUID legacy = UUID.randomUUID(), reference = UUID.randomUUID();
+        Instant time = Instant.parse("2026-11-20T12:00:00Z");
+        insert(db, legacy, owner, "COMMON_COMPARISON", "COMPLETED", "SQUAT", time, 72.0);
+        db.update("UPDATE analysis_jobs SET reference_id = ? WHERE analysis_id = ?", reference, legacy);
+        insert(db, UUID.randomUUID(), other, "COMMON_COMPARISON", "COMPLETED", "SQUAT", time, 99.0);
+        var repository = new AnalysisHistoryRepository(db);
+        var item = repository.mine(owner, 0, 10).items().get(0);
+        assertEquals(1, repository.mine(owner, 0, 10).items().size());
+        assertEquals(legacy, item.analysisId());
+        assertEquals("SQUAT", item.exerciseId());
+        assertEquals("COMMON_COMPARISON", item.analysisMode());
+        assertEquals(72.0, item.score());
+        assertEquals(reference, item.referenceId());
+        assertTrue(repository.mine(other, 0, 10).items().stream().noneMatch(row -> legacy.equals(row.analysisId())));
+        insert(db, UUID.randomUUID(), owner, "PRECISION", "COMPLETED", "SQUAT", time.plusSeconds(1), 83.0);
+        assertNull(repository.mine(owner, 0, 10).items().get(0).referenceId());
     }
 
     @Test void onlyOwnFormalRecordsIncludeAllStatesAndNullableFields() { verifyOwnershipAndStatuses(db); }

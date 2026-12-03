@@ -50,6 +50,8 @@ class AnalysisHistoryPostgresTest {
         AnalysisHistoryRepositoryTest.insert(db,UUID.randomUUID(),owner,"COMMON_COMPARISON","QUEUED","PLANK",time.minusSeconds(1),null);
         AnalysisHistoryRepositoryTest.insert(db,UUID.randomUUID(),other,"COMMON_COMPARISON","COMPLETED","PLANK",time,99.0);
         AnalysisHistoryRepositoryTest.insert(db,UUID.randomUUID(),owner,"MODEL_INFERENCE","COMPLETED","SQUAT",time,null);
+        UUID legacy=UUID.randomUUID();
+        AnalysisHistoryRepositoryTest.insert(db,legacy,owner,"COMMON_COMPARISON","COMPLETED","SQUAT",time.minusSeconds(2),72.0);
         var members=new CurrentMember(new MemberAuthService(new MemberRepository(db)));
         var mvc=MockMvcBuilders.standaloneSetup(new AnalysisHistoryController(members,new AnalysisHistoryRepository(db))).build();
         mvc.perform(get("/api/analyses")).andExpect(status().isUnauthorized());
@@ -57,8 +59,11 @@ class AnalysisHistoryPostgresTest {
         session.setAttribute(CurrentMember.SESSION_CREDENTIAL_VERSION, 0L);
         var response=mvc.perform(get("/api/analyses").session(session).param("userId",other.toString()))
             .andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store"))
-            .andExpect(jsonPath("$.items.length()").value(2)).andExpect(jsonPath("$.items[0].analysisId").value(id.toString()))
+            .andExpect(jsonPath("$.items.length()").value(3)).andExpect(jsonPath("$.items[0].analysisId").value(id.toString()))
             .andExpect(jsonPath("$.items[0].score").value(83.7797955))
+            .andExpect(jsonPath("$.items[2].analysisId").value(legacy.toString()))
+            .andExpect(jsonPath("$.items[2].analysisMode").value("COMMON_COMPARISON"))
+            .andExpect(jsonPath("$.items[2].score").value(72.0))
             .andExpect(jsonPath("$.items[1].score").isEmpty()).andExpect(jsonPath("$.items[1].finishedAt").isEmpty()).andReturn().getResponse().getContentAsString();
         mvc.perform(get("/api/analyses").session(session).param("size","51")).andExpect(status().isBadRequest());
         String responseFile=System.getenv("MOTIONBOOK_HISTORY_RESPONSE_FILE");
