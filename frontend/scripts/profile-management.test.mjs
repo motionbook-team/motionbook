@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { after, test } from "node:test";
 import { createServer } from "vite";
 import { createElement } from "react";
@@ -10,8 +11,14 @@ const vite = await createServer({
   logLevel: "error",
 });
 after(() => vite.close());
-const { profileApi, nicknameError, imageError, passwordError, profileError } =
-  await vite.ssrLoadModule("/src/services/profile.js");
+const {
+  profileApi,
+  nicknameError,
+  imageError,
+  prepareProfileImage,
+  passwordError,
+  profileError,
+} = await vite.ssrLoadModule("/src/services/profile.js");
 const { default: ProfileManagement } = await vite.ssrLoadModule(
   "/src/components/profile/ProfileManagement.jsx",
 );
@@ -22,15 +29,69 @@ test("nickname validates normalized code points without forcing unique names", (
   for (const value of ["", "가", "가".repeat(31), "가\u200b나"])
     assert.ok(nicknameError(value));
 });
-test("image guard rejects empty, oversized and unsupported files", () => {
-  assert.equal(imageError({ type: "image/png", size: 42 }), "");
-  for (const f of [
+test("image guard accepts common browser image types and permits 20 MB source files", () => {
+  for (const type of [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/gif",
+    "image/avif",
+    "image/heic",
+    "image/svg+xml",
+  ])
+    assert.equal(imageError({ type, size: 42 }), "");
+  for (const file of [
     null,
     { type: "image/png", size: 0 },
-    { type: "image/png", size: 2097153 },
-    { type: "image/gif", size: 42 },
+    { type: "image/png", size: 20 * 1024 * 1024 + 1 },
+    { type: "text/plain", size: 42 },
   ])
-    assert.ok(imageError(f));
+    assert.ok(imageError(file));
+});
+
+test("profile image preparation center-crops and converts browser images to compact JPEG", async () => {
+  const originalBitmap = globalThis.createImageBitmap;
+  const originalDocument = globalThis.document;
+  let drawArguments;
+  const bitmap = {
+    width: 400,
+    height: 200,
+    close() {},
+  };
+  globalThis.createImageBitmap = async () => bitmap;
+  globalThis.document = {
+    createElement(tag) {
+      assert.equal(tag, "canvas");
+      return {
+        getContext() {
+          return {
+            fillRect() {},
+            drawImage(...args) {
+              drawArguments = args;
+            },
+          };
+        },
+        toBlob(callback, type, quality) {
+          assert.equal(type, "image/jpeg");
+          assert.equal(quality, 0.9);
+          callback(new Blob(["jpeg"], { type }));
+        },
+      };
+    },
+  };
+  try {
+    const result = await prepareProfileImage(
+      new File(["source"], "portrait.webp", { type: "image/webp" }),
+    );
+    assert.equal(result.type, "image/jpeg");
+    assert.equal(result.name, "portrait.jpg");
+    assert.deepEqual(drawArguments, [bitmap, 100, 0, 200, 200, 0, 0, 256, 256]);
+  } finally {
+    if (originalBitmap === undefined) delete globalThis.createImageBitmap;
+    else globalThis.createImageBitmap = originalBitmap;
+    if (originalDocument === undefined) delete globalThis.document;
+    else globalThis.document = originalDocument;
+  }
 });
 test("password validation preserves whitespace and matches server UTF16 length", () => {
   assert.equal(passwordError("current1", " newpass ", " newpass "), "");
@@ -127,4 +188,27 @@ test("profile forms expose current values and accessible controls without exposi
   assert.ok(html.includes("<dialog"));
   assert.ok(html.includes('aria-labelledby="profile-photo-title"'));
   assert.ok(html.includes("프로필 사진 미리보기"));
+  assert.ok(html.includes('accept="image/*"'));
+  assert.ok(html.includes("원본 20MB 이하"));
+});
+test("expert profile certificate entries stay local and never enter the profile API request", () => {
+  const source = readFileSync(
+    new URL(
+      "../src/components/experts/ExpertProfileEditor.jsx",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  assert.match(
+    source,
+    /const \[credentials, setCredentials\] = useState\(\[\]\)/,
+  );
+  assert.match(source, /발표용 목록이며 서버에 저장되지 않습니다/);
+  assert.match(source, /placeholder="자격증 이름"/);
+  assert.match(source, /delete fields\.credentials/);
+  assert.doesNotMatch(source, /issuer|draft\.credentials/);
+  const saveStart = source.indexOf("expertProfileApi.save({");
+  const saveEnd = source.indexOf("});", saveStart);
+  assert.ok(saveStart >= 0 && saveEnd > saveStart);
+  assert.doesNotMatch(source.slice(saveStart, saveEnd), /credentials/);
 });

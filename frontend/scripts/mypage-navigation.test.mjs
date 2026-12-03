@@ -151,40 +151,63 @@ test("학습실·기록 메뉴를 마이페이지에 모으고 나머지 헤더�
     for (const member of [null, { memberId: "test", role: "USER" }]) {
       const header = render(Header, member);
       assert.doesNotMatch(header, />내 학습실<|>내 기록</);
+      assert.doesNotMatch(header, /class="role-switch/);
       for (const label of ["홈", "라이브러리", "전문가 찾기", "자세 분석 시연"])
         assert.ok(header.includes(label));
       assert.doesNotMatch(header, />운동 패키지</);
       assert.equal((header.match(/마이페이지/g) ?? []).length, member ? 1 : 0);
       assert.ok(header.includes(member ? "마이페이지 ↗" : "로그인하기 ↗"));
     }
-    assert.match(
-      render(Header, { memberId: "expert", role: "USER" }, "expert", "ACTIVE"),
-      /전문가 콘텐츠 센터/,
-    );
-    assert.doesNotMatch(
-      render(Header, { memberId: "expert", role: "USER" }, "expert", "ACTIVE"),
-      /전문가 개인 페이지/,
-    );
-    assert.doesNotMatch(
-      render(
-        Header,
-        { memberId: "expert", role: "EXPERT" },
-        "expert",
-        "REVOKED",
-      ),
-      /전문가 개인 페이지/,
-    );
-    const adminHeader = render(
+    const expertHeader = render(
       Header,
-      { memberId: "admin", role: "ADMIN" },
-      "admin",
+      { memberId: "expert", role: "USER" },
+      "user",
+      "ACTIVE",
     );
+    assert.match(expertHeader, /전문가 콘텐츠 센터/);
+    assert.doesNotMatch(expertHeader, /class="role-switch/);
+    const expertNav =
+      expertHeader.match(/<nav id="site-primary-menu"[\s\S]*?<\/nav>/)?.[0] ??
+      "";
+    assert.doesNotMatch(
+      expertNav,
+      />전문가 찾기<\/button>|>라이브러리<\/button>|>홈<\/button>|>자세 분석 시연<\/button>/,
+    );
+    assert.doesNotMatch(expertHeader, /전문가 개인 페이지/);
+    const revokedExpertHeader = render(
+      Header,
+      { memberId: "expert", role: "EXPERT" },
+      "expert",
+      "REVOKED",
+    );
+    assert.doesNotMatch(
+      revokedExpertHeader,
+      /전문가 콘텐츠 센터|class="role-switch/,
+    );
+    const adminMember = { memberId: "admin", role: "ADMIN" };
+    const adminHeader = render(Header, adminMember, "admin", "ACTIVE");
     for (const label of ["회원 조회", "전문가 신청 심사", "영상 분류"])
       assert.ok(adminHeader.includes(label));
     assert.match(adminHeader, /마이페이지 ↗/);
     for (const label of ["홈", "라이브러리", "전문가 찾기", "자세 분석 시연"])
       assert.ok(!adminHeader.includes(label));
     assert.ok(!adminHeader.includes("전문가 콘텐츠 센터"));
+    const workspaceGroups =
+      adminHeader.match(
+        /<div class="role-switch[^"]*"[^>]*>[\s\S]*?<\/div>/g,
+      ) ?? [];
+    assert.equal(workspaceGroups.length, 2);
+    for (const group of workspaceGroups) {
+      assert.match(group, />사용자<\/button>/);
+      assert.match(group, />관리자<\/button>/);
+      assert.doesNotMatch(group, />전문가<\/button>/);
+    }
+    const adminUserHeader = render(Header, adminMember, "user", "ACTIVE");
+    assert.match(adminUserHeader, />홈<\/button>/);
+    assert.doesNotMatch(adminUserHeader, />회원 조회<\/button>/);
+    const adminExpertPage = render(MyPage, adminMember, "admin", "ACTIVE");
+    assert.match(adminExpertPage, /href="\/expert\/manage"/);
+    assert.match(adminExpertPage, /href="\/expert\/manage\/profile"/);
   } finally {
     await vite.close();
   }

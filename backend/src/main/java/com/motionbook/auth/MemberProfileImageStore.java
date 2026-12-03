@@ -23,9 +23,9 @@ import org.springframework.web.multipart.MultipartFile;
 @Component
 class MemberProfileImageStore {
     private static final Logger log = LoggerFactory.getLogger(MemberProfileImageStore.class);
-    private static final long MAX_BYTES = 2L * 1024 * 1024;
-    private static final int MAX_DIMENSION = 4096;
-    private static final long MAX_PIXELS = 12_000_000;
+    private static final long MAX_BYTES = 10L * 1024 * 1024;
+    private static final int MAX_DIMENSION = 12_000;
+    private static final long MAX_PIXELS = 50_000_000;
     private static final int OUTPUT_SIZE = 256;
 
     private final Path root;
@@ -40,7 +40,7 @@ class MemberProfileImageStore {
         }
         if (file.getSize() > MAX_BYTES) {
             throw new MemberProfileFailure(HttpStatus.PAYLOAD_TOO_LARGE, "PROFILE_IMAGE_TOO_LARGE",
-                "프로필 이미지는 2 MiB 이하여야 합니다.");
+                "프로필 이미지 변환 파일은 10 MiB 이하여야 합니다.");
         }
         String declaredType = file.getContentType();
         if (!"image/jpeg".equals(declaredType) && !"image/png".equals(declaredType)) throw unsupported();
@@ -86,7 +86,7 @@ class MemberProfileImageStore {
                 if (width <= 0 || height <= 0 || width > MAX_DIMENSION || height > MAX_DIMENSION
                     || (long) width * height > MAX_PIXELS) {
                     throw new MemberProfileFailure(HttpStatus.BAD_REQUEST, "PROFILE_IMAGE_DIMENSIONS_EXCEEDED",
-                        "이미지는 가로·세로 4096픽셀, 총 1200만 픽셀 이하여야 합니다.");
+                        "이미지는 가로·세로 12,000픽셀, 총 5,000만 픽셀 이하여야 합니다.");
                 }
 
                 var warned = new AtomicBoolean();
@@ -149,7 +149,7 @@ class MemberProfileImageStore {
 
     private static MemberProfileFailure unsupported() {
         return new MemberProfileFailure(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_IMAGE_TYPE",
-            "파일 형식과 MIME이 일치하는 JPEG 또는 PNG만 사용할 수 있습니다.");
+            "이미지를 JPEG로 변환할 수 없습니다. 다른 이미지 파일을 선택해 주세요.");
     }
 
     private static MemberProfileFailure invalidImage() {

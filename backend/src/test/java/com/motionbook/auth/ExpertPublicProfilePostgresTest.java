@@ -75,7 +75,7 @@ class ExpertPublicProfilePostgresTest {
     void setUp() {
         assertEquals("motionbook_expert_public_profile_test", db.queryForObject("SELECT current_database()", String.class));
         assertEquals(1, db.queryForObject("""
-            SELECT count(*) FROM flyway_schema_history WHERE version='20' AND success
+            SELECT count(*) FROM flyway_schema_history WHERE version='26' AND success
             """, Integer.class));
         mvc = MockMvcBuilders.webAppContextSetup(context).build();
         nickname = "검증-" + UUID.randomUUID().toString().substring(0, 12);
@@ -92,12 +92,13 @@ class ExpertPublicProfilePostgresTest {
             .andExpect(status().isForbidden());
         mvc.perform(get(OWN).session(session(owner))).andExpect(status().isOk())
             .andExpect(jsonPath("$.profile").isEmpty()).andExpect(jsonPath("$.canEdit").value(true));
-        save(owner, PROFILE).andExpect(status().isOk()).andExpect(jsonPath("$.profile.published").value(false));
+        save(owner, PROFILE).andExpect(status().isOk()).andExpect(jsonPath("$.profile.published").value(false))
+            .andExpect(jsonPath("$.profile.showProfileImage").doesNotExist());
         mvc.perform(get(LIST + "/" + owner)).andExpect(status().isNotFound());
         mvc.perform(get(LIST).param("q", nickname)).andExpect(jsonPath("$.items").isEmpty());
         mvc.perform(get(OWN).session(session(other))).andExpect(jsonPath("$.profile").isEmpty());
 
-        publish(owner, false).andExpect(status().isOk()).andExpect(jsonPath("$.profile.published").value(true));
+        publish(owner).andExpect(status().isOk()).andExpect(jsonPath("$.profile.published").value(true));
         mvc.perform(get(LIST).param("q", nickname).param("size", "1")).andExpect(status().isOk())
             .andExpect(jsonPath("$.items[0].expertId").value(owner.toString()))
             .andExpect(jsonPath("$.items[0].displayName").value(nickname))
@@ -120,7 +121,7 @@ class ExpertPublicProfilePostgresTest {
         UUID member = createMember(role, nickname + "-역할");
         save(member, PROFILE).andExpect(status().isForbidden());
         grant(member);
-        publish(member, false).andExpect(status().isOk());
+        publish(member).andExpect(status().isOk());
         revoke(member).andExpect(status().isOk());
         save(member, PROFILE).andExpect(status().isForbidden());
         mvc.perform(get(OWN).session(session(member))).andExpect(status().isOk())
@@ -132,14 +133,34 @@ class ExpertPublicProfilePostgresTest {
         UUID unnamed = createMember("USER", null);
         grant(unnamed);
         save(unnamed, PROFILE).andExpect(status().isOk());
-        publish(unnamed, false).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NICKNAME_REQUIRED"));
+        publish(unnamed).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NICKNAME_REQUIRED"));
         save(unnamed, """
             {"credentials":[{"name":"자격"}]}
+            """).andExpect(status().isOk())
+            .andExpect(jsonPath("$.profile.credentials[0].name").value("자격"))
+            .andExpect(jsonPath("$.profile.credentials[0].issuer").value(""));
+        save(unnamed, """
+            {"credentials":[{"name":""}]}
+            """).andExpect(status().isBadRequest());
+        save(unnamed, """
+            {"specialties":["근력","재활","체형","유산소"]}
             """).andExpect(status().isBadRequest());
     }
 
     @Test
-    void photoUsesMemberConsentAndStopsAfterActualRevocation() throws Exception {
+    void omittedCredentialFieldPreservesPreviouslyStoredValues() throws Exception {
+        grant(owner);
+        save(owner, PROFILE).andExpect(status().isOk())
+            .andExpect(jsonPath("$.profile.credentials[0].name").value("지도 자격"));
+        save(owner, """
+            {"specialties":["근력 운동"],"experienceSummary":"업데이트 경력","bio":"업데이트 소개",
+             "coachingPhilosophy":"업데이트 지도"}
+            """).andExpect(status().isOk())
+            .andExpect(jsonPath("$.profile.credentials[0].name").value("지도 자격"))
+            .andExpect(jsonPath("$.profile.credentials[0].issuer").value("발급기관"));
+    }
+    @Test
+    void photoFollowsPublishedProfileAndStopsAfterActualRevocation() throws Exception {
         grant(owner);
         var png = new ByteArrayOutputStream();
         ImageIO.write(new BufferedImage(32, 32, BufferedImage.TYPE_INT_RGB), "png", png);
@@ -148,9 +169,9 @@ class ExpertPublicProfilePostgresTest {
             .session(session(owner)).header(HEADER, "1")).andExpect(status().isOk());
 
         String path = LIST + "/" + owner + "/profile-image";
-        publish(owner, false).andExpect(status().isOk());
+        save(owner, PROFILE).andExpect(status().isOk());
         mvc.perform(get(path)).andExpect(status().isNotFound());
-        publish(owner, true).andExpect(status().isOk());
+        publish(owner).andExpect(status().isOk());
         mvc.perform(get(LIST + "/" + owner)).andExpect(jsonPath("$.profileImageUrl").value(path));
         mvc.perform(get(path)).andExpect(status().isOk()).andExpect(content().contentType("image/jpeg"))
             .andExpect(header().string("Cache-Control", "no-store"))
@@ -164,14 +185,14 @@ class ExpertPublicProfilePostgresTest {
         db.update("UPDATE expert_qualifications SET status='ACTIVE' WHERE member_id=?", owner);
         mvc.perform(get(path)).andExpect(status().isNotFound());
         mvc.perform(get(OWN).session(session(owner))).andExpect(jsonPath("$.profile.published").value(false));
-        publish(owner, true).andExpect(status().isOk());
+        publish(owner).andExpect(status().isOk());
         mvc.perform(get(path)).andExpect(status().isOk());
     }
 
     @Test
     void revocationPreservesBuyerAccessAndV18PackageOnlyListing() throws Exception {
         grant(owner);
-        publish(owner, false).andExpect(status().isOk());
+        publish(owner).andExpect(status().isOk());
         UUID standalone = addVideo("INDIVIDUAL", 5000);
         UUID bundleVideo = addVideo("PACKAGE_ONLY", 0);
         UUID item = UUID.randomUUID(), bundle = UUID.randomUUID();
@@ -216,7 +237,7 @@ class ExpertPublicProfilePostgresTest {
         var pool = Executors.newFixedThreadPool(2);
         try {
             var first = pool.submit(() -> tx.executeWithoutResult(status -> {
-                assertDoesNotThrow(() -> (publishFirst ? publish(owner, false) : revoke(owner))
+                assertDoesNotThrow(() -> (publishFirst ? publish(owner) : revoke(owner))
                     .andExpect(status().isOk()));
                 firstDone.complete(backendPid());
                 assertDoesNotThrow(() -> assertTrue(release.await(15, TimeUnit.SECONDS)));
@@ -227,7 +248,7 @@ class ExpertPublicProfilePostgresTest {
                 assertDoesNotThrow(() -> {
                     if (publishFirst) revoke(owner).andExpect(status().isOk());
                     else {
-                        publish(owner, false).andExpect(status().isForbidden());
+                        publish(owner).andExpect(status().isForbidden());
                         status.setRollbackOnly();
                     }
                 });
@@ -259,8 +280,8 @@ class ExpertPublicProfilePostgresTest {
         return db.queryForObject("SELECT pg_backend_pid()", Integer.class);
     }
 
-    private ResultActions publish(UUID id, boolean photo) throws Exception {
-        return save(id, "{\"published\":true,\"showProfileImage\":" + photo + "," + PROFILE.substring(1));
+    private ResultActions publish(UUID id) throws Exception {
+        return save(id, "{\"published\":true," + PROFILE.substring(1));
     }
 
     private ResultActions save(UUID id, String body) throws Exception {

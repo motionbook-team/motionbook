@@ -16,11 +16,9 @@ import tools.jackson.databind.json.JsonMapper;
 class ExpertPublicProfileService {
     record Credential(String name, String issuer) {}
     record Profile(List<String> specialties, String experienceSummary, String bio,
-                   String coachingPhilosophy, List<Credential> credentials,
-                   boolean published, boolean showProfileImage) {}
+                   String coachingPhilosophy, List<Credential> credentials, boolean published) {}
     record ProfileChange(List<String> specialties, String experienceSummary, String bio,
-                         String coachingPhilosophy, List<Credential> credentials,
-                         Boolean published, Boolean showProfileImage) {}
+                         String coachingPhilosophy, List<Credential> credentials, Boolean published) {}
     record OwnProfile(UUID expertId, String displayName, boolean hasProfileImage, boolean canEdit, Profile profile) {}
     record Card(UUID expertId, String displayName, List<String> specialties, String bio, String profileImageUrl) {}
     record Detail(UUID expertId, String displayName, List<String> specialties, String experienceSummary, String bio,
@@ -62,7 +60,7 @@ class ExpertPublicProfileService {
         String order = "latest".equals(sort) ? "p.created_at DESC, p.member_id" : "lower(m.nickname), p.member_id";
         var rows = db.query("""
             SELECT p.member_id, m.nickname, p.specialties, p.bio,
-                   p.show_profile_image AND m.profile_image_key IS NOT NULL AS has_photo
+                   m.profile_image_key IS NOT NULL AS has_photo
             """ + FROM_PUBLIC_PROFILE + VISIBLE + """
             AND strpos(lower(m.nickname), lower(?)) > 0
             ORDER BY %s
@@ -77,7 +75,7 @@ class ExpertPublicProfileService {
     Detail detail(UUID id) {
         return db.query("""
             SELECT m.nickname, p.specialties, p.experience_summary, p.bio, p.coaching_philosophy, p.credentials,
-                   p.show_profile_image AND m.profile_image_key IS NOT NULL AS has_photo
+                   m.profile_image_key IS NOT NULL AS has_photo
             """ + FROM_PUBLIC_PROFILE + VISIBLE + " AND p.member_id = ?", (row, index) ->
             new Detail(id, row.getString("nickname"), specialties(row), row.getString("experience_summary"),
                 row.getString("bio"), row.getString("coaching_philosophy"), credentials(row), photoUrl(row, id)), id)
@@ -90,7 +88,7 @@ class ExpertPublicProfileService {
         var member = members.findForImageRead(id).orElseThrow(ExpertPublicProfileService::notFound);
         if (member.profileImageKey() == null || db.query("""
             SELECT p.member_id
-            """ + FROM_PUBLIC_PROFILE + VISIBLE + " AND p.member_id = ? AND p.show_profile_image",
+            """ + FROM_PUBLIC_PROFILE + VISIBLE + " AND p.member_id = ?",
             (row, index) -> row.getObject(1, UUID.class), id).isEmpty()) {
             throw notFound();
         }
@@ -102,7 +100,7 @@ class ExpertPublicProfileService {
             SELECT m.nickname, m.profile_image_key IS NOT NULL AS has_photo,
                    COALESCE(q.status = 'ACTIVE', FALSE) AS can_edit, p.member_id AS profile_id,
                    p.specialties, p.experience_summary, p.bio, p.coaching_philosophy, p.credentials,
-                   p.show_profile_image, COALESCE((
+                   COALESCE((
             """ + VISIBLE + """
                    ), FALSE) AS published
             FROM members m
@@ -112,8 +110,7 @@ class ExpertPublicProfileService {
             """, (row, index) -> {
                 Profile profile = row.getObject("profile_id") == null ? null
                     : new Profile(specialties(row), row.getString("experience_summary"), row.getString("bio"),
-                        row.getString("coaching_philosophy"), credentials(row), row.getBoolean("published"),
-                        row.getBoolean("show_profile_image"));
+                        row.getString("coaching_philosophy"), credentials(row), row.getBoolean("published"));
                 return new OwnProfile(id, row.getString("nickname"), row.getBoolean("has_photo"),
                     row.getBoolean("can_edit"), profile);
             }, id);
@@ -130,6 +127,7 @@ class ExpertPublicProfileService {
                 "활성 전문가 자격이 있어야 공개 프로필을 수정할 수 있습니다.");
         }
 
+        boolean updateCredentials = input.credentials() != null;
         Profile profile = normalize(input);
         if (profile.published() && !Boolean.TRUE.equals(db.queryForObject("""
             SELECT nickname IS NOT NULL FROM members WHERE member_id = ?
@@ -139,27 +137,25 @@ class ExpertPublicProfileService {
 
         db.update("""
             INSERT INTO expert_public_profiles (
-                member_id, specialties, experience_summary, bio, coaching_philosophy, credentials,
-                show_profile_image, published_at
-            ) VALUES (?, ARRAY(SELECT jsonb_array_elements_text(?::jsonb)), ?, ?, ?, ?::jsonb, ?,
+                member_id, specialties, experience_summary, bio, coaching_philosophy, credentials, published_at
+            ) VALUES (?, ARRAY(SELECT jsonb_array_elements_text(?::jsonb)), ?, ?, ?, ?::jsonb,
                 CASE WHEN ? THEN clock_timestamp() END)
             ON CONFLICT (member_id) DO UPDATE SET
                 specialties = EXCLUDED.specialties, experience_summary = EXCLUDED.experience_summary,
                 bio = EXCLUDED.bio, coaching_philosophy = EXCLUDED.coaching_philosophy,
-                credentials = EXCLUDED.credentials, show_profile_image = EXCLUDED.show_profile_image,
+                credentials = CASE WHEN ? THEN EXCLUDED.credentials ELSE expert_public_profiles.credentials END,
                 published_at = CASE WHEN EXCLUDED.published_at IS NOT NULL THEN clock_timestamp() END,
                 updated_at = clock_timestamp()
             """, id, JSON.writeValueAsString(profile.specialties()), profile.experienceSummary(), profile.bio(),
-            profile.coachingPhilosophy(), JSON.writeValueAsString(profile.credentials()), profile.showProfileImage(),
-            profile.published());
+            profile.coachingPhilosophy(), JSON.writeValueAsString(profile.credentials()), profile.published(), updateCredentials);
         return own(id);
     }
 
     private static Profile normalize(ProfileChange profile) {
         var zones = profile.specialties() == null ? List.<String>of() : profile.specialties();
         var claims = profile.credentials() == null ? List.<Credential>of() : profile.credentials();
-        if (zones.size() > 10 || claims.size() > 10) {
-            throw MemberProfileFailure.invalid("전문 분야와 자격증은 각각 10개까지 입력할 수 있습니다.");
+        if (zones.size() > 3 || claims.size() > 10) {
+            throw MemberProfileFailure.invalid("전문 분야는 3개, 자격증은 10개까지 입력할 수 있습니다.");
         }
         List<String> specialties = zones.stream().map(value -> text(value, 60))
             .filter(value -> !value.isEmpty()).distinct().toList();
@@ -167,12 +163,11 @@ class ExpertPublicProfileService {
             if (credential == null) throw MemberProfileFailure.invalid("자격증 정보를 확인해 주세요.");
             String name = text(credential.name(), 100);
             String issuer = text(credential.issuer(), 100);
-            if (name.isEmpty() || issuer.isEmpty()) throw MemberProfileFailure.invalid("자격명과 발급기관을 입력해 주세요.");
+            if (name.isEmpty()) throw MemberProfileFailure.invalid("자격증 이름을 입력해 주세요.");
             return new Credential(name, issuer);
         }).toList();
         return new Profile(specialties, text(profile.experienceSummary(), 1000), text(profile.bio(), 2000),
-            text(profile.coachingPhilosophy(), 2000), credentials, Boolean.TRUE.equals(profile.published()),
-            Boolean.TRUE.equals(profile.showProfileImage()));
+            text(profile.coachingPhilosophy(), 2000), credentials, Boolean.TRUE.equals(profile.published()));
     }
 
     private static String text(String raw, int limit) {
