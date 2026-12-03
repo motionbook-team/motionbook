@@ -143,8 +143,8 @@ class AnalysisResultControllerTest {
             INSERT INTO motionbook_analysis_results
                 (analysis_id, exercise_id, score, feedback_json, result_kind,
                  result_schema_version, algorithm_version, plank_details_json, artifacts_json)
-            VALUES (?, 'PLANK', NULL, '[]', 'OBSERVATION', 1, 'plank-research-v1', '{}', ?)
-            """, id, artifacts);
+            VALUES (?, 'PLANK', NULL, '[]', 'OBSERVATION', 1, 'plank-research-v1', '{}', ARTIFACTS_PARAMETER)
+            """.replace("ARTIFACTS_PARAMETER", "true".equals(System.getenv("MOTIONBOOK_REPORT_PG_TEST")) ? "CAST(? AS jsonb)" : "?"), id, artifacts);
 
         mvc.perform(get("/api/analyses/{id}/artifacts/SETS", id).session(session(alice)))
             .andExpect(status().isOk())
@@ -186,8 +186,8 @@ class AnalysisResultControllerTest {
                 (analysis_id, exercise_id, score, feedback_json, result_kind,
                  result_schema_version, algorithm_version, plank_details_json, artifacts_json)
             VALUES (?, 'PLANK', NULL, '[]', 'OBSERVATION', 1, 'plank-research-v1',
-                    '{"observationStatus":"INSUFFICIENT_OBSERVATION"}', ?)
-            """, id, artifacts);
+                    '{"observationStatus":"INSUFFICIENT_OBSERVATION"}', ARTIFACTS_PARAMETER)
+            """.replace("ARTIFACTS_PARAMETER", "true".equals(System.getenv("MOTIONBOOK_REPORT_PG_TEST")) ? "CAST(? AS jsonb)" : "?"), id, artifacts);
 
         mvc.perform(get(RESULT, id).session(session(alice)))
             .andExpect(status().isOk())

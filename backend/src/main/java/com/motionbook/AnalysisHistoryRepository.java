@@ -24,10 +24,6 @@ public class AnalysisHistoryRepository {
             JOIN user_video_uploads u ON u.upload_id = j.upload_id
             LEFT JOIN motionbook_analysis_results r ON r.analysis_id = j.analysis_id
             WHERE j.user_id = ? AND j.analysis_mode IN ('COMMON_COMPARISON', 'PRECISION')
-              AND NOT (
-                  j.analysis_mode = 'COMMON_COMPARISON'
-                  AND COALESCE(r.exercise_id, u.exercise_id, '') = 'SQUAT'
-              )
             ORDER BY j.created_at DESC, j.analysis_id DESC
             LIMIT ? OFFSET ?
             """, (row, index) -> {
