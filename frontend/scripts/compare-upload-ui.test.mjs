@@ -39,6 +39,18 @@ test("changing or removing a comparison video clears the previous analysis", () 
 
 test("analysis breadcrumb links every segment to an existing destination", () => {
   const app = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
+  const packageDetail = readFileSync(
+    new URL("../src/pages/PackageDetailPage.jsx", import.meta.url),
+    "utf8",
+  );
+  const videoDetail = readFileSync(
+    new URL("../src/pages/ReferenceDetailPage.jsx", import.meta.url),
+    "utf8",
+  );
+  const navigation = readFileSync(
+    new URL("../src/pages/memberNavigation.js", import.meta.url),
+    "utf8",
+  );
   assert.match(component, /<Link to="\/library">LIBRARY<\/Link>/);
   assert.match(component, /<Link to=\{videoPath\}>VIDEO<\/Link>/);
   assert.match(
@@ -47,8 +59,22 @@ test("analysis breadcrumb links every segment to an existing destination", () =>
   );
   assert.match(
     component,
-    /const videoPath = referenceId[\s\S]*"\/videos\/" \+ encodeURIComponent\(referenceId\)/,
+    /getAnalysisVideoReturnPath\(\s*referenceId,\s*requestedVideoPath/,
   );
+  assert.match(navigation, /getAnalysisVideoReturnPath/);
+  assert.match(
+    packageDetail,
+    /returnTo:[\s\S]*"\/packages\/"[\s\S]*"\?videoId="/,
+  );
+  assert.match(
+    packageDetail,
+    /const selectedVideoId = searchParams\.get\("videoId"\)/,
+  );
+  assert.match(
+    packageDetail,
+    /content\.videos\.findIndex\([\s\S]*video\.referenceId === selectedVideoId/,
+  );
+  assert.match(videoDetail, /returnTo: "\/videos\/" \+ video\.referenceId/);
   assert.doesNotMatch(component, /<Link to="\/library\?view=videos">VIDEO/);
   assert.match(
     component,

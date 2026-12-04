@@ -134,7 +134,13 @@ export default function ReferenceDetailPage() {
       return;
     }
     if (!isUsableCommonReference(video, access?.accessible)) return;
-    navigate("/compare?referenceId=" + encodeURIComponent(video.referenceId));
+    navigate(
+      "/compare?" +
+        new URLSearchParams({
+          referenceId: video.referenceId,
+          returnTo: "/videos/" + video.referenceId,
+        }).toString(),
+    );
   }
 
   if (loading)

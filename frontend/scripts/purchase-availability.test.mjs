@@ -669,7 +669,9 @@ for (const exerciseId of ["SQUAT", "PUSHUP", "PLANK"]) {
         action.props.onClick();
         assert.deepEqual(
           hooks.navigationCalls(),
-          signedIn && !pending ? ["/compare?referenceId=reference"] : [],
+          signedIn && !pending
+            ? ["/compare?referenceId=reference&returnTo=%2Fvideos%2Freference"]
+            : [],
         );
         const next = hooks.render(Reference);
         const loginNotice = nodes(next).some((n) =>

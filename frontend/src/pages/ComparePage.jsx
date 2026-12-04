@@ -15,7 +15,10 @@ import { commerceApi } from "../services/commerce.js";
 import { useAuth } from "../context/authContext.js";
 import LoginRequiredNotice from "../components/members/LoginRequiredNotice.jsx";
 import useLoginReturn from "../components/useLoginReturn.js";
-import { isLoginReturnId } from "./memberNavigation.js";
+import {
+  getAnalysisVideoReturnPath,
+  isLoginReturnId,
+} from "./memberNavigation.js";
 import styles from "./ComparePage.module.css";
 
 const MAX_FILE_BYTES = 200 * 1024 * 1024;
@@ -177,12 +180,19 @@ export default function ComparePage() {
   const [notice, setNotice] = useState("");
   const submitLock = useRef(false);
   const memberId = member?.memberId;
+  const requestedVideoPath = params.get("returnTo");
+  const videoPath = getAnalysisVideoReturnPath(referenceId, requestedVideoPath);
+  const compareReturnParams = new URLSearchParams();
+  if (referenceId) {
+    compareReturnParams.set("referenceId", referenceId);
+    compareReturnParams.set("mode", mode);
+    if (requestedVideoPath && videoPath === requestedVideoPath) {
+      compareReturnParams.set("returnTo", videoPath);
+    }
+  }
   const compareReturn = referenceId
-    ? "/compare?" + new URLSearchParams({ referenceId, mode })
+    ? "/compare?" + compareReturnParams.toString()
     : "/compare";
-  const videoPath = referenceId
-    ? "/videos/" + encodeURIComponent(referenceId)
-    : "/library";
   const analysisParams = new URLSearchParams(params);
   if (analysisParams.has("mode")) analysisParams.set("mode", mode);
   const analysisPath = analysisParams.toString()

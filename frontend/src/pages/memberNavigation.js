@@ -32,6 +32,31 @@ export function isLoginReturnId(value) {
   );
 }
 
+export function getAnalysisVideoReturnPath(referenceId, candidate) {
+  if (!isLoginReturnId(referenceId)) return "/library";
+  const videoPath = "/videos/" + referenceId;
+  if (candidate === videoPath) return videoPath;
+  if (typeof candidate !== "string") return videoPath;
+  const packagePath = candidate.match(
+    new RegExp(
+      "^/packages/(" +
+        memberIdPattern +
+        ")\\?videoId=(" +
+        memberIdPattern +
+        ")$",
+      "i",
+    ),
+  );
+  if (
+    packagePath &&
+    isLoginReturnId(packagePath[1]) &&
+    packagePath[2].toLowerCase() === referenceId.toLowerCase()
+  ) {
+    return candidate;
+  }
+  return videoPath;
+}
+
 export function memberReturnPath(candidate) {
   if (typeof candidate !== "string") return "/mypage";
   const [path, query, extra] = candidate.split("?");
@@ -79,12 +104,18 @@ export function memberReturnPath(candidate) {
   if (path !== "/compare") return "/mypage";
   const keys = [...params.keys()];
   const mode = params.get("mode");
+  const referenceId = params.get("referenceId");
+  const returnTo = params.get("returnTo");
   if (
-    keys.some((key) => !["referenceId", "mode", "analysisId"].includes(key)) ||
+    keys.some(
+      (key) => !["referenceId", "mode", "analysisId", "returnTo"].includes(key),
+    ) ||
     new Set(keys).size !== keys.length ||
-    !isLoginReturnId(params.get("referenceId")) ||
+    !isLoginReturnId(referenceId) ||
     (mode !== null && mode !== "COMMON_COMPARISON" && mode !== "PRECISION") ||
-    (params.has("analysisId") && !isLoginReturnId(params.get("analysisId")))
+    (params.has("analysisId") && !isLoginReturnId(params.get("analysisId"))) ||
+    (returnTo !== null &&
+      getAnalysisVideoReturnPath(referenceId, returnTo) !== returnTo)
   )
     return "/mypage";
 
