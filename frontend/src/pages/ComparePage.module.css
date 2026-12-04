@@ -280,3 +280,294 @@
     font-size: 14px;
   }
 }
+
+/* Comparison page finish */
+.page > h1 {
+  font-size: clamp(42px, 4.6vw, 62px);
+  line-height: 1.16;
+}
+
+.page :global(.eyeline) {
+  margin-bottom: 15px;
+}
+
+.page :global(.lead) {
+  margin: 13px 0 30px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.layout {
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  gap: 20px;
+  align-items: stretch;
+  padding: 0 0 76px;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  align-content: initial;
+  gap: 15px;
+  height: 100%;
+  padding: clamp(20px, 2.3vw, 28px);
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(32, 41, 35, 0.025);
+}
+
+.panel h2 {
+  margin: 0 0 2px;
+  font-size: 19px;
+  line-height: 1.35;
+  letter-spacing: -0.04em;
+}
+
+.panel h3 {
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.referenceHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.referenceHeading h3 {
+  overflow-wrap: anywhere;
+}
+
+.exerciseTag {
+  flex: none;
+  padding: 6px 10px;
+  border: 1px solid #e1e8df;
+  border-radius: 999px;
+  background: #f4f7f2;
+  color: #526b57;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.035em;
+}
+
+.availability {
+  padding: 11px 13px;
+  border-radius: 8px;
+  background: #fbf5f1;
+  color: #9a5948;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 9px;
+  background: #111a15;
+  object-fit: contain;
+}
+
+.dropzone {
+  flex: 1;
+  min-height: 225px;
+  padding: 24px 18px;
+  gap: 12px;
+  border-radius: 12px;
+  background: #f8faf7;
+}
+
+.uploadIcon {
+  width: 52px;
+  height: 52px;
+  margin-bottom: 1px;
+  border-radius: 15px;
+}
+
+.dropzone strong {
+  font-size: 16px;
+}
+
+.pickButton {
+  min-height: 44px;
+  margin-top: 3px;
+  padding: 11px 25px;
+  border-radius: 8px;
+}
+
+.formatBadges {
+  margin-top: 3px;
+}
+
+.formatBadges span {
+  padding: 7px 12px;
+  font-size: 11px;
+}
+
+.submit {
+  width: 100%;
+  min-height: 52px;
+  padding: 14px 18px;
+  border-radius: 9px;
+  font-size: 14px;
+  transition:
+    background 0.18s ease,
+    opacity 0.18s ease;
+}
+
+.submit:hover:not(:disabled) {
+  background: #385b44;
+}
+
+.disclaimer {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+@media (max-width: 800px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .panel {
+    height: auto;
+  }
+
+  .dropzone {
+    min-height: 220px;
+  }
+}
+
+@media (max-width: 540px) {
+  .page > h1 {
+    font-size: clamp(34px, 9vw, 42px);
+  }
+
+  .page :global(.lead) {
+    margin-bottom: 24px;
+  }
+
+  .panel {
+    padding: 19px;
+  }
+
+  .dropzone {
+    min-height: 210px;
+  }
+}
+
+.modeTag {
+  align-self: flex-start;
+  padding: 5px 9px;
+  border: 1px solid #e4e9e2;
+  border-radius: 999px;
+  background: #f7f8f5;
+  color: #68766a;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+/* Comparison page content rhythm */
+.layout {
+  padding-bottom: 28px;
+}
+
+.panelHeading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding-bottom: 5px;
+}
+
+.panelHeading > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.stepNumber {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #edf3eb;
+  color: #41664a;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.panelEyebrow {
+  color: #849184;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+.panelHeading h2 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.dropzoneCaption {
+  color: #77877b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.captureGuide {
+  padding: 14px 15px;
+  border: 1px solid #e8ede6;
+  border-radius: 10px;
+  background: #fbfcfa;
+}
+
+.captureGuideTitle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 11px;
+}
+
+.captureGuideTitle strong {
+  color: #394a3d;
+  font-size: 12px;
+}
+
+.captureGuideTitle > span:last-child {
+  margin-left: auto;
+  color: #9aa49a;
+  font-size: 10px;
+}
+
+.guideSpark {
+  color: #688a6c;
+  font-size: 15px;
+}
+
+.guideItems {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.guideItems span {
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: #f0f4ee;
+  color: #68796a;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+@media (max-width: 640px) {
+  .captureGuide {
+    padding: 13px;
+  }
+}
