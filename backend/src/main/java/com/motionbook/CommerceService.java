@@ -6,7 +6,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.*;
 import java.nio.file.*;
 import org.springframework.beans.factory.annotation.Value;
-import tools.jackson.databind.json.JsonMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -503,17 +502,9 @@ public class CommerceService {
 
     private boolean squatProfileReady(UUID id, String exercise) {
         if (!"SQUAT".equals(exercise)) return false;
-        Path path = Path.of(uploadDir, "precision-squat-profiles", id + ".json");
-        try {
-            if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) return false;
-            var profile = JsonMapper.builder().build().readTree(path.toFile());
-            return "squat".equals(profile.path("exercise").asText())
-                && profile.path("completed_repetitions").asInt(0) > 0
-                && profile.path("repetitions").isArray()
-                && !profile.path("repetitions").isEmpty();
-        } catch (Exception invalid) {
-            return false;
-        }
+        Path path = Path.of(uploadDir).toAbsolutePath().normalize()
+            .resolve("precision-squat-profiles").resolve(id + ".json");
+        return SquatPrecisionProfileValidator.isReady(path);
     }
 
     public void requirePackageVideoAccess(UUID packageId, UUID videoId, HttpServletRequest request) {

@@ -107,7 +107,7 @@ public class PrecisionWorkflowService {
         Path squatProfile = null;
         if ("SQUAT".equals(exercise)) {
             squatProfile = root.resolve("precision-squat-profiles").resolve(referenceId + ".json");
-            if (!Files.isRegularFile(squatProfile)) {
+            if (!SquatPrecisionProfileValidator.isReady(squatProfile)) {
                 throw new ApiException(HttpStatus.CONFLICT,
                     "Squat precision reference profile must be prepared first.");
             }
@@ -163,12 +163,16 @@ public class PrecisionWorkflowService {
             Path workDir = root.resolve("analysis-runs").resolve(id.toString());
             Path referencePose = root.resolve("poses").resolve(referenceId + ".json");
             Path referenceVideo = videos.find(referenceId, "references");
+            if ("SQUAT".equals(exercise) && !SquatPrecisionProfileValidator.isReady(squatProfile)) {
+                fail(id, "SQUAT_PROFILE_NOT_READY", "Squat precision reference profile must be prepared first.");
+                return;
+            }
             PrecisionRequest request = new PrecisionRequest(
                 1, id, exercise, referenceId,
                 videos.find(uploadId, "submissions/precision").toString(),
                 referenceVideo.toString(),
                 referencePose != null && Files.isRegularFile(referencePose) ? referencePose.toString() : null,
-                squatProfile != null && Files.isRegularFile(squatProfile) ? squatProfile.toString() : null,
+                squatProfile != null ? squatProfile.toString() : null,
                 workDir.toString(), Map.of()
             );
             PrecisionResponse response;
