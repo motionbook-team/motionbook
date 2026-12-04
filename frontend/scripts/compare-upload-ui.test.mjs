@@ -64,6 +64,14 @@ test("analysis breadcrumb links every segment to an existing destination", () =>
   assert.match(navigation, /getAnalysisVideoReturnPath/);
   assert.match(
     packageDetail,
+    /<nav className="motion-breadcrumb" aria-label="Breadcrumb">[\s\S]*className="motion-breadcrumb-link"[\s\S]*LIBRARY[\s\S]*motion-breadcrumb-divider[\s\S]*motion-breadcrumb-current[\s\S]*VIDEO DETAIL[\s\S]*<\/nav>/,
+  );
+  assert.doesNotMatch(
+    packageDetail,
+    /<Link to="\/library">라이브러리<\/Link>[\s\S]*<span> \/ 영상 상세<\/span>/,
+  );
+  assert.match(
+    packageDetail,
     /returnTo:[\s\S]*"\/packages\/"[\s\S]*"\?videoId="/,
   );
   assert.match(
