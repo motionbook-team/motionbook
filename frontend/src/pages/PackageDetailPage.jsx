@@ -2,7 +2,7 @@ import usePaymentConfig from "../services/usePaymentConfig.js";
 import { refreshPurchaseConflict } from "../services/purchaseAvailability.js";
 import { useEffect, useState } from "react";
 import KakaoPayButton from "../components/videos/KakaoPayButton.jsx";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { useAuth } from "../context/authContext.js";
 import useLoginReturn from "../components/useLoginReturn.js";
 import { commerceApi } from "../services/commerce.js";
@@ -22,6 +22,8 @@ const directionNames = {
 
 export default function PackageDetailPage() {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
+  const selectedVideoId = searchParams.get("videoId");
   const paymentConfig = usePaymentConfig();
   const navigate = useNavigate();
   const { member } = useAuth();
@@ -45,7 +47,10 @@ export default function PackageDetailPage() {
         if (!active) return;
         setItem(content);
         setPurchases(owned);
-        setSelected(0);
+        const requestedIndex = content.videos.findIndex(
+          (video) => video.referenceId === selectedVideoId,
+        );
+        setSelected(requestedIndex >= 0 ? requestedIndex : 0);
         setExpertProfile(null);
         setExpertProfileStatus("loading");
         expertProfileApi
@@ -71,7 +76,7 @@ export default function PackageDetailPage() {
     return () => {
       active = false;
     };
-  }, [id, member, login]);
+  }, [id, member, login, selectedVideoId]);
 
   const owned = purchases.some(
     (purchase) =>
@@ -319,8 +324,12 @@ export default function PackageDetailPage() {
               }
               onClick={() =>
                 navigate(
-                  "/compare?referenceId=" +
-                    encodeURIComponent(current.referenceId),
+                  "/compare?" +
+                    new URLSearchParams({
+                      referenceId: current.referenceId,
+                      returnTo:
+                        "/packages/" + id + "?videoId=" + current.referenceId,
+                    }).toString(),
                 )
               }
             >

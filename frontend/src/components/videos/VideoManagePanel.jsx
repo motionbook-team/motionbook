@@ -584,7 +584,12 @@ export default function VideoManagePanel({
             />
           )}
         <div className={styles.videoActions}>
-          <Link to={"/videos/" + video.referenceId}>게시물 상세 보기</Link>
+          <Link
+            to={"/videos/" + video.referenceId}
+            className={styles.videoDetailLink}
+          >
+            VIEW VIDEO
+          </Link>
           {!video.hidden &&
             !packageIds.has(video.referenceId) &&
             video.accessMode !== "PACKAGE_ONLY" && (

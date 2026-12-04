@@ -18,7 +18,7 @@ const routes = [
   ["/exercises/2", "플랭크"],
   ["/studio", "자체 학습 AI 자세 분석"],
   ["/studio/pushup-lab", "__STUDIO_REDIRECT__"],
-  ["/compare", "전문가 영상과 내 동작 비교"],
+  ["/compare", "AI 동작 분석"],
   [
     "/report?analysisId=00000000-0000-4000-8000-000000000011",
     "운동 분석 리포트",

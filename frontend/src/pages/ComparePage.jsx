@@ -15,11 +15,28 @@ import { commerceApi } from "../services/commerce.js";
 import { useAuth } from "../context/authContext.js";
 import LoginRequiredNotice from "../components/members/LoginRequiredNotice.jsx";
 import useLoginReturn from "../components/useLoginReturn.js";
-import { isLoginReturnId } from "./memberNavigation.js";
+import {
+  getAnalysisVideoReturnPath,
+  isLoginReturnId,
+} from "./memberNavigation.js";
 import styles from "./ComparePage.module.css";
 
 const MAX_FILE_BYTES = 200 * 1024 * 1024;
 const acceptedExtensions = /\.(mp4|mov|webm)$/i;
+
+function AnalysisBreadcrumb({ videoPath, analysisPath }) {
+  return (
+    <nav className={styles.breadcrumb} aria-label="Breadcrumb">
+      <Link to="/library">LIBRARY</Link>
+      <span aria-hidden="true">/</span>
+      <Link to={videoPath}>VIDEO</Link>
+      <span aria-hidden="true">/</span>
+      <Link to={analysisPath} aria-current="page">
+        ANALYSIS
+      </Link>
+    </nav>
+  );
+}
 
 // Exported for the precision eligibility contract test.
 // oxlint-disable-next-line react/only-export-components
@@ -37,11 +54,9 @@ export function getComparisonSetup(state, referenceId, requestedMode) {
   const reference = loading ? null : state.reference;
   const precision =
     reference?.exerciseId === "SQUAT" || requestedMode === "PRECISION";
-  const usable =
-    Boolean(reference?.exerciseId) &&
-    (precision
-      ? isUsablePrecisionReference(reference, state.access)
-      : isUsableCommonReference(reference, state.access));
+  const usable = precision
+    ? isUsablePrecisionReference(reference, state.access)
+    : isUsableCommonReference(reference, state.access);
   return {
     reference,
     loading,
@@ -79,10 +94,12 @@ export function getReferenceAvailability(reference, accessible, precision) {
     (reference.publicationStatus && reference.publicationStatus !== "PUBLISHED")
   )
     return "공개된 기준 영상만 분석에 사용할 수 있습니다.";
-  if (!reference.exerciseId)
-    return "운동 종목이 미확정입니다. 관리자 운동 분류를 확인한 후 화면을 새로고침해 주세요.";
   if (accessible !== true)
     return "이 영상의 이용 권한이 없습니다. 로그인 상태와 구매 이용권을 확인해 주세요.";
+  if (!reference.exerciseId)
+    return precision
+      ? "운동 분류가 아직 확정되지 않아 정밀 분석은 사용할 수 없습니다. 공통 AI 비교는 가능합니다."
+      : "운동 분류 전 기준 영상입니다. 공통 AI 비교는 가능하며, 운동별 정밀 분석은 관리자 분류 후 사용할 수 있습니다.";
   if (precision && !["SQUAT", "PLANK"].includes(reference.exerciseId))
     return "정밀 스쿼트 분석은 SQUAT으로 분류된 기준 영상에서 사용할 수 있습니다.";
   if (precision && reference.exerciseId === "PLANK")
@@ -163,8 +180,23 @@ export default function ComparePage() {
   const [notice, setNotice] = useState("");
   const submitLock = useRef(false);
   const memberId = member?.memberId;
+  const requestedVideoPath = params.get("returnTo");
+  const videoPath = getAnalysisVideoReturnPath(referenceId, requestedVideoPath);
+  const compareReturnParams = new URLSearchParams();
+  if (referenceId) {
+    compareReturnParams.set("referenceId", referenceId);
+    compareReturnParams.set("mode", mode);
+    if (requestedVideoPath && videoPath === requestedVideoPath) {
+      compareReturnParams.set("returnTo", videoPath);
+    }
+  }
   const compareReturn = referenceId
-    ? "/compare?" + new URLSearchParams({ referenceId, mode })
+    ? "/compare?" + compareReturnParams.toString()
+    : "/compare";
+  const analysisParams = new URLSearchParams(params);
+  if (analysisParams.has("mode")) analysisParams.set("mode", mode);
+  const analysisPath = analysisParams.toString()
+    ? "/compare?" + analysisParams.toString()
     : "/compare";
 
   useEffect(
@@ -372,10 +404,9 @@ export default function ComparePage() {
 
   if (sessionLoading || !memberId) {
     return (
-      <main className="shell inner-page history">
-        <h1>
-          {precision ? "운동 정밀 자세 분석" : "전문가 영상과 내 동작 비교"}
-        </h1>
+      <main className={"shell inner-page history " + styles.page}>
+        <AnalysisBreadcrumb videoPath={videoPath} analysisPath={analysisPath} />
+        <h1>{precision ? "운동 정밀 자세 분석" : "AI 동작 분석"}</h1>
         {sessionLoading ? (
           <p role="status">로그인 상태를 확인하고 있습니다.</p>
         ) : (
@@ -390,21 +421,21 @@ export default function ComparePage() {
 
   return (
     <main className={`shell inner-page ${styles.page}`}>
-      <div className="eyeline">LIBRARY / ANALYSIS</div>
+      <AnalysisBreadcrumb videoPath={videoPath} analysisPath={analysisPath} />
       <h1>
         {precision && reference?.exerciseId === "PLANK"
           ? "PLANK 정밀 자세 분석"
           : precision
             ? "스쿼트 AI 자세 분석"
-            : "전문가 영상과 내 동작 비교"}
+            : "AI 동작 분석"}
       </h1>
-      <p className="lead">
-        {precision && reference?.exerciseId === "PLANK"
-          ? "선택한 기준 영상과 함께 지속성·정렬·안정성·회복을 관측합니다. 종합 점수와 등급은 제공하지 않습니다."
-          : precision
-            ? "선택한 스쿼트 기준 영상과 비교해 반복 횟수, 자세 점수와 피드백을 분석합니다. 기준 프로필이 준비되지 않은 영상은 분석을 시작할 수 없습니다."
-            : "전문가 기준 동작과 내 영상을 비교해 움직임의 차이를 분석합니다."}
-      </p>
+      {precision && (
+        <p className="lead">
+          {reference?.exerciseId === "PLANK"
+            ? "선택한 기준 영상과 함께 지속성·정렬·안정성·회복을 관측합니다. 종합 점수와 등급은 제공하지 않습니다."
+            : "선택한 스쿼트 기준 영상과 비교해 반복 횟수, 자세 점수와 피드백을 분석합니다. 기준 프로필이 준비되지 않은 영상은 분석을 시작할 수 없습니다."}
+        </p>
+      )}
       <div className={styles.layout}>
         <section className={styles.panel}>
           <div className={styles.panelHeading}>
@@ -439,6 +470,11 @@ export default function ComparePage() {
                     referenceState.access,
                     precision,
                   )}
+                </p>
+              )}
+              {usable && !reference.exerciseId && (
+                <p role="status" className={styles.classificationNote}>
+                  운동 분류 전 영상입니다. 공통 AI 비교를 이용할 수 있습니다.
                 </p>
               )}
               {usable && (

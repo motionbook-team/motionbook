@@ -131,7 +131,19 @@ test("old squat common comparisons and unsupported modes never change analysis m
     assert.equal(getRepeatAnalysisPath({ ...item, ...patch }), null);
   }
   assert.equal(getRepeatAnalysisPath(null), null);
-  assert.equal(getRepeatAnalysisPath({ ...item, exerciseId: null }), null);
+  const unclassifiedCommon = {
+    ...item,
+    exerciseId: null,
+    analysisMode: "COMMON_COMPARISON",
+  };
+  assert.equal(
+    getRepeatAnalysisPath(unclassifiedCommon),
+    "/compare?referenceId=" + referenceId + "&mode=COMMON_COMPARISON",
+  );
+  assert.equal(
+    getRepeatAnalysisPath({ ...unclassifiedCommon, analysisMode: "PRECISION" }),
+    null,
+  );
 });
 
 test("pending and failed history records do not offer a repeat", () => {

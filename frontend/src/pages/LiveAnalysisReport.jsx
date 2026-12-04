@@ -476,7 +476,10 @@ export default function LiveAnalysisReport() {
         <>
           <div className={styles.heading}>
             <p className="lead">
-              {names[result.exerciseId] || result.exerciseId} ·{" "}
+              {result.exerciseId
+                ? names[result.exerciseId] || result.exerciseId
+                : "분류 미정 동작"}{" "}
+              ·{" "}
               {common
                 ? "전문가 영상 유사도 비교"
                 : modelInference

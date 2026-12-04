@@ -81,6 +81,47 @@ class ComparisonTests(unittest.TestCase):
                 profile_path.unlink(missing_ok=True)
                 Path(data["workDir"]).rmdir()
 
+    def test_common_route_accepts_unclassified_reference(self):
+        api.ROOT.mkdir(parents=True, exist_ok=True)
+        reference_id, analysis_id = uuid4(), uuid4()
+        profile_dir = api.ROOT / "profiles"
+        profile_dir.mkdir(exist_ok=True)
+        profile_path = profile_dir / f"{reference_id}.json"
+        with tempfile.TemporaryDirectory(dir=api.ROOT) as tmp:
+            user_video = Path(tmp) / "user.mp4"
+            user_video.touch()
+            profile_path.write_text("{}", encoding="utf-8")
+            data = {
+                "schemaVersion": 2,
+                "analysisId": str(analysis_id),
+                "referenceId": str(reference_id),
+                "exerciseId": None,
+                "analysisMode": "COMMON_COMPARISON",
+                "userVideoPath": str(user_video),
+                "referenceProfilePath": str(profile_path),
+                "workDir": str(api.ROOT / "analysis-runs" / str(analysis_id)),
+            }
+            try:
+                with patch("server.routers.common.run", return_value={
+                    "score": 86.0,
+                    "feedback": ["Valid unclassified comparison"],
+                    "confidence": 0.91,
+                    "mode": "DYNAMIC",
+                    "profileVersion": 2,
+                    "differences": [],
+                }):
+                    response = TestClient(api.app).post(
+                        "/internal/analyze/common", json=data
+                    )
+                self.assertEqual(response.status_code, 200, response.text)
+                self.assertIsNone(response.json()["exerciseId"])
+                self.assertEqual(
+                    response.json()["analysisMode"], "COMMON_COMPARISON"
+                )
+            finally:
+                profile_path.unlink(missing_ok=True)
+                Path(data["workDir"]).rmdir()
+
     def test_profile_and_engine_roundtrip_without_gpu(self):
         import json
         from server.common.profile import save_profile

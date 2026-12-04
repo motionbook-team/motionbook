@@ -5,7 +5,7 @@ const routeTitles = {
   "/signup": "회원가입",
   "/account/sales": "판매 내역",
   "/admin/members": "회원 관리",
-  "/compare": "전문가 영상과 내 동작 비교",
+  "/compare": "AI 동작 분석",
   "/studio": "AI 자세 분석",
   "/studio/pushup-report": "푸시업 분석 결과",
   "/precision": "AI 자세 분석",

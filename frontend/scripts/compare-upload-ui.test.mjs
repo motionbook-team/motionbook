@@ -36,3 +36,95 @@ test("changing or removing a comparison video clears the previous analysis", () 
   assert.match(component, /setRun\(null\)/);
   assert.match(component, /function clearFile\(\)[\s\S]*?setRun\(null\)/);
 });
+
+test("analysis breadcrumb links every segment to an existing destination", () => {
+  const app = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
+  const packageDetail = readFileSync(
+    new URL("../src/pages/PackageDetailPage.jsx", import.meta.url),
+    "utf8",
+  );
+  const videoDetail = readFileSync(
+    new URL("../src/pages/ReferenceDetailPage.jsx", import.meta.url),
+    "utf8",
+  );
+  const navigation = readFileSync(
+    new URL("../src/pages/memberNavigation.js", import.meta.url),
+    "utf8",
+  );
+  assert.match(component, /<Link to="\/library">LIBRARY<\/Link>/);
+  assert.match(component, /<Link to=\{videoPath\}>VIDEO<\/Link>/);
+  assert.match(
+    component,
+    /<Link to=\{analysisPath\} aria-current="page">[\s\S]*ANALYSIS/,
+  );
+  assert.match(
+    component,
+    /getAnalysisVideoReturnPath\(\s*referenceId,\s*requestedVideoPath/,
+  );
+  assert.match(navigation, /getAnalysisVideoReturnPath/);
+  assert.match(
+    packageDetail,
+    /returnTo:[\s\S]*"\/packages\/"[\s\S]*"\?videoId="/,
+  );
+  assert.match(
+    packageDetail,
+    /const selectedVideoId = searchParams\.get\("videoId"\)/,
+  );
+  assert.match(
+    packageDetail,
+    /content\.videos\.findIndex\([\s\S]*video\.referenceId === selectedVideoId/,
+  );
+  assert.match(videoDetail, /returnTo: "\/videos\/" \+ video\.referenceId/);
+  assert.doesNotMatch(component, /<Link to="\/library\?view=videos">VIDEO/);
+  assert.match(
+    component,
+    /const analysisParams = new URLSearchParams\(params\)[\s\S]*analysisParams\.set\("mode", mode\)[\s\S]*const analysisPath = analysisParams\.toString\(\)/,
+  );
+  assert.match(app, /path="\/library"/);
+  assert.match(app, /path="\/videos\/:id"/);
+  assert.match(app, /path="\/compare"/);
+});
+
+test("common analysis heading is concise and its explanatory subtitle is removed", () => {
+  const pageTitles = readFileSync(
+    new URL("../src/services/pageTitles.js", import.meta.url),
+    "utf8",
+  );
+  assert.match(component, /"AI 동작 분석"/);
+  assert.doesNotMatch(
+    component,
+    /전문가 기준 동작과 내 영상을 비교해 움직임의 차이를 분석합니다/,
+  );
+  assert.match(pageTitles, /"\/compare": "AI 동작 분석"/);
+});
+
+test("video detail navigation remains available with English labels and explicit styling", () => {
+  const detail = readFileSync(
+    new URL("../src/pages/ReferenceDetailPage.jsx", import.meta.url),
+    "utf8",
+  );
+  const detailStyle = readFileSync(
+    new URL("../src/pages/ReferenceDetailPage.css", import.meta.url),
+    "utf8",
+  );
+  const managePanel = readFileSync(
+    new URL("../src/components/videos/VideoManagePanel.jsx", import.meta.url),
+    "utf8",
+  );
+  const manageStyle = readFileSync(
+    new URL(
+      "../src/components/videos/VideoManagePanel.module.css",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  assert.match(detail, /LIBRARY/);
+  assert.match(detail, /VIDEO DETAIL/);
+  assert.match(
+    detailStyle,
+    /main\.motion-detail nav\.motion-breadcrumb > a\.motion-breadcrumb-link/,
+  );
+  assert.match(managePanel, /VIEW VIDEO/);
+  assert.match(managePanel, /className=\{styles\.videoDetailLink\}/);
+  assert.match(manageStyle, /\.videoActions \.videoDetailLink/);
+});

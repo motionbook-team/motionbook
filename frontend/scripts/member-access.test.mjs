@@ -7,6 +7,7 @@ import { createServer } from "vite";
 import {
   memberLinks,
   memberReturnPath,
+  getAnalysisVideoReturnPath,
   loginCancelPath,
   memberWorkspaces,
 } from "../src/pages/memberNavigation.js";
@@ -38,6 +39,59 @@ test("login return path accepts only A private routes", () => {
     "javascript:alert(1)",
   ])
     assert.equal(memberReturnPath(path), "/mypage");
+});
+
+test("analysis breadcrumb returns to the exact page that launched the comparison", () => {
+  const referenceId = "00000000-0000-4000-8000-000000000001";
+  const packageId = "00000000-0000-4000-8000-000000000002";
+  const standalonePath = "/videos/" + referenceId;
+  const packagePath = "/packages/" + packageId + "?videoId=" + referenceId;
+
+  assert.equal(
+    getAnalysisVideoReturnPath(referenceId, standalonePath),
+    standalonePath,
+  );
+  assert.equal(
+    getAnalysisVideoReturnPath(referenceId, packagePath),
+    packagePath,
+  );
+  assert.equal(
+    getAnalysisVideoReturnPath(referenceId, "/packages/" + packageId),
+    standalonePath,
+  );
+  assert.equal(
+    getAnalysisVideoReturnPath(
+      referenceId,
+      "/packages/" +
+        packageId +
+        "?videoId=00000000-0000-4000-8000-000000000003",
+    ),
+    standalonePath,
+  );
+  assert.equal(
+    getAnalysisVideoReturnPath(referenceId, "https://example.invalid"),
+    standalonePath,
+  );
+
+  const params = new URLSearchParams({
+    referenceId,
+    mode: "COMMON_COMPARISON",
+    returnTo: packagePath,
+  });
+  const loginReturn = "/compare?" + params.toString();
+  assert.equal(memberReturnPath(loginReturn), loginReturn);
+  assert.equal(loginCancelPath(loginReturn), loginReturn);
+  assert.equal(
+    memberReturnPath(
+      "/compare?" +
+        new URLSearchParams({
+          referenceId,
+          mode: "COMMON_COMPARISON",
+          returnTo: "https://example.invalid",
+        }),
+    ),
+    "/mypage",
+  );
 });
 
 test("login returns to the original workout or product with only supported route parameters", () => {

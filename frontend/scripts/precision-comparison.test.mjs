@@ -90,12 +90,23 @@ test("정밀 스쿼트 화면과 기존 API 계약", async (t) => {
     for (const state of [
       { ...loaded(ref), loading: true },
       { ...loaded(ref), referenceId: "previous-reference" },
-      loaded({ ...ref, exerciseId: null }),
     ])
       assert.equal(
         getComparisonSetup(state, referenceId, "COMMON_COMPARISON").usable,
         false,
       );
+    const unclassified = loaded({ ...ref, exerciseId: null });
+    const commonUnclassified = getComparisonSetup(
+      unclassified,
+      referenceId,
+      "COMMON_COMPARISON",
+    );
+    assert.equal(commonUnclassified.usable, true);
+    assert.equal(commonUnclassified.api, analysisApi);
+    assert.equal(
+      getComparisonSetup(unclassified, referenceId, "PRECISION").usable,
+      false,
+    );
     for (const change of [{ processingStatus: "PROCESSING" }, { hidden: true }])
       assert.equal(
         getComparisonSetup(
@@ -141,8 +152,12 @@ test("정밀 스쿼트 화면과 기존 API 계약", async (t) => {
     assert.equal(usable({ ...ref, accessMode: "FREE" }, false), false);
     assert.equal(usable(null, true), false);
     assert.match(
+      getReferenceAvailability({ ...ref, exerciseId: null }, true, false),
+      /공통 AI 비교는 가능/,
+    );
+    assert.match(
       getReferenceAvailability({ ...ref, exerciseId: null }, true, true),
-      /운동 종목이 미확정.*관리자 운동 분류/,
+      /정밀 분석은 사용할 수 없습니다/,
     );
     assert.match(
       getReferenceAvailability(
@@ -215,12 +230,12 @@ test("정밀 스쿼트 화면과 기존 API 계약", async (t) => {
           ),
         ),
       );
-    assert.match(render("/compare"), /<h1>전문가 영상과 내 동작 비교<\/h1>/);
+    assert.match(render("/compare"), /<h1>AI 동작 분석<\/h1>/);
     const guestHtml = render(
       `/compare?referenceId=${referenceId}&mode=PRECISION`,
       null,
     );
-    assert.match(guestHtml, /class="shell inner-page history"/);
+    assert.match(guestHtml, /class="shell inner-page history [^"]+"/);
     assert.match(guestHtml, /class="empty login-required-notice"/);
     assert.match(guestHtml, /로그인이 필요합니다\./);
     assert.match(
