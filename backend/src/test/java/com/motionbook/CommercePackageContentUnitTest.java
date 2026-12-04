@@ -143,7 +143,9 @@ class CommercePackageContentUnitTest {
         Path directory = Files.createDirectories(uploadRoot.resolve("precision-squat-profiles"));
         Path profile = directory.resolve(reference + ".json");
         Files.writeString(profile, """
-            {"exercise":"squat","completed_repetitions":2,"repetitions":[{"rep":1},{"rep":2}]}
+            {"exercise":"squat","selected_side":"left","completed_repetitions":2,
+             "measurement_definitions":{"coordinate_system":"image_pixels_x_right_y_down","normalization_steps_per_phase":20},
+             "repetitions":[{"rep":1},{"rep":2}]}
             """);
 
         assertTrue(commerce.access(reference, request).squatPrecisionProfileReady());

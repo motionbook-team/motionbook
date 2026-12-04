@@ -160,7 +160,7 @@ test("pagination follows hasMore and missing exercise remains unassigned", () =>
 });
 
 test(
-  "renders the actual PostgreSQL-backed API response",
+  "renders the actual PostgreSQL response including restored legacy squat history",
   { skip: !process.env.MOTIONBOOK_HISTORY_RESPONSE_FILE },
   async (t) => {
     const payload = JSON.parse(
@@ -169,13 +169,20 @@ test(
     t.mock.method(globalThis, "fetch", async () => Response.json(payload));
     const data = await fetchAnalysisHistory();
     const html = render({ data });
-    assert.equal(data.items.length, 2);
+    assert.equal(data.items.length, 3);
+    assert.equal(data.items[0].analysisMode, "PRECISION");
     assert.equal(data.items[1].score, null);
     assert.equal(data.items[1].finishedAt, null);
+    assert.equal(data.items[2].exerciseId, "SQUAT");
+    assert.equal(data.items[2].analysisMode, "COMMON_COMPARISON");
+    assert.equal(data.items[2].score, 72);
     assert.match(html, /점수 없음/);
     assert.match(html, /스쿼트/);
     assert.match(html, /84점/);
+    assert.match(html, /72점/);
     assert.ok(html.includes("/report?analysisId=" + data.items[0].analysisId));
+    assert.ok(html.includes("/report?analysisId=" + data.items[2].analysisId));
+    assert.doesNotMatch(html, /같은 기준 영상으로 다시 분석/);
     assert.doesNotMatch(html, /시연용|demo-squat/);
   },
 );
