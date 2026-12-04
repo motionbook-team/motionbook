@@ -571,3 +571,13 @@
     padding: 13px;
   }
 }
+
+.classificationNote {
+  padding: 10px 12px;
+  border: 1px solid #e5ece2;
+  border-radius: 8px;
+  background: #f7f9f5;
+  color: #687a68;
+  font-size: 12px;
+  line-height: 1.55;
+}

@@ -37,11 +37,9 @@ export function getComparisonSetup(state, referenceId, requestedMode) {
   const reference = loading ? null : state.reference;
   const precision =
     reference?.exerciseId === "SQUAT" || requestedMode === "PRECISION";
-  const usable =
-    Boolean(reference?.exerciseId) &&
-    (precision
-      ? isUsablePrecisionReference(reference, state.access)
-      : isUsableCommonReference(reference, state.access));
+  const usable = precision
+    ? isUsablePrecisionReference(reference, state.access)
+    : isUsableCommonReference(reference, state.access);
   return {
     reference,
     loading,
@@ -79,10 +77,12 @@ export function getReferenceAvailability(reference, accessible, precision) {
     (reference.publicationStatus && reference.publicationStatus !== "PUBLISHED")
   )
     return "공개된 기준 영상만 분석에 사용할 수 있습니다.";
-  if (!reference.exerciseId)
-    return "운동 종목이 미확정입니다. 관리자 운동 분류를 확인한 후 화면을 새로고침해 주세요.";
   if (accessible !== true)
     return "이 영상의 이용 권한이 없습니다. 로그인 상태와 구매 이용권을 확인해 주세요.";
+  if (!reference.exerciseId)
+    return precision
+      ? "운동 분류가 아직 확정되지 않아 정밀 분석은 사용할 수 없습니다. 공통 AI 비교는 가능합니다."
+      : "운동 분류 전 기준 영상입니다. 공통 AI 비교는 가능하며, 운동별 정밀 분석은 관리자 분류 후 사용할 수 있습니다.";
   if (precision && !["SQUAT", "PLANK"].includes(reference.exerciseId))
     return "정밀 스쿼트 분석은 SQUAT으로 분류된 기준 영상에서 사용할 수 있습니다.";
   if (precision && reference.exerciseId === "PLANK")
@@ -439,6 +439,11 @@ export default function ComparePage() {
                     referenceState.access,
                     precision,
                   )}
+                </p>
+              )}
+              {usable && !reference.exerciseId && (
+                <p role="status" className={styles.classificationNote}>
+                  운동 분류 전 영상입니다. 공통 AI 비교를 이용할 수 있습니다.
                 </p>
               )}
               {usable && (

@@ -23,8 +23,9 @@ export function validateReportResult(result, analysisId, status) {
     result &&
     String(result.analysisId) === String(analysisId) &&
     Object.values(REPORT_ANALYSIS_MODES).includes(result.analysisMode) &&
-    typeof result.exerciseId === "string" &&
-    result.exerciseId.trim() &&
+    ((typeof result.exerciseId === "string" && result.exerciseId.trim()) ||
+      (result.analysisMode === REPORT_ANALYSIS_MODES.COMMON_COMPARISON &&
+        result.exerciseId == null)) &&
     (result.analysisMode === REPORT_ANALYSIS_MODES.MODEL_INFERENCE
       ? result.modelFamily === "XGBOOST" &&
         typeof result.modelVersion === "string" &&

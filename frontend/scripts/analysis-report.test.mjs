@@ -25,6 +25,14 @@ test("공용 Report는 동일 분석 번호로 정밀·공통 분석을 모두 �
   assert.equal(validateReportResult(precision, id), true);
   assert.equal(validateReportResult({ ...precision, score: 101 }, id), false);
   assert.equal(validateReportResult({ ...precision, feedback: [] }, id), false);
+  assert.equal(validateReportResult({ ...common, exerciseId: null }, id), true);
+  assert.equal(
+    validateReportResult(
+      { ...precision, exerciseId: null, analysisMode: "PRECISION" },
+      id,
+    ),
+    false,
+  );
 });
 
 test("다른 번호·알 수 없는 엔진·잘못된 점수와 피드백은 거부한다", () => {
