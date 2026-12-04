@@ -152,9 +152,16 @@ export default function PackageDetailPage() {
 
   return (
     <main className="shell inner-page motion-detail">
-      <nav className="motion-breadcrumb">
-        <Link to="/library">라이브러리</Link>
-        <span> / 영상 상세</span>
+      <nav className="motion-breadcrumb" aria-label="Breadcrumb">
+        <Link to="/library" className="motion-breadcrumb-link">
+          LIBRARY
+        </Link>
+        <span className="motion-breadcrumb-divider" aria-hidden="true">
+          /
+        </span>
+        <span className="motion-breadcrumb-current" aria-current="page">
+          VIDEO DETAIL
+        </span>
       </nav>
       <div className="motion-layout">
         <section className="motion-main">
