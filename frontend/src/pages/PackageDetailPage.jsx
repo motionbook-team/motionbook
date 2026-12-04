@@ -2,7 +2,13 @@ import usePaymentConfig from "../services/usePaymentConfig.js";
 import { refreshPurchaseConflict } from "../services/purchaseAvailability.js";
 import { useEffect, useState } from "react";
 import KakaoPayButton from "../components/videos/KakaoPayButton.jsx";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router";
 import { useAuth } from "../context/authContext.js";
 import useLoginReturn from "../components/useLoginReturn.js";
 import { commerceApi } from "../services/commerce.js";
@@ -22,8 +28,10 @@ const directionNames = {
 
 export default function PackageDetailPage() {
   const { id } = useParams();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
-  const selectedVideoId = searchParams.get("videoId");
+  const selectedVideoId =
+    location.state?.selectedVideoId || searchParams.get("videoId");
   const paymentConfig = usePaymentConfig();
   const navigate = useNavigate();
   const { member } = useAuth();
@@ -334,9 +342,13 @@ export default function PackageDetailPage() {
                   "/compare?" +
                     new URLSearchParams({
                       referenceId: current.referenceId,
-                      returnTo:
-                        "/packages/" + id + "?videoId=" + current.referenceId,
                     }).toString(),
+                  {
+                    state: {
+                      returnTo: "/packages/" + id,
+                      selectedVideoId: current.referenceId,
+                    },
+                  },
                 )
               }
             >

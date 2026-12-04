@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { analysisApi, precisionAnalysisApi } from "../services/analyses.js";
 import {
   comparisonOutcome,
@@ -24,12 +24,14 @@ import styles from "./ComparePage.module.css";
 const MAX_FILE_BYTES = 200 * 1024 * 1024;
 const acceptedExtensions = /\.(mp4|mov|webm)$/i;
 
-function AnalysisBreadcrumb({ videoPath, analysisPath }) {
+function AnalysisBreadcrumb({ videoPath, videoState, analysisPath }) {
   return (
     <nav className={styles.breadcrumb} aria-label="Breadcrumb">
       <Link to="/library">LIBRARY</Link>
       <span aria-hidden="true">/</span>
-      <Link to={videoPath}>VIDEO</Link>
+      <Link to={videoPath} state={videoState}>
+        VIDEO
+      </Link>
       <span aria-hidden="true">/</span>
       <Link to={analysisPath} aria-current="page">
         ANALYSIS
@@ -151,6 +153,7 @@ export function ComparisonModeSelection({
 
 export default function ComparePage() {
   const [params] = useSearchParams();
+  const location = useLocation();
   const referenceId = params.get("referenceId");
   const navigate = useNavigate();
   const { member, loading: sessionLoading } = useAuth();
@@ -180,20 +183,17 @@ export default function ComparePage() {
   const [notice, setNotice] = useState("");
   const submitLock = useRef(false);
   const memberId = member?.memberId;
-  const requestedVideoPath = params.get("returnTo");
+  const requestedVideoPath = location.state?.returnTo;
   const videoPath = getAnalysisVideoReturnPath(referenceId, requestedVideoPath);
-  const compareReturnParams = new URLSearchParams();
-  if (referenceId) {
-    compareReturnParams.set("referenceId", referenceId);
-    compareReturnParams.set("mode", mode);
-    if (requestedVideoPath && videoPath === requestedVideoPath) {
-      compareReturnParams.set("returnTo", videoPath);
-    }
-  }
+  const videoState =
+    videoPath.startsWith("/packages/") && isLoginReturnId(referenceId)
+      ? { selectedVideoId: referenceId }
+      : null;
   const compareReturn = referenceId
-    ? "/compare?" + compareReturnParams.toString()
+    ? "/compare?" + new URLSearchParams({ referenceId, mode }).toString()
     : "/compare";
   const analysisParams = new URLSearchParams(params);
+  analysisParams.delete("returnTo");
   if (analysisParams.has("mode")) analysisParams.set("mode", mode);
   const analysisPath = analysisParams.toString()
     ? "/compare?" + analysisParams.toString()
@@ -405,7 +405,11 @@ export default function ComparePage() {
   if (sessionLoading || !memberId) {
     return (
       <main className={"shell inner-page history " + styles.page}>
-        <AnalysisBreadcrumb videoPath={videoPath} analysisPath={analysisPath} />
+        <AnalysisBreadcrumb
+          videoPath={videoPath}
+          videoState={videoState}
+          analysisPath={analysisPath}
+        />
         <h1>{precision ? "운동 정밀 자세 분석" : "AI 동작 분석"}</h1>
         {sessionLoading ? (
           <p role="status">로그인 상태를 확인하고 있습니다.</p>
@@ -421,7 +425,11 @@ export default function ComparePage() {
 
   return (
     <main className={`shell inner-page ${styles.page}`}>
-      <AnalysisBreadcrumb videoPath={videoPath} analysisPath={analysisPath} />
+      <AnalysisBreadcrumb
+        videoPath={videoPath}
+        videoState={videoState}
+        analysisPath={analysisPath}
+      />
       <h1>
         {precision && reference?.exerciseId === "PLANK"
           ? "PLANK 정밀 자세 분석"
