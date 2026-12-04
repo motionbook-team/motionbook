@@ -1,7 +1,8 @@
-"""Verify optional reference-facing metadata and legacy profile compatibility."""
+"""Verify optional reference-facing metadata and the shared profile contract."""
 
 from contextlib import redirect_stdout
 from io import StringIO
+import copy
 import json
 from pathlib import Path
 import sys
@@ -47,6 +48,49 @@ class ReferenceFacingTests(unittest.TestCase):
                 self.assertEqual(result, {**legacy, "facing": facing})
                 self.assertEqual(result["selected_side"], "left")
                 self.assertEqual(read_profile(result), [])
+
+    def test_read_profile_rejects_invalid_shared_contracts(self):
+        valid = self.generate("contract.json")
+        valid_with_repetition = {**valid, "completed_repetitions": 1, "repetitions": [{}]}
+        self.assertEqual(read_profile(valid_with_repetition), [{}])
+
+        invalid_profiles = []
+        missing_definitions = copy.deepcopy(valid_with_repetition)
+        del missing_definitions["measurement_definitions"]
+        invalid_profiles.append(("missing measurement definitions", missing_definitions))
+
+        wrong_coordinate_system = copy.deepcopy(valid_with_repetition)
+        wrong_coordinate_system["measurement_definitions"]["coordinate_system"] = "image_pixels_y_up_x_right"
+        invalid_profiles.append(("unsupported coordinate system", wrong_coordinate_system))
+
+        missing_phase_steps = copy.deepcopy(valid_with_repetition)
+        del missing_phase_steps["measurement_definitions"]["normalization_steps_per_phase"]
+        invalid_profiles.append(("missing normalization steps", missing_phase_steps))
+
+        wrong_phase_steps = copy.deepcopy(valid_with_repetition)
+        wrong_phase_steps["measurement_definitions"]["normalization_steps_per_phase"] = 19
+        invalid_profiles.append(("unsupported normalization steps", wrong_phase_steps))
+
+        mismatched_count = copy.deepcopy(valid_with_repetition)
+        mismatched_count["completed_repetitions"] = 2
+        invalid_profiles.append(("repetition count mismatch", mismatched_count))
+
+        string_count = copy.deepcopy(valid_with_repetition)
+        string_count["completed_repetitions"] = "1"
+        invalid_profiles.append(("string repetition count", string_count))
+
+        missing_side = copy.deepcopy(valid_with_repetition)
+        del missing_side["selected_side"]
+        invalid_profiles.append(("missing selected side", missing_side))
+
+        invalid_side = copy.deepcopy(valid_with_repetition)
+        invalid_side["selected_side"] = "front"
+        invalid_profiles.append(("invalid selected side", invalid_side))
+
+        for label, profile in invalid_profiles:
+            with self.subTest(contract=label):
+                with self.assertRaises((KeyError, TypeError, ValueError)):
+                    read_profile(profile)
 
     def test_invalid_facing_is_not_silently_assigned(self):
         for payload in ({}, {"facing": "front"}, {"facing": 0}, []):
