@@ -109,7 +109,8 @@ export function ComparisonModeSelection({
   onChange,
 }) {
   if (reference?.exerciseId === "SQUAT") return null;
-  if (reference?.exerciseId !== "PLANK") return <p>공통 AI 비교</p>;
+  if (reference?.exerciseId !== "PLANK")
+    return <span className={styles.modeTag}>공통 AI 비교</span>;
   return (
     <>
       <label htmlFor="compare-mode">분석 방식</label>
@@ -388,7 +389,7 @@ export default function ComparePage() {
   }
 
   return (
-    <main className="shell inner-page">
+    <main className={`shell inner-page ${styles.page}`}>
       <div className="eyeline">LIBRARY / ANALYSIS</div>
       <h1>
         {precision && reference?.exerciseId === "PLANK"
@@ -402,11 +403,17 @@ export default function ComparePage() {
           ? "선택한 기준 영상과 함께 지속성·정렬·안정성·회복을 관측합니다. 종합 점수와 등급은 제공하지 않습니다."
           : precision
             ? "선택한 스쿼트 기준 영상과 비교해 반복 횟수, 자세 점수와 피드백을 분석합니다. 기준 프로필이 준비되지 않은 영상은 분석을 시작할 수 없습니다."
-            : "선택한 전문가 영상을 기준으로 공통 AI 비교 엔진이 움직임의 유사도를 분석합니다."}
+            : "전문가 기준 동작과 내 영상을 비교해 움직임의 차이를 분석합니다."}
       </p>
       <div className={styles.layout}>
         <section className={styles.panel}>
-          <h2>01 · 기준 영상</h2>
+          <div className={styles.panelHeading}>
+            <span className={styles.stepNumber}>01</span>
+            <div>
+              <span className={styles.panelEyebrow}>REFERENCE VIDEO</span>
+              <h2>기준 영상</h2>
+            </div>
+          </div>
           {referenceLoading && referenceId && (
             <p role="status">기준 영상을 불러오는 중입니다.</p>
           )}
@@ -417,15 +424,23 @@ export default function ComparePage() {
           )}
           {reference && (
             <>
-              <h3>{reference.title}</h3>
-              <p>운동: {reference.exerciseId || "분류 미확정"}</p>
-              <p role={usable ? "status" : "alert"}>
-                {getReferenceAvailability(
-                  reference,
-                  referenceState.access,
-                  precision,
-                )}
-              </p>
+              <div className={styles.referenceHeading}>
+                <h3>
+                  {reference.title?.replace(/^\[더미\]\s*/, "") || "기준 동작"}
+                </h3>
+                <span className={styles.exerciseTag}>
+                  {reference.exerciseId || "운동 미분류"}
+                </span>
+              </div>
+              {!usable && (
+                <p role="alert" className={styles.availability}>
+                  {getReferenceAvailability(
+                    reference,
+                    referenceState.access,
+                    precision,
+                  )}
+                </p>
+              )}
               {usable && (
                 <video
                   controls
@@ -435,9 +450,6 @@ export default function ComparePage() {
                   className={styles.video}
                 />
               )}
-              <Link to={"/videos/" + encodeURIComponent(reference.referenceId)}>
-                영상 상세 보기
-              </Link>
             </>
           )}
           {!reference && !referenceLoading && (
@@ -446,7 +458,13 @@ export default function ComparePage() {
         </section>
 
         <form className={styles.panel} onSubmit={submit}>
-          <h2>02 · 내 운동 영상</h2>
+          <div className={styles.panelHeading}>
+            <span className={styles.stepNumber}>02</span>
+            <div>
+              <span className={styles.panelEyebrow}>YOUR VIDEO</span>
+              <h2>내 운동 영상</h2>
+            </div>
+          </div>
           <ComparisonModeSelection
             reference={reference}
             mode={mode}
@@ -458,9 +476,6 @@ export default function ComparePage() {
               setNotice("");
             }}
           />
-          <p className={styles.uploadIntro}>
-            내 운동 영상을 올려 전문가 기준 영상과 자세를 비교해 보세요.
-          </p>
           <input
             id="compare-user-video"
             ref={inputRef}
@@ -502,23 +517,23 @@ export default function ComparePage() {
                   <path d="M12 16V4m0 0-4 4m4-4 4 4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
                 </svg>
               </div>
-              <strong>운동 영상을 이곳에 놓아주세요</strong>
-              <span>파일을 끌어오거나 버튼을 눌러 선택하세요.</span>
+              <strong>운동 영상을 업로드하세요</strong>
+              <span className={styles.dropzoneCaption}>
+                파일을 끌어 놓거나 아래 버튼으로 선택할 수 있습니다.
+              </span>
               <button
                 type="button"
                 className={styles.pickButton}
                 disabled={!usable || processing}
                 onClick={() => inputRef.current?.click()}
               >
-                영상 파일 선택
+                영상 선택
               </button>
               <div
                 className={styles.formatBadges}
                 aria-label="지원 형식 및 용량"
               >
-                <span>MP4 · MOV · WebM</span>
-                <span>최대 200MB</span>
-                <span>최대 3분</span>
+                <span>MP4 · MOV · WebM · 최대 200MB</span>
               </div>
             </div>
           ) : (
@@ -562,10 +577,20 @@ export default function ComparePage() {
               </div>
             </div>
           )}
-          <p className={styles.hint}>
-            MP4·MOV·WebM / 최대 200MB · 기준 영상과 비슷한 방향에서 촬영해
-            주세요.
-          </p>
+          <div className={styles.captureGuide}>
+            <div className={styles.captureGuideTitle}>
+              <span className={styles.guideSpark} aria-hidden="true">
+                ✳
+              </span>
+              <strong>촬영 가이드</strong>
+              <span>더 정확한 비교를 위해</span>
+            </div>
+            <div className={styles.guideItems}>
+              <span>전신이 화면에 보이도록</span>
+              <span>카메라를 고정해서</span>
+              <span>기준 영상과 같은 방향으로</span>
+            </div>
+          </div>
           <button
             type="submit"
             className={styles.submit}
@@ -576,15 +601,12 @@ export default function ComparePage() {
               : processing
                 ? "분석 진행 중..."
                 : precision
-                  ? reference?.exerciseId === "PLANK"
-                    ? "PLANK 정밀 분석 시작"
-                    : "정밀 스쿼트 분석 시작"
-                  : "공통 AI 비교 시작"}
+                  ? "정밀 분석 시작"
+                  : "비교 분석 시작"}
           </button>
           {run && (
             <p role="status" aria-live="polite" className={styles.status}>
-              {analysisStatusLabels[run.status] || run.status} · 분석 번호{" "}
-              {run.analysisId}
+              {analysisStatusLabels[run.status] || run.status}
             </p>
           )}
           {error && (
@@ -597,9 +619,8 @@ export default function ComparePage() {
               {notice}
             </p>
           )}
-          <p className={styles.hint}>
-            분석이 완료되면 공용 운동 리포트로 이동합니다. 유사도는 자세의
-            안전성을 보증하지 않습니다.
+          <p className={styles.disclaimer}>
+            AI 분석 결과는 운동 안전성이나 의학적 판단을 보증하지 않습니다.
           </p>
         </form>
       </div>
