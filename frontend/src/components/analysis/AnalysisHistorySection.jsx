@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import RepeatAnalysisLink from "./RepeatAnalysisLink.jsx";
 import {
   fetchAnalysisHistory,
   canOpenAnalysisReport,
@@ -100,6 +101,7 @@ export function AnalysisHistoryView({
                     결과 보기
                   </Link>
                 )}
+                <RepeatAnalysisLink analysis={item} />
               </div>
             </li>
           ))}
@@ -182,6 +184,7 @@ export function DiaryFeedbackView({ record, state, onRetry }) {
       <Link to={"/report?analysisId=" + encodeURIComponent(record.analysisId)}>
         전체 피드백·상세 결과 보기
       </Link>
+      <RepeatAnalysisLink analysis={record} />
     </>
   );
 }
@@ -304,6 +307,7 @@ export function MotionDiaryView({
                   >
                     최근 점수 상세 결과
                   </Link>
+                  <RepeatAnalysisLink analysis={summary.latest} />
                 </>
               ) : (
                 <p>현재 조회 범위에 점수가 있는 완료 기록이 없습니다.</p>

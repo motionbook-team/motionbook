@@ -8,6 +8,7 @@ import { isPlankObservation } from "../services/analysisHistory.js";
 import PlankAnalysisReport from "../components/analysis/PlankAnalysisReport.jsx";
 import PlankReportArtifacts from "../components/analysis/PlankReportArtifacts.jsx";
 import SquatUserReport from "../components/analysis/SquatUserReport.jsx";
+import RepeatAnalysisLink from "../components/analysis/RepeatAnalysisLink.jsx";
 import useLoginReturn from "../components/useLoginReturn.js";
 import {
   formatFeedbackMessages,
@@ -442,6 +443,7 @@ export default function LiveAnalysisReport() {
           analysisId={result.analysisId}
           artifacts={result.artifacts}
         />
+        <RepeatAnalysisLink analysis={result} />
       </main>
     );
   }
@@ -449,6 +451,7 @@ export default function LiveAnalysisReport() {
     return (
       <main className="shell inner-page">
         <SquatUserReport result={result} />
+        <RepeatAnalysisLink analysis={result} />
       </main>
     );
   }
@@ -598,6 +601,7 @@ export default function LiveAnalysisReport() {
             </section>
           )}
           <SquatDetailsSection result={result} />
+          <RepeatAnalysisLink analysis={result} />
           <section className={`${styles.feedback} ${styles.liveSection}`}>
             <h2>분석 영상</h2>
             <p>

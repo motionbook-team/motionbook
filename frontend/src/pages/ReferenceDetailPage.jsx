@@ -123,7 +123,12 @@ export default function ReferenceDetailPage() {
     }
   }
 
+  const squatPrecisionPending =
+    video?.exerciseId === "SQUAT" &&
+    access?.squatPrecisionProfileReady === false;
+
   function startPractice() {
+    if (squatPrecisionPending) return;
     if (!member) {
       setShowVideoLoginNotice(true);
       return;
@@ -450,6 +455,11 @@ export default function ReferenceDetailPage() {
               전문가 영상 시청과 해당 영상을 기준으로 한 AI 비교 분석
               이용권입니다.
             </p>
+            {squatPrecisionPending && (
+              <p id="squat-precision-notice" role="status">
+                현재 운동 분석을 준비 중입니다. 준비가 완료된 후 이용해 주세요.
+              </p>
+            )}
             {showVideoLoginNotice ? (
               <LoginRequiredNotice
                 description="기준 영상은 로그인 없이 시청할 수 있습니다. 내 자세를 등록해 이 영상과 비교하려면 로그인해 주세요."
@@ -459,18 +469,23 @@ export default function ReferenceDetailPage() {
               <button
                 className="motion-cta"
                 type="button"
-                disabled={!comparable}
+                disabled={!comparable || squatPrecisionPending}
+                aria-describedby={
+                  squatPrecisionPending ? "squat-precision-notice" : undefined
+                }
                 onClick={startPractice}
               >
-                {comparable
-                  ? "이 영상과 내 동작 비교하기 ↗"
-                  : free
-                    ? "기준 영상 분석 준비 중"
-                    : canView
+                {squatPrecisionPending
+                  ? "운동 분석 준비 중"
+                  : comparable
+                    ? "이 영상과 내 동작 비교하기 ↗"
+                    : free
                       ? "기준 영상 분석 준비 중"
-                      : packageOnly
-                        ? "패키지 이용권 필요"
-                        : "구매 후 이용 가능"}
+                      : canView
+                        ? "기준 영상 분석 준비 중"
+                        : packageOnly
+                          ? "패키지 이용권 필요"
+                          : "구매 후 이용 가능"}
               </button>
             )}
             {!canView && !free && access?.individuallyPurchasable === false && (

@@ -4,7 +4,7 @@ import { createServer } from "vite";
 const id = "virtual:availability-hooks";
 const source = `
 let slots=[], cursor=0, effects=[], member={memberId:"buyer",role:"USER"};
-export function reset(signedIn=true){slots=[];cursor=0;effects=[];member=signedIn?{memberId:"buyer",role:"USER"}:null;}
+export function reset(signedIn=true){slots=[];cursor=0;effects=[];navigations=[];member=signedIn?{memberId:"buyer",role:"USER"}:null;}
 export function render(Component,props={}){cursor=0;return Component(props);}
 export function useState(initial){const n=cursor++;if(!(n in slots))slots[n]=initial;return [slots[n],v=>{slots[n]=typeof v==='function'?v(slots[n]):v;}];}
 export function useRef(initial){const n=cursor++;if(!(n in slots))slots[n]={current:initial};return slots[n];}
@@ -12,7 +12,9 @@ export function useEffect(effect,deps){const n=cursor++;const prev=slots[n];if(!
 export async function settle(){for(const e of effects.splice(0))e();await new Promise(resolve=>setImmediate(resolve));}
 export function useAuth(){return {member,loading:false,expire(){}};}
 export function useParams(){return {id:"item",referenceId:location.pathname.startsWith("/checkout/")?location.pathname.slice(10):"reference"};}
-export function useNavigate(){return ()=>{};}
+let navigations=[];
+export function navigationCalls(){return [...navigations];}
+export function useNavigate(){return path=>navigations.push(path);}
 export function useCallback(callback){return callback;}
 let location={pathname:"/account",search:""};
 export function setLocation(pathname){location={pathname,search:""};}
@@ -600,4 +602,105 @@ test("sales notice follows payment config and preserves sale and refund records"
   assert.ok(failed.includes("결제 설정을 확인할 수 없습니다."));
   assert.ok(!failed.includes("현재 테스트 구매 방식으로 운영됩니다."));
   assert.ok(failed.includes("판매 영상"));
+});
+
+async function readinessView({
+  exerciseId = "SQUAT",
+  readiness,
+  signedIn = true,
+  accessible = true,
+  free = true,
+} = {}) {
+  hooks.reset(signedIn);
+  paymentApi.config = async () => ({
+    enabled: false,
+    virtualPurchaseEnabled: true,
+  });
+  referenceApi.get = async () => ({
+    referenceId: "reference",
+    expertId: "seller",
+    title: "Readiness video",
+    exerciseId,
+    processingStatus: "READY",
+    accessMode: free ? "FREE" : "INDIVIDUAL",
+    priceKrw: free ? 0 : 1000,
+  });
+  referenceApi.feedback.get = async () => ({
+    reviews: [],
+    comments: [],
+    likes: 0,
+    myReview: {},
+  });
+  commerceApi.accessVideo = async () => ({
+    accessible,
+    free,
+    individuallyPurchasable: !free,
+    packageIds: [],
+    ...(readiness === undefined
+      ? {}
+      : { squatPrecisionProfileReady: readiness }),
+  });
+  hooks.render(Reference);
+  await hooks.settle();
+  return hooks.render(Reference);
+}
+
+for (const exerciseId of ["SQUAT", "PUSHUP", "PLANK"]) {
+  for (const readiness of [true, false, null, undefined]) {
+    for (const signedIn of [true, false]) {
+      test(`practice readiness ${exerciseId}/${readiness}, signedIn=${signedIn}`, async () => {
+        const view = await readinessView({ exerciseId, readiness, signedIn });
+        const pending = exerciseId === "SQUAT" && readiness === false;
+        const action = button(
+          view,
+          pending ? "운동 분석 준비 중" : "이 영상과 내 동작 비교하기 ↗",
+        );
+        assert.ok(action);
+        assert.equal(action.props.disabled, pending);
+        const notice = nodes(view).find(
+          (n) => n.props?.id === "squat-precision-notice",
+        );
+        assert.equal(Boolean(notice), pending);
+        if (pending) {
+          assert.match(text(notice), /현재 운동 분석을 준비 중입니다/);
+          assert.equal(action.props["aria-describedby"], notice.props.id);
+        }
+        // Exercise the handler directly as well as checking the disabled button.
+        action.props.onClick();
+        assert.deepEqual(
+          hooks.navigationCalls(),
+          signedIn && !pending ? ["/compare?referenceId=reference"] : [],
+        );
+        const next = hooks.render(Reference);
+        const loginNotice = nodes(next).some((n) =>
+          n.props?.description?.includes("내 자세를 등록해"),
+        );
+        assert.equal(loginNotice, !signedIn && !pending);
+        const player = nodes(view).find((n) => n.props?.videoKey === "item");
+        assert.ok(
+          player?.props.src,
+          "existing video playback remains available",
+        );
+      });
+    }
+  }
+}
+
+test("pending precision preparation does not disable purchases or grant video access", async () => {
+  for (const signedIn of [true, false]) {
+    const view = await readinessView({
+      readiness: false,
+      signedIn,
+      accessible: false,
+      free: false,
+    });
+    assert.equal(button(view, "운동 분석 준비 중").props.disabled, true);
+    if (signedIn) {
+      const purchase = button(view, "개별 영상 테스트 구매 (실제 결제 없음)");
+      assert.ok(purchase);
+      assert.equal(Boolean(purchase.props.disabled), false);
+    } else assert.ok(button(view, "로그인 후 구매"));
+    const player = nodes(view).find((n) => n.props?.videoKey === "item");
+    assert.equal(player.props.src, null);
+  }
 });
