@@ -159,8 +159,110 @@ test("pagination follows hasMore and missing exercise remains unassigned", () =>
   assert.match(last, /<button[^>]*disabled[^>]*>다음/);
 });
 
+// Shared assertions for the backend's three-row fixture contract. The inline
+// unit sample below is explicitly Mock data, never a PostgreSQL export.
+function assertRestoredHistoryRows(data) {
+  assert.equal(data.items.length, 3);
+  const [precision, pending, legacy] = data.items;
+  assert.equal(new Set(data.items.map((record) => record.analysisId)).size, 3);
+  assert.deepEqual(
+    data.items.map(({ exerciseId, analysisMode, status }) => [
+      exerciseId,
+      analysisMode,
+      status,
+    ]),
+    [
+      ["SQUAT", "PRECISION", "COMPLETED"],
+      ["PLANK", "COMMON_COMPARISON", "QUEUED"],
+      ["SQUAT", "COMMON_COMPARISON", "COMPLETED"],
+    ],
+  );
+  assert.equal(precision.score, 83.7797955);
+  assert.ok(precision.finishedAt);
+  assert.equal(pending.score, null);
+  assert.equal(pending.finishedAt, null);
+  assert.equal(legacy.score, 72);
+  assert.ok(legacy.finishedAt);
+
+  // Render each row separately so another record's links cannot satisfy it.
+  const row = (record) => render({ data: { ...data, items: [record] } });
+  const precisionHtml = row(precision);
+  assert.match(precisionHtml, /84점/);
+  assert.ok(
+    precisionHtml.includes("/report?analysisId=" + precision.analysisId),
+  );
+  if (precision.referenceId) {
+    assert.ok(
+      precisionHtml.includes(
+        "/compare?referenceId=" + precision.referenceId + "&amp;mode=PRECISION",
+      ),
+    );
+  } else assert.doesNotMatch(precisionHtml, /href="\/compare\?/);
+
+  const pendingHtml = row(pending);
+  assert.match(pendingHtml, /분석 대기/);
+  assert.match(pendingHtml, /점수 없음/);
+  assert.doesNotMatch(pendingHtml, /href="\/(?:report|compare)\?/);
+
+  const legacyHtml = row(legacy);
+  assert.match(legacyHtml, /스쿼트/);
+  assert.match(legacyHtml, /공통 비교 분석/);
+  assert.match(legacyHtml, /72점/);
+  assert.ok(legacyHtml.includes("/report?analysisId=" + legacy.analysisId));
+  assert.doesNotMatch(
+    legacyHtml,
+    /href="\/compare\?|같은 기준 영상으로 다시 분석/,
+  );
+
+  const html = render({ data });
+  assert.equal((html.match(/href="\/report\?analysisId=/g) || []).length, 2);
+  assert.doesNotMatch(html, /시연용|demo-squat/);
+}
+
+const mockRestoredHistory = () =>
+  page([
+    { ...item, referenceId: "0b881423-d965-403e-ac58-f351d2567c2d" },
+    {
+      ...item,
+      analysisId: "00000000-0000-4000-8000-000000000012",
+      exerciseId: "PLANK",
+      analysisMode: "COMMON_COMPARISON",
+      status: "QUEUED",
+      score: null,
+      finishedAt: null,
+    },
+    {
+      ...item,
+      analysisId: "00000000-0000-4000-8000-000000000013",
+      analysisMode: "COMMON_COMPARISON",
+      score: 72,
+      referenceId: "0b881423-d965-403e-ac58-f351d2567c2d",
+    },
+  ]);
+
+test("Mock restored history preserves each row's score/report and excludes only legacy replay", async (t) => {
+  const payload = mockRestoredHistory();
+  const before = JSON.stringify(payload);
+  t.mock.method(globalThis, "fetch", async () => Response.json(payload));
+  const data = await fetchAnalysisHistory();
+  assertRestoredHistoryRows(data);
+  assert.equal(JSON.stringify(payload), before);
+});
+
+test("Mock records without a reference keep scores/reports while hiding replay", () => {
+  for (const reference of [null, undefined]) {
+    const data = mockRestoredHistory();
+    for (const record of data.items) {
+      if (reference === undefined) delete record.referenceId;
+      else record.referenceId = reference;
+    }
+    assertRestoredHistoryRows(data);
+    assert.doesNotMatch(render({ data }), /href="\/compare\?/);
+  }
+});
+
 test(
-  "renders the actual PostgreSQL response including restored legacy squat history",
+  "renders the actual PostgreSQL-backed API response",
   { skip: !process.env.MOTIONBOOK_HISTORY_RESPONSE_FILE },
   async (t) => {
     const payload = JSON.parse(
@@ -168,21 +270,8 @@ test(
     );
     t.mock.method(globalThis, "fetch", async () => Response.json(payload));
     const data = await fetchAnalysisHistory();
-    const html = render({ data });
-    assert.equal(data.items.length, 3);
-    assert.equal(data.items[0].analysisMode, "PRECISION");
-    assert.equal(data.items[1].score, null);
-    assert.equal(data.items[1].finishedAt, null);
-    assert.equal(data.items[2].exerciseId, "SQUAT");
-    assert.equal(data.items[2].analysisMode, "COMMON_COMPARISON");
-    assert.equal(data.items[2].score, 72);
-    assert.match(html, /점수 없음/);
-    assert.match(html, /스쿼트/);
-    assert.match(html, /84점/);
-    assert.match(html, /72점/);
-    assert.ok(html.includes("/report?analysisId=" + data.items[0].analysisId));
-    assert.ok(html.includes("/report?analysisId=" + data.items[2].analysisId));
-    assert.doesNotMatch(html, /같은 기준 영상으로 다시 분석/);
-    assert.doesNotMatch(html, /시연용|demo-squat/);
+    const before = JSON.stringify(payload);
+    assertRestoredHistoryRows(data);
+    assert.equal(JSON.stringify(payload), before);
   },
 );
