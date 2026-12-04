@@ -138,8 +138,12 @@ export default function ReferenceDetailPage() {
       "/compare?" +
         new URLSearchParams({
           referenceId: video.referenceId,
-          returnTo: "/videos/" + video.referenceId,
         }).toString(),
+      {
+        state: {
+          returnTo: "/videos/" + video.referenceId,
+        },
+      },
     );
   }
 

@@ -52,7 +52,10 @@ test("analysis breadcrumb links every segment to an existing destination", () =>
     "utf8",
   );
   assert.match(component, /<Link to="\/library">LIBRARY<\/Link>/);
-  assert.match(component, /<Link to=\{videoPath\}>VIDEO<\/Link>/);
+  assert.match(
+    component,
+    /<Link to=\{videoPath\} state=\{videoState\}>[\s\S]*VIDEO/,
+  );
   assert.match(
     component,
     /<Link to=\{analysisPath\} aria-current="page">[\s\S]*ANALYSIS/,
@@ -72,12 +75,22 @@ test("analysis breadcrumb links every segment to an existing destination", () =>
   );
   assert.match(
     packageDetail,
-    /returnTo:[\s\S]*"\/packages\/"[\s\S]*"\?videoId="/,
+    /state:\s*\{[\s\S]*returnTo:\s*"\/packages\/" \+ id[\s\S]*selectedVideoId:\s*current\.referenceId/,
   );
   assert.match(
     packageDetail,
-    /const selectedVideoId = searchParams\.get\("videoId"\)/,
+    /location\.state\?\.selectedVideoId \|\| searchParams\.get\("videoId"\)/,
   );
+  assert.doesNotMatch(
+    packageDetail,
+    /returnTo:\s*"\/packages\/" \+ id \+ "\?videoId="/,
+  );
+  assert.match(
+    component,
+    /const requestedVideoPath = location\.state\?\.returnTo/,
+  );
+  assert.match(component, /<Link to=\{videoPath\} state=\{videoState\}>/);
+  assert.doesNotMatch(component, /compareReturnParams\.set\("returnTo"/);
   assert.match(
     packageDetail,
     /content\.videos\.findIndex\([\s\S]*video\.referenceId === selectedVideoId/,

@@ -45,7 +45,7 @@ test("analysis breadcrumb returns to the exact page that launched the comparison
   const referenceId = "00000000-0000-4000-8000-000000000001";
   const packageId = "00000000-0000-4000-8000-000000000002";
   const standalonePath = "/videos/" + referenceId;
-  const packagePath = "/packages/" + packageId + "?videoId=" + referenceId;
+  const packagePath = "/packages/" + packageId;
 
   assert.equal(
     getAnalysisVideoReturnPath(referenceId, standalonePath),
@@ -57,7 +57,7 @@ test("analysis breadcrumb returns to the exact page that launched the comparison
   );
   assert.equal(
     getAnalysisVideoReturnPath(referenceId, "/packages/" + packageId),
-    standalonePath,
+    packagePath,
   );
   assert.equal(
     getAnalysisVideoReturnPath(
@@ -76,7 +76,6 @@ test("analysis breadcrumb returns to the exact page that launched the comparison
   const params = new URLSearchParams({
     referenceId,
     mode: "COMMON_COMPARISON",
-    returnTo: packagePath,
   });
   const loginReturn = "/compare?" + params.toString();
   assert.equal(memberReturnPath(loginReturn), loginReturn);
