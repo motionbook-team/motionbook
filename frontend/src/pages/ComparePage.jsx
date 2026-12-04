@@ -21,12 +21,12 @@ import styles from "./ComparePage.module.css";
 const MAX_FILE_BYTES = 200 * 1024 * 1024;
 const acceptedExtensions = /\.(mp4|mov|webm)$/i;
 
-function AnalysisBreadcrumb({ analysisPath }) {
+function AnalysisBreadcrumb({ videoPath, analysisPath }) {
   return (
     <nav className={styles.breadcrumb} aria-label="Breadcrumb">
       <Link to="/library">LIBRARY</Link>
       <span aria-hidden="true">/</span>
-      <Link to="/library?view=videos">VIDEO</Link>
+      <Link to={videoPath}>VIDEO</Link>
       <span aria-hidden="true">/</span>
       <Link to={analysisPath} aria-current="page">
         ANALYSIS
@@ -180,6 +180,9 @@ export default function ComparePage() {
   const compareReturn = referenceId
     ? "/compare?" + new URLSearchParams({ referenceId, mode })
     : "/compare";
+  const videoPath = referenceId
+    ? "/videos/" + encodeURIComponent(referenceId)
+    : "/library";
   const analysisParams = new URLSearchParams(params);
   if (analysisParams.has("mode")) analysisParams.set("mode", mode);
   const analysisPath = analysisParams.toString()
@@ -392,7 +395,7 @@ export default function ComparePage() {
   if (sessionLoading || !memberId) {
     return (
       <main className={"shell inner-page history " + styles.page}>
-        <AnalysisBreadcrumb analysisPath={analysisPath} />
+        <AnalysisBreadcrumb videoPath={videoPath} analysisPath={analysisPath} />
         <h1>{precision ? "운동 정밀 자세 분석" : "AI 동작 분석"}</h1>
         {sessionLoading ? (
           <p role="status">로그인 상태를 확인하고 있습니다.</p>
@@ -408,7 +411,7 @@ export default function ComparePage() {
 
   return (
     <main className={`shell inner-page ${styles.page}`}>
-      <AnalysisBreadcrumb analysisPath={analysisPath} />
+      <AnalysisBreadcrumb videoPath={videoPath} analysisPath={analysisPath} />
       <h1>
         {precision && reference?.exerciseId === "PLANK"
           ? "PLANK 정밀 자세 분석"

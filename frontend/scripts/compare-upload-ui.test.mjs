@@ -39,22 +39,23 @@ test("changing or removing a comparison video clears the previous analysis", () 
 
 test("analysis breadcrumb links every segment to an existing destination", () => {
   const app = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
-  const library = readFileSync(
-    new URL("../src/pages/LibraryPage.jsx", import.meta.url),
-    "utf8",
-  );
   assert.match(component, /<Link to="\/library">LIBRARY<\/Link>/);
-  assert.match(component, /<Link to="\/library\?view=videos">VIDEO<\/Link>/);
+  assert.match(component, /<Link to=\{videoPath\}>VIDEO<\/Link>/);
   assert.match(
     component,
     /<Link to=\{analysisPath\} aria-current="page">[\s\S]*ANALYSIS/,
   );
   assert.match(
     component,
+    /const videoPath = referenceId[\s\S]*"\/videos\/" \+ encodeURIComponent\(referenceId\)/,
+  );
+  assert.doesNotMatch(component, /<Link to="\/library\?view=videos">VIDEO/);
+  assert.match(
+    component,
     /const analysisParams = new URLSearchParams\(params\)[\s\S]*analysisParams\.set\("mode", mode\)[\s\S]*const analysisPath = analysisParams\.toString\(\)/,
   );
-  assert.match(library, /fullView === "packages" \|\| fullView === "videos"/);
   assert.match(app, /path="\/library"/);
+  assert.match(app, /path="\/videos\/:id"/);
   assert.match(app, /path="\/compare"/);
 });
 
