@@ -1,5 +1,4 @@
 import { useState } from "react";
-import styles from "../../pages/ExpertsPage.module.css";
 
 export default function ExpertPhoto({ name, url }) {
   const [failedUrl, setFailedUrl] = useState(null);
@@ -11,8 +10,6 @@ export default function ExpertPhoto({ name, url }) {
       onError={() => setFailedUrl(url)}
     />
   ) : (
-    <div className={styles.avatarPlaceholder} aria-hidden="true">
-      {[...name][0]}
-    </div>
+    <img src="/default-avatar.svg" alt="" loading="lazy" />
   );
 }

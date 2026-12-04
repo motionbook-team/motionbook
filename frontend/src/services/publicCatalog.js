@@ -1,3 +1,5 @@
+import { mockExpertForCatalogItem } from "../data/mockExpertAssignments.js";
+
 /** Keep public packages and standalone videos together across the home and library. */
 export function mergePublicCatalog(videos = [], packages = [], rights = []) {
   const accessById = new Map(rights.map((right) => [right.referenceId, right]));
@@ -25,4 +27,24 @@ export function mergePublicCatalog(videos = [], packages = [], rights = []) {
         accessible: accessById.get(item.referenceId)?.accessible ?? false,
       })),
   ];
+}
+
+export function attachPublicExpertNames(items = [], experts = []) {
+  const nameById = new Map(
+    experts
+      .filter((expert) => expert?.expertId && expert.displayName?.trim())
+      .map((expert) => [expert.expertId, expert.displayName.trim()]),
+  );
+
+  return items.map((item) => {
+    const assignedExpert = mockExpertForCatalogItem(item);
+    const expertId = assignedExpert?.expertId ?? item.expertId;
+    const expertName =
+      nameById.get(expertId) ||
+      item.expertName?.trim() ||
+      item.expertDisplayName?.trim() ||
+      "";
+
+    return { ...item, expertName };
+  });
 }
