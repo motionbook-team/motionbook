@@ -3,12 +3,16 @@ package com.motionbook;
 import com.motionbook.auth.CurrentMember;
 import com.motionbook.auth.ExpertActivityAccess;
 import com.motionbook.auth.MemberAuthService;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -19,6 +23,7 @@ class CommercePackageContentUnitTest {
     private final UUID reference = UUID.randomUUID();
     private final UUID singleProduct = UUID.randomUUID();
 
+    @TempDir Path uploadRoot;
     private JdbcTemplate db;
     private CommerceService commerce;
     private PurchaseRepository products;
@@ -130,6 +135,21 @@ class CommercePackageContentUnitTest {
         var catalog = new VideoCatalog(db, "unused-package-content-test-dir");
         purchases = new PurchaseService(products, catalog, expertAccess);
         expertProducts = new ExpertProductService(products, catalog, expertAccess);
+    }
+
+    @Test
+    void accessReportsTheSameSquatProfileEligibilityUsedBySubmission() throws Exception {
+        ReflectionTestUtils.setField(commerce, "uploadDir", uploadRoot.toString());
+        Path directory = Files.createDirectories(uploadRoot.resolve("precision-squat-profiles"));
+        Path profile = directory.resolve(reference + ".json");
+        Files.writeString(profile, """
+            {"exercise":"squat","completed_repetitions":2,"repetitions":[{"rep":1},{"rep":2}]}
+            """);
+
+        assertTrue(commerce.access(reference, request).squatPrecisionProfileReady());
+
+        Files.writeString(profile, "{");
+        assertFalse(commerce.access(reference, request).squatPrecisionProfileReady());
     }
 
     @Test
