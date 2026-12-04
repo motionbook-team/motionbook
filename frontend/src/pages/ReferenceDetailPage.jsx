@@ -186,26 +186,15 @@ export default function ReferenceDetailPage() {
 
   return (
     <main className="shell inner-page motion-detail">
-      <nav className="motion-breadcrumb" aria-label="현재 위치">
+      <nav className="motion-breadcrumb" aria-label="Breadcrumb">
         <Link to="/library" className="motion-breadcrumb-link">
-          라이브러리
+          LIBRARY
         </Link>
-        <svg
-          className="motion-breadcrumb-divider"
-          viewBox="0 0 24 24"
-          width="14"
-          height="14"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="m9 6 6 6-6 6" />
-        </svg>
+        <span className="motion-breadcrumb-divider" aria-hidden="true">
+          /
+        </span>
         <span className="motion-breadcrumb-current" aria-current="page">
-          영상 상세
+          VIDEO DETAIL
         </span>
       </nav>
       <div className="motion-layout">

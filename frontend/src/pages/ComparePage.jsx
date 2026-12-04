@@ -21,6 +21,20 @@ import styles from "./ComparePage.module.css";
 const MAX_FILE_BYTES = 200 * 1024 * 1024;
 const acceptedExtensions = /\.(mp4|mov|webm)$/i;
 
+function AnalysisBreadcrumb({ analysisPath }) {
+  return (
+    <nav className={styles.breadcrumb} aria-label="Breadcrumb">
+      <Link to="/library">LIBRARY</Link>
+      <span aria-hidden="true">/</span>
+      <Link to="/library?view=videos">VIDEO</Link>
+      <span aria-hidden="true">/</span>
+      <Link to={analysisPath} aria-current="page">
+        ANALYSIS
+      </Link>
+    </nav>
+  );
+}
+
 // Exported for the precision eligibility contract test.
 // oxlint-disable-next-line react/only-export-components
 export function isUsablePrecisionReference(reference, accessible = undefined) {
@@ -165,6 +179,11 @@ export default function ComparePage() {
   const memberId = member?.memberId;
   const compareReturn = referenceId
     ? "/compare?" + new URLSearchParams({ referenceId, mode })
+    : "/compare";
+  const analysisParams = new URLSearchParams(params);
+  if (analysisParams.has("mode")) analysisParams.set("mode", mode);
+  const analysisPath = analysisParams.toString()
+    ? "/compare?" + analysisParams.toString()
     : "/compare";
 
   useEffect(
@@ -372,10 +391,9 @@ export default function ComparePage() {
 
   if (sessionLoading || !memberId) {
     return (
-      <main className="shell inner-page history">
-        <h1>
-          {precision ? "운동 정밀 자세 분석" : "전문가 영상과 내 동작 비교"}
-        </h1>
+      <main className={"shell inner-page history " + styles.page}>
+        <AnalysisBreadcrumb analysisPath={analysisPath} />
+        <h1>{precision ? "운동 정밀 자세 분석" : "AI 동작 분석"}</h1>
         {sessionLoading ? (
           <p role="status">로그인 상태를 확인하고 있습니다.</p>
         ) : (
@@ -390,21 +408,21 @@ export default function ComparePage() {
 
   return (
     <main className={`shell inner-page ${styles.page}`}>
-      <div className="eyeline">LIBRARY / ANALYSIS</div>
+      <AnalysisBreadcrumb analysisPath={analysisPath} />
       <h1>
         {precision && reference?.exerciseId === "PLANK"
           ? "PLANK 정밀 자세 분석"
           : precision
             ? "스쿼트 AI 자세 분석"
-            : "전문가 영상과 내 동작 비교"}
+            : "AI 동작 분석"}
       </h1>
-      <p className="lead">
-        {precision && reference?.exerciseId === "PLANK"
-          ? "선택한 기준 영상과 함께 지속성·정렬·안정성·회복을 관측합니다. 종합 점수와 등급은 제공하지 않습니다."
-          : precision
-            ? "선택한 스쿼트 기준 영상과 비교해 반복 횟수, 자세 점수와 피드백을 분석합니다. 기준 프로필이 준비되지 않은 영상은 분석을 시작할 수 없습니다."
-            : "전문가 기준 동작과 내 영상을 비교해 움직임의 차이를 분석합니다."}
-      </p>
+      {precision && (
+        <p className="lead">
+          {reference?.exerciseId === "PLANK"
+            ? "선택한 기준 영상과 함께 지속성·정렬·안정성·회복을 관측합니다. 종합 점수와 등급은 제공하지 않습니다."
+            : "선택한 스쿼트 기준 영상과 비교해 반복 횟수, 자세 점수와 피드백을 분석합니다. 기준 프로필이 준비되지 않은 영상은 분석을 시작할 수 없습니다."}
+        </p>
+      )}
       <div className={styles.layout}>
         <section className={styles.panel}>
           <div className={styles.panelHeading}>

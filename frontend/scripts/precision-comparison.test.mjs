@@ -230,12 +230,12 @@ test("정밀 스쿼트 화면과 기존 API 계약", async (t) => {
           ),
         ),
       );
-    assert.match(render("/compare"), /<h1>전문가 영상과 내 동작 비교<\/h1>/);
+    assert.match(render("/compare"), /<h1>AI 동작 분석<\/h1>/);
     const guestHtml = render(
       `/compare?referenceId=${referenceId}&mode=PRECISION`,
       null,
     );
-    assert.match(guestHtml, /class="shell inner-page history"/);
+    assert.match(guestHtml, /class="shell inner-page history [^"]+"/);
     assert.match(guestHtml, /class="empty login-required-notice"/);
     assert.match(guestHtml, /로그인이 필요합니다\./);
     assert.match(

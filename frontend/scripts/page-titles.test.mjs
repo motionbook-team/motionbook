@@ -7,7 +7,7 @@ test("main routes use descriptive titles for Chrome history", () => {
   const cases = [
     ["/", "", "홈 | MotionBook"],
     ["/library", "", "라이브러리 | MotionBook"],
-    ["/compare", "?referenceId=123", "전문가 영상과 내 동작 비교 | MotionBook"],
+    ["/compare", "?referenceId=123", "AI 동작 분석 | MotionBook"],
     ["/expert/manage", "", "콘텐츠 관리 | MotionBook"],
     ["/videos/123", "", "영상 상세 | MotionBook"],
     ["/packages/123", "", "패키지 상세 | MotionBook"],
