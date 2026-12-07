@@ -119,6 +119,10 @@ public class AnalysisWorkflowService {
     public Submission submit(UUID referenceId, MultipartFile video, UUID userId) throws IOException {
         Objects.requireNonNull(userId, "Authenticated member UUID is required");
         VideoCatalog.ReferenceVideo reference = catalog.require(referenceId);
+        if ("SQUAT".equalsIgnoreCase(reference.exerciseId())) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                "SQUAT 공통 분석은 지원하지 않습니다. 스쿼트 정밀 분석을 이용해 주세요.");
+        }
         if (!"READY".equals(reference.processingStatus()) || reference.hidden()) {
             throw new ApiException(HttpStatus.CONFLICT, "분석 가능한 기준 영상이 아닙니다.");
         }
