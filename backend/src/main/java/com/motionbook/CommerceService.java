@@ -260,12 +260,12 @@ public class CommerceService {
             throw error(HttpStatus.NOT_FOUND,"연결할 영상을 찾을 수 없습니다.");
         lockProductRows(products.existingSingleProductIds(body.referenceIds()));
         UUID id=UUID.randomUUID();
-        db.update("INSERT INTO products(product_id,sale_active) VALUES(?,false)",id);
-        // This new row belongs to this transaction. A failed qualification check rolls it back.
+
+        // Check the writer before inserting the new product.
         requireActiveWriter(owner);
         db.update("""
-            INSERT INTO video_packages(package_id,expert_id,title,description,price_krw)
-            VALUES(?,?,?,?,?)
+            INSERT INTO products(product_id,expert_id,title,description,price_krw,sale_active,publication_status,package_created_at,package_updated_at)
+            VALUES(?,?,?,?,?,false,'DRAFT',now(),now())
             """,id,owner,body.title().trim(),body.description()==null?"":body.description().trim(),body.priceKrw());
         saveItems(id,body.referenceIds());
         return loadPackage(id);
@@ -288,9 +288,9 @@ public class CommerceService {
             """, (rs,n)->rs.getObject(1,UUID.class), id);
         boolean sameVideoIds = previousVideoIds.equals(body.referenceIds());
         db.update("""
-            UPDATE video_packages SET title=?,description=?,price_krw=?,
+            UPDATE products SET title=?,description=?,price_krw=?,
                 publication_status=CASE WHEN ? THEN publication_status ELSE 'DRAFT' END,
-                updated_at=now() WHERE package_id=?
+                package_updated_at=now() WHERE product_id=? AND expert_id IS NOT NULL
             """,body.title().trim(),body.description()==null?"":body.description().trim(),
             body.priceKrw(),sameVideoIds,id);
         if (!sameVideoIds) {
@@ -343,7 +343,7 @@ public class CommerceService {
         requirePackageOwner(id, request);
         lockPackageWrite(id,current.require(request).memberId(),List.of());
         if (priceKrw < 0) throw error(HttpStatus.BAD_REQUEST, "가격은 0원 이상이어야 합니다.");
-        db.update("UPDATE video_packages SET price_krw=?,updated_at=now() WHERE package_id=?",
+        db.update("UPDATE products SET price_krw=?,package_updated_at=now() WHERE product_id=? AND expert_id IS NOT NULL",
             priceKrw, id);
         syncPackageSale(id);
         return loadPackage(id);
@@ -413,7 +413,7 @@ public class CommerceService {
                 WHERE reference_id=?
                 """, video.referenceId());
         }
-        db.update("UPDATE video_packages SET publication_status='PUBLISHED',updated_at=now() WHERE package_id=?",id);
+        db.update("UPDATE products SET publication_status='PUBLISHED',package_updated_at=now() WHERE product_id=? AND expert_id IS NOT NULL",id);
         syncPackageSale(id);
         return loadPackage(id);
     }
@@ -422,7 +422,7 @@ public class CommerceService {
     public PackageView archive(UUID id,HttpServletRequest request) {
         requirePackageOwner(id,request);
         lockPackageWrite(id,current.require(request).memberId(),List.of());
-        db.update("UPDATE video_packages SET publication_status='ARCHIVED',updated_at=now() WHERE package_id=?",id);
+        db.update("UPDATE products SET publication_status='ARCHIVED',package_updated_at=now() WHERE product_id=? AND expert_id IS NOT NULL",id);
         syncPackageSale(id);
         return loadPackage(id);
     }
@@ -436,7 +436,7 @@ public class CommerceService {
         if (count != null && count > 0)
             throw error(HttpStatus.CONFLICT,"Package has purchase history and cannot be deleted.");
         db.update("DELETE FROM product_videos WHERE product_id=?",id);
-        db.update("DELETE FROM video_packages WHERE package_id=?",id);
+
         db.update("DELETE FROM products WHERE product_id=?",id);
     }
 

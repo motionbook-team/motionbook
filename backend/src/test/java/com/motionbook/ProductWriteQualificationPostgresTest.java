@@ -60,7 +60,7 @@ class ProductWriteQualificationPostgresTest {
             """,id,actor);
         for(UUID id:List.of(single,bundle))db.update("INSERT INTO products(product_id,sale_active) VALUES (?,true)",id);
         db.update("INSERT INTO product_videos(product_id,reference_id) VALUES (?,?)",single,reference);
-        db.update("INSERT INTO video_packages(package_id,expert_id,title,price_krw,publication_status) VALUES (?,?,'Package fixture',3000,'PUBLISHED')",bundle,actor);
+        db.update("UPDATE products SET expert_id=?,title='Package fixture',price_krw=3000,description='',publication_status='PUBLISHED',package_created_at=now(),package_updated_at=now() WHERE product_id=?",actor, bundle);
         for(int n=0;n<2;n++) {UUID id=List.of(second,third).get(n);db.update("INSERT INTO product_videos(product_id,reference_id,sort_order) VALUES (?,?,?)",bundle,id,n);}
         db.update("UPDATE reference_videos SET price_krw=0,access_mode='PACKAGE_ONLY' WHERE reference_id IN (?,?)",second,third);
         var current=new CurrentMember(new MemberAuthService(new MemberRepository(db)));gate=new PausingAccess(current,db);

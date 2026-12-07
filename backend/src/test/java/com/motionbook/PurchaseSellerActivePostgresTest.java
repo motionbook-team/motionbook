@@ -76,9 +76,8 @@ class PurchaseSellerActivePostgresTest {
             db.update("INSERT INTO product_videos(product_id,reference_id) VALUES (?,?)", id, id.equals(single) ? reference : packageReference);
         }
         db.update("""
-            INSERT INTO video_packages(package_id,expert_id,title,price_krw,publication_status)
-            VALUES (?,?,'Seller active package',15000,'PUBLISHED')
-            """, bundle, seller);
+            UPDATE products SET expert_id=?,title='Seller active package',price_krw=15000,description='',publication_status='PUBLISHED',package_created_at=now(),package_updated_at=now() WHERE product_id=?
+            """, seller, bundle);
         db.update("UPDATE product_videos SET sort_order=0 WHERE product_id=? AND reference_id=?", bundle, packageReference);
         var current = new CurrentMember(new MemberAuthService(new MemberRepository(db)));
         var expert = new ExpertActivityAccess(current, db);

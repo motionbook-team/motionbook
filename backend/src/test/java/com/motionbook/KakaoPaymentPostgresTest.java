@@ -52,7 +52,7 @@ class KakaoPaymentPostgresTest {
         db.update("UPDATE reference_videos SET price_krw=0,access_mode='PACKAGE_ONLY' WHERE reference_id=?",packageRef);
         for(UUID id:List.of(single,bundle))db.update("INSERT INTO products(product_id,sale_active) VALUES (?,true)",id);
         db.update("INSERT INTO product_videos(product_id,reference_id) VALUES (?,?),(?,?)",single,ref,bundle,packageRef);
-        db.update("INSERT INTO video_packages(package_id,expert_id,title,price_krw,publication_status) VALUES (?,?,'Payment package',15000,'PUBLISHED')",bundle,seller);
+        db.update("UPDATE products SET expert_id=?,title='Payment package',price_krw=15000,description='',publication_status='PUBLISHED',package_created_at=now(),package_updated_at=now() WHERE product_id=?",seller, bundle);
         db.update("UPDATE product_videos SET sort_order=0 WHERE product_id=? AND reference_id=?",bundle,packageRef);
         repository=spy(new PurchaseRepository(db));
         var expert=new ExpertActivityAccess(new CurrentMember(new MemberAuthService(new MemberRepository(db))),db);

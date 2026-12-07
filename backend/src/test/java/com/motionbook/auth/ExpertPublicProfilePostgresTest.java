@@ -197,8 +197,8 @@ class ExpertPublicProfilePostgresTest {
         UUID bundleVideo = addVideo("PACKAGE_ONLY", 0);
         UUID item = UUID.randomUUID(), bundle = UUID.randomUUID();
         db.update("INSERT INTO products(product_id,sale_active) VALUES (?,true),(?,true)", item, bundle);
-        db.update("INSERT INTO video_packages(package_id,expert_id,title,price_krw,publication_status) VALUES (?,?,'번들',9000,'PUBLISHED')",
-            bundle, owner);
+        db.update("UPDATE products SET expert_id=?,title='번들',price_krw=9000,description='',publication_status='PUBLISHED',package_created_at=now(),package_updated_at=now() WHERE product_id=?",
+            owner, bundle);
         db.update("INSERT INTO product_videos(product_id,reference_id,sort_order) VALUES (?,?,NULL),(?,?,0)", item, standalone, bundle, bundleVideo);
         UUID purchase = UUID.randomUUID();
         db.update("INSERT INTO purchases(purchase_id,member_id,product_id,amount_krw,status) VALUES (?,?,?,?, 'COMPLETED'), (?,?,?,?, 'COMPLETED')",

@@ -64,7 +64,9 @@ class CommercePackageContentUnitTest {
             CREATE TABLE products (
                 product_id UUID PRIMARY KEY,
                 sale_active BOOLEAN NOT NULL DEFAULT FALSE,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                expert_id UUID, title VARCHAR(120), description VARCHAR(2000), price_krw INTEGER,
+                publication_status VARCHAR(20), package_created_at TIMESTAMP, package_updated_at TIMESTAMP
             )
             """);
         db.execute("""
@@ -76,17 +78,7 @@ class CommercePackageContentUnitTest {
             )
             """);
         db.execute("""
-            CREATE TABLE video_packages (
-                package_id UUID PRIMARY KEY,
-                expert_id UUID NOT NULL,
-                title VARCHAR(120) NOT NULL,
-                description VARCHAR(2000) NOT NULL,
-                price_krw INTEGER NOT NULL,
-                publication_status VARCHAR(20) NOT NULL DEFAULT 'DRAFT',
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            )
-            """);
+            CREATE VIEW video_packages AS SELECT product_id AS package_id,expert_id,title,description,price_krw,publication_status,package_created_at AS created_at,package_updated_at AS updated_at FROM products WHERE expert_id IS NOT NULL""");
         db.execute("""
             CREATE VIEW video_package_items AS SELECT pv.product_id AS package_id,pv.reference_id,pv.sort_order FROM product_videos pv JOIN video_packages p ON p.package_id=pv.product_id WHERE pv.sort_order IS NOT NULL""");
         db.execute("""

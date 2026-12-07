@@ -161,13 +161,13 @@ public class StudioModelWorkflowService {
             String feedback = json.writeValueAsString(result.feedback());
             transaction.executeWithoutResult(ignored -> {
                 db.update("""
-                    INSERT INTO motionbook_model_results
+                    INSERT INTO motionbook_analysis_results
                       (analysis_id, exercise_id, model_family, model_version,
-                       feature_schema, predicted_label, confidence, pose_quality, feedback_json)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                       feature_schema, predicted_label, confidence, pose_quality, feedback_json, result_kind, algorithm_version)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'MODEL_INFERENCE', ?)
                     """, id, exercise, result.modelFamily(), result.modelVersion(),
                     result.featureSchema(), result.predictedLabel(), result.confidence(),
-                    result.poseQuality(), feedback);
+                    result.poseQuality(), feedback, result.modelVersion());
                 if (db.update("""
                     UPDATE analysis_jobs SET status = 'COMPLETED',
                       updated_at = now(), finished_at = now(), error_code = NULL, error_message = NULL
