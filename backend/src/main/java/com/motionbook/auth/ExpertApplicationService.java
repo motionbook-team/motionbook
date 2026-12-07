@@ -167,9 +167,12 @@ public class ExpertApplicationService {
 
         if (decision == Decision.APPROVED) {
             int inserted = db.update("""
-                INSERT INTO expert_qualifications(member_id, status, source, application_id, granted_at, updated_at)
-                VALUES (?, 'ACTIVE', 'ADMIN_APPROVAL', ?, ?, ?)
-                ON CONFLICT (member_id) DO NOTHING
+                WITH v AS (SELECT CAST(? AS uuid) AS member_id, CAST(? AS uuid) AS application_id,
+                    CAST(? AS timestamptz) AS granted_at, CAST(? AS timestamptz) AS updated_at)
+                UPDATE members m SET qualification_status='ACTIVE', qualification_source='ADMIN_APPROVAL',
+                    qualification_application_id=v.application_id, qualification_application_status='APPROVED',
+                    qualification_granted_at=v.granted_at, qualification_updated_at=v.updated_at
+                FROM v WHERE m.member_id=v.member_id AND m.qualification_status IS NULL
                 """, applicant, id, reviewed.reviewedAt(), reviewed.reviewedAt());
             if (inserted != 1) {
                 throw new Conflict("QUALIFICATION_EXISTS", "기존 자격 기록이 있어 승인할 수 없습니다.");

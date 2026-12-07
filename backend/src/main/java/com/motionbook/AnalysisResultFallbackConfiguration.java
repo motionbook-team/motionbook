@@ -57,12 +57,17 @@ public class AnalysisResultFallbackConfiguration {
             );
 
             int inserted = db.update("""
-                INSERT INTO motionbook_analysis_results
-                    (analysis_id, exercise_id, score, feedback_json, squat_details_json,
-                     result_kind, result_schema_version, algorithm_version,
-                     plank_details_json, artifacts_json)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS jsonb), CAST(? AS jsonb))
-                ON CONFLICT (analysis_id) DO NOTHING
+                WITH v AS (SELECT CAST(? AS uuid) AS analysis_id, CAST(? AS varchar) AS exercise_id,
+                    CAST(? AS double precision) AS score, CAST(? AS text) AS feedback_json,
+                    CAST(? AS text) AS squat_details_json, CAST(? AS varchar) AS result_kind,
+                    CAST(? AS integer) AS result_schema_version, CAST(? AS varchar) AS algorithm_version,
+                    CAST(? AS jsonb) AS plank_details_json, CAST(? AS jsonb) AS artifacts_json)
+                UPDATE analysis_jobs j SET result_exercise_id=v.exercise_id, result_score=v.score,
+                    result_feedback_json=v.feedback_json, result_squat_details_json=v.squat_details_json,
+                    result_result_kind=v.result_kind, result_result_schema_version=v.result_schema_version,
+                    result_algorithm_version=v.algorithm_version, result_plank_details_json=v.plank_details_json,
+                    result_artifacts_json=v.artifacts_json, result_created_at=now()
+                FROM v WHERE j.analysis_id=v.analysis_id AND j.result_feedback_json IS NULL
                 """,
                 result.analysisId(),
                 result.exerciseId(),

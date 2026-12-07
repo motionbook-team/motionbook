@@ -48,7 +48,7 @@ class AnalysisResultPostgresTest {
         db = new JdbcTemplate(new SingleConnectionDataSource(connection, true));
         assertEquals(database, db.queryForObject("SELECT current_database()", String.class));
         assertEquals(user, db.queryForObject("SELECT current_user", String.class));
-        assertEquals(23, db.queryForObject("""
+        assertEquals(37, db.queryForObject("""
             SELECT count(*) FROM public.flyway_schema_history
             WHERE success AND version IS NOT NULL
             """, Integer.class));

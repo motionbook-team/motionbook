@@ -120,7 +120,7 @@ class ExpertPublicProfileService {
     public OwnProfile save(UUID id, ProfileChange input) {
         // Same qualification-row lock as seller writes. Revocation updates this row and waits for the lock.
         String status = db.query("""
-            SELECT status FROM expert_qualifications WHERE member_id = ? FOR SHARE
+            SELECT status FROM expert_qualifications WHERE member_id = ? FOR UPDATE
             """, (row, index) -> row.getString(1), id).stream().findFirst().orElse(null);
         if (!"ACTIVE".equals(status)) {
             throw new MemberProfileFailure(HttpStatus.FORBIDDEN, "EXPERT_ACTIVE_REQUIRED",
@@ -136,16 +136,19 @@ class ExpertPublicProfileService {
         }
 
         db.update("""
-            INSERT INTO expert_public_profiles (
-                member_id, specialties, experience_summary, bio, coaching_philosophy, credentials, published_at
-            ) VALUES (?, ARRAY(SELECT jsonb_array_elements_text(?::jsonb)), ?, ?, ?, ?::jsonb,
-                CASE WHEN ? THEN clock_timestamp() END)
-            ON CONFLICT (member_id) DO UPDATE SET
-                specialties = EXCLUDED.specialties, experience_summary = EXCLUDED.experience_summary,
-                bio = EXCLUDED.bio, coaching_philosophy = EXCLUDED.coaching_philosophy,
-                credentials = CASE WHEN ? THEN EXCLUDED.credentials ELSE expert_public_profiles.credentials END,
-                published_at = CASE WHEN EXCLUDED.published_at IS NOT NULL THEN clock_timestamp() END,
-                updated_at = clock_timestamp()
+            WITH v AS (SELECT CAST(? AS uuid) AS member_id,
+                ARRAY(SELECT jsonb_array_elements_text(?::jsonb)) AS specialties,
+                CAST(? AS text) AS experience_summary, CAST(? AS text) AS bio,
+                CAST(? AS text) AS coaching_philosophy, CAST(? AS jsonb) AS credentials,
+                CAST(? AS boolean) AS published, CAST(? AS boolean) AS update_credentials)
+            UPDATE members m SET profile_specialties=v.specialties, profile_experience_summary=v.experience_summary,
+                profile_bio=v.bio, profile_coaching_philosophy=v.coaching_philosophy,
+                profile_credentials=CASE WHEN v.update_credentials OR m.profile_created_at IS NULL
+                    THEN v.credentials ELSE m.profile_credentials END,
+                profile_published_at=CASE WHEN v.published THEN clock_timestamp() END,
+                profile_created_at=COALESCE(m.profile_created_at, CURRENT_TIMESTAMP),
+                profile_updated_at=CASE WHEN m.profile_created_at IS NULL THEN CURRENT_TIMESTAMP ELSE clock_timestamp() END
+            FROM v WHERE m.member_id=v.member_id
             """, id, JSON.writeValueAsString(profile.specialties()), profile.experienceSummary(), profile.bio(),
             profile.coachingPhilosophy(), JSON.writeValueAsString(profile.credentials()), profile.published(), updateCredentials);
         return own(id);

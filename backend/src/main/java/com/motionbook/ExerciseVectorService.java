@@ -163,13 +163,7 @@ public class ExerciseVectorService {
             });
         } catch (RejectedExecutionException error) {
             db.update("""
-                INSERT INTO reference_motion_embeddings
-                    (reference_id, embedding_status, error_message)
-                VALUES (?, 'FAILED', '검색 자료 생성 요청이 많습니다. 다시 시도해 주세요.')
-                ON CONFLICT (reference_id) DO UPDATE
-                SET embedding_status = 'FAILED',
-                    error_message = '검색 자료 생성 요청이 많습니다. 다시 시도해 주세요.',
-                    updated_at = now()
+                WITH v AS (SELECT CAST(? AS uuid) AS reference_id) UPDATE reference_videos r SET vector_embedding_status='FAILED', vector_error_message='검색 자료 생성 요청이 많습니다. 다시 시도해 주세요.', vector_updated_at=now() FROM v WHERE r.reference_id=v.reference_id
                 """, referenceId);
             LOG.warn("Embedding queue is full for {}", referenceId);
         }
@@ -206,10 +200,8 @@ public class ExerciseVectorService {
         if ("READY".equals(status(referenceId)) || "PROCESSING".equals(status(referenceId)))
             return;
         db.update("""
-            INSERT INTO reference_motion_embeddings(reference_id, embedding_status)
-            VALUES (?, 'PROCESSING')
-            ON CONFLICT (reference_id) DO UPDATE
-            SET embedding_status = 'PROCESSING', error_message = NULL, updated_at = now()
+            UPDATE reference_videos SET vector_embedding_status='PROCESSING',
+                vector_error_message=NULL, vector_updated_at=now() WHERE reference_id=?
             """, referenceId);
 
         try {
