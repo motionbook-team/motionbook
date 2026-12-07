@@ -1,10 +1,12 @@
 package com.motionbook;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -72,6 +74,33 @@ class AnalysisUserIdPersistenceTest {
     }
 
     @Test
+    void commonAnalysisRejectsSquatWithoutChangingExistingHistory() {
+        UUID referenceId = UUID.randomUUID();
+        UUID oldAnalysisId = UUID.randomUUID();
+        UUID memberId = UUID.randomUUID();
+        db.update("""
+            INSERT INTO analysis_jobs (analysis_id, reference_id, user_id, status, analysis_mode)
+            VALUES (?, ?, ?, 'COMPLETED', 'COMMON_COMPARISON')
+            """, oldAnalysisId, referenceId, memberId);
+        when(catalog.require(referenceId)).thenReturn(reference(referenceId, "SQUAT"));
+
+        common = new AnalysisWorkflowService(
+            db, catalog, videos, mock(ObjectMapper.class),
+            mock(ObjectProvider.class), new DataSourceTransactionManager(db.getDataSource()),
+            tempDir.toString(), "http://127.0.0.1:1"
+        );
+
+        ApiException error = assertThrows(ApiException.class,
+            () -> common.submit(referenceId, mock(MultipartFile.class), memberId));
+
+        assertEquals(org.springframework.http.HttpStatus.CONFLICT, error.status);
+        assertEquals("SQUAT 공통 분석은 지원하지 않습니다. 스쿼트 정밀 분석을 이용해 주세요.", error.getMessage());
+        verifyNoInteractions(videos);
+        assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM analysis_jobs", Integer.class));
+        assertEquals("COMPLETED", db.queryForObject(
+            "SELECT status FROM analysis_jobs WHERE analysis_id = ?", String.class, oldAnalysisId));
+    }
+    @Test
     void commonAnalysisPersistsTheAuthenticatedMemberUuid() throws Exception {
         UUID referenceId = UUID.randomUUID();
         UUID memberId = UUID.randomUUID();
@@ -138,8 +167,12 @@ class AnalysisUserIdPersistenceTest {
     }
 
     private VideoCatalog.ReferenceVideo reference(UUID id) {
+        return reference(id, "PUSHUP");
+    }
+
+    private VideoCatalog.ReferenceVideo reference(UUID id, String exerciseId) {
         return new VideoCatalog.ReferenceVideo(
-            id, UUID.randomUUID(), "PUSHUP", "Reference", 0, "READY", false,
+            id, UUID.randomUUID(), exerciseId, "Reference", 0, "READY", false,
             "reference.mp4", 10.0, null, null, null, null, null, "SIDE", "FREE", "PUBLISHED"
         );
     }
