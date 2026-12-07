@@ -296,7 +296,6 @@ public class CommerceService {
         if (!sameVideoIds) {
             db.update("UPDATE products SET sale_active=false WHERE product_id=?",id);
             db.update("DELETE FROM product_videos WHERE product_id=?",id);
-            db.update("DELETE FROM video_package_items WHERE package_id=?",id);
             saveItems(id,body.referenceIds());
         }
         syncPackageSale(id);
@@ -326,10 +325,7 @@ public class CommerceService {
                     WHERE item.product_id=product.product_id
                 )=1
                 """, referenceId);
-            db.update("INSERT INTO video_package_items(package_id,reference_id,sort_order) VALUES(?,?,?)",
-                id,referenceId,i);
-            db.update("INSERT INTO product_videos(product_id,reference_id) VALUES(?,?)",
-                id,referenceId);
+            db.update("INSERT INTO product_videos(product_id,reference_id,sort_order) VALUES(?,?,?)", id,referenceId,i);
         }
     }
 

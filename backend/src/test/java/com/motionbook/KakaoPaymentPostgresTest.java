@@ -53,7 +53,7 @@ class KakaoPaymentPostgresTest {
         for(UUID id:List.of(single,bundle))db.update("INSERT INTO products(product_id,sale_active) VALUES (?,true)",id);
         db.update("INSERT INTO product_videos(product_id,reference_id) VALUES (?,?),(?,?)",single,ref,bundle,packageRef);
         db.update("INSERT INTO video_packages(package_id,expert_id,title,price_krw,publication_status) VALUES (?,?,'Payment package',15000,'PUBLISHED')",bundle,seller);
-        db.update("INSERT INTO video_package_items(package_id,reference_id,sort_order) VALUES (?,?,0)",bundle,packageRef);
+        db.update("UPDATE product_videos SET sort_order=0 WHERE product_id=? AND reference_id=?",bundle,packageRef);
         repository=spy(new PurchaseRepository(db));
         var expert=new ExpertActivityAccess(new CurrentMember(new MemberAuthService(new MemberRepository(db))),db);
         purchases=new PurchaseService(repository,new VideoCatalog(db,"unused-payment-fixture"),expert);gateway=new FakeGateway();
@@ -140,9 +140,9 @@ class KakaoPaymentPostgresTest {
         gateway.duringApproval=()-> {switch(change){
             case "PRICE" -> db.update("UPDATE reference_videos SET price_krw=12345 WHERE reference_id=?",ref);
             case "SELLER" -> db.update("UPDATE expert_qualifications SET status='REVOKED' WHERE member_id=?",seller);
-            case "COMPOSITION" -> {db.update("INSERT INTO product_videos(product_id,reference_id) VALUES (?,?)",bundle,ref);db.update("INSERT INTO video_package_items(package_id,reference_id,sort_order) VALUES (?,?,1)",bundle,ref);}
+            case "COMPOSITION" -> {db.update("INSERT INTO product_videos(product_id,reference_id) VALUES (?,?)",bundle,ref);db.update("UPDATE product_videos SET sort_order=1 WHERE product_id=? AND reference_id=?",bundle,ref);}
             case "VIRTUAL" -> purchases.buy(buyer,single);
-            case "DELETED" -> {db.update("DELETE FROM video_package_items WHERE package_id=?",bundle);db.update("DELETE FROM product_videos WHERE product_id=?",bundle);db.update("DELETE FROM video_packages WHERE package_id=?",bundle);db.update("DELETE FROM products WHERE product_id=?",bundle);}
+            case "DELETED" -> {db.update("DELETE FROM product_videos WHERE product_id=?",bundle);db.update("DELETE FROM video_packages WHERE package_id=?",bundle);db.update("DELETE FROM products WHERE product_id=?",bundle);}
         }};
         assertEquals("CANCELED",approve(order.orderId()).status());assertEquals(1,gateway.cancels.get());
         assertEquals(change.equals("VIRTUAL"),purchases.entitled(buyer,ref));
@@ -436,7 +436,7 @@ class KakaoPaymentPostgresTest {
         db.update("DELETE FROM payment_orders WHERE member_id=?",buyer);
         db.update("DELETE FROM purchases WHERE member_id=?",buyer);
         db.update("DELETE FROM product_videos WHERE product_id IN (?,?)",single,bundle);
-        db.update("DELETE FROM video_package_items WHERE package_id=?",bundle);
+
         db.update("DELETE FROM video_packages WHERE package_id=?",bundle);
         db.update("DELETE FROM products WHERE product_id IN (?,?)",single,bundle);
         db.update("DELETE FROM reference_videos WHERE reference_id IN (?,?)",ref,packageRef);

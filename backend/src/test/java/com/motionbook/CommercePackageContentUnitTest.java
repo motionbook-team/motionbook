@@ -71,6 +71,7 @@ class CommercePackageContentUnitTest {
             CREATE TABLE product_videos (
                 product_id UUID NOT NULL,
                 reference_id UUID NOT NULL,
+                sort_order INTEGER,
                 PRIMARY KEY(product_id, reference_id)
             )
             """);
@@ -87,14 +88,7 @@ class CommercePackageContentUnitTest {
             )
             """);
         db.execute("""
-            CREATE TABLE video_package_items (
-                package_id UUID NOT NULL,
-                reference_id UUID NOT NULL,
-                sort_order INTEGER NOT NULL,
-                PRIMARY KEY(package_id, reference_id),
-                UNIQUE(package_id, sort_order)
-            )
-            """);
+            CREATE VIEW video_package_items AS SELECT pv.product_id AS package_id,pv.reference_id,pv.sort_order FROM product_videos pv JOIN video_packages p ON p.package_id=pv.product_id WHERE pv.sort_order IS NOT NULL""");
         db.execute("""
             CREATE TABLE purchases (
                 purchase_id UUID PRIMARY KEY,
@@ -241,7 +235,7 @@ class CommercePackageContentUnitTest {
                 java.util.List.of(reference)),
             request
         );
-        db.update("DELETE FROM video_package_items WHERE package_id=? AND reference_id=?",
+        db.update("DELETE FROM product_videos WHERE product_id=? AND reference_id=?",
             draft.packageId(), reference);
 
         assertFalse(commerce.isPackageMember(reference));

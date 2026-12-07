@@ -199,8 +199,7 @@ class ExpertPublicProfilePostgresTest {
         db.update("INSERT INTO products(product_id,sale_active) VALUES (?,true),(?,true)", item, bundle);
         db.update("INSERT INTO video_packages(package_id,expert_id,title,price_krw,publication_status) VALUES (?,?,'번들',9000,'PUBLISHED')",
             bundle, owner);
-        db.update("INSERT INTO video_package_items(package_id,reference_id,sort_order) VALUES (?,?,0)", bundle, bundleVideo);
-        db.update("INSERT INTO product_videos(product_id,reference_id) VALUES (?,?),(?,?)", item, standalone, bundle, bundleVideo);
+        db.update("INSERT INTO product_videos(product_id,reference_id,sort_order) VALUES (?,?,NULL),(?,?,0)", item, standalone, bundle, bundleVideo);
         UUID purchase = UUID.randomUUID();
         db.update("INSERT INTO purchases(purchase_id,member_id,product_id,amount_krw,status) VALUES (?,?,?,?, 'COMPLETED'), (?,?,?,?, 'COMPLETED')",
             purchase, other, item, 5000, UUID.randomUUID(), other, bundle, 9000);

@@ -61,7 +61,7 @@ class ProductWriteQualificationPostgresTest {
         for(UUID id:List.of(single,bundle))db.update("INSERT INTO products(product_id,sale_active) VALUES (?,true)",id);
         db.update("INSERT INTO product_videos(product_id,reference_id) VALUES (?,?)",single,reference);
         db.update("INSERT INTO video_packages(package_id,expert_id,title,price_krw,publication_status) VALUES (?,?,'Package fixture',3000,'PUBLISHED')",bundle,actor);
-        for(int n=0;n<2;n++) {UUID id=List.of(second,third).get(n);db.update("INSERT INTO product_videos(product_id,reference_id) VALUES (?,?)",bundle,id);db.update("INSERT INTO video_package_items(package_id,reference_id,sort_order) VALUES (?,?,?)",bundle,id,n);}
+        for(int n=0;n<2;n++) {UUID id=List.of(second,third).get(n);db.update("INSERT INTO product_videos(product_id,reference_id,sort_order) VALUES (?,?,?)",bundle,id,n);}
         db.update("UPDATE reference_videos SET price_krw=0,access_mode='PACKAGE_ONLY' WHERE reference_id IN (?,?)",second,third);
         var current=new CurrentMember(new MemberAuthService(new MemberRepository(db)));gate=new PausingAccess(current,db);
         var repository=new PurchaseRepository(db);var videos=new VideoCatalog(db,"unused-product-write-test");
@@ -222,7 +222,7 @@ class ProductWriteQualificationPostgresTest {
         if(db==null||actor==null)return;
         var ids=new HashSet<UUID>(List.of(single,bundle));ids.addAll(db.query("SELECT package_id FROM video_packages WHERE expert_id IN (?,?)",(rs,n)->rs.getObject(1,UUID.class),actor,other));
         ids.addAll(db.query("SELECT p.product_id FROM product_videos p JOIN reference_videos v USING(reference_id) WHERE v.expert_id IN (?,?)",(rs,n)->rs.getObject(1,UUID.class),actor,other));
-        for(UUID id:ids){db.update("DELETE FROM purchases WHERE product_id=?",id);db.update("DELETE FROM product_videos WHERE product_id=?",id);db.update("DELETE FROM video_package_items WHERE package_id=?",id);db.update("DELETE FROM video_packages WHERE package_id=?",id);db.update("DELETE FROM products WHERE product_id=?",id);}
+        for(UUID id:ids){db.update("DELETE FROM purchases WHERE product_id=?",id);db.update("DELETE FROM product_videos WHERE product_id=?",id);db.update("DELETE FROM video_packages WHERE package_id=?",id);db.update("DELETE FROM products WHERE product_id=?",id);}
         if (revocation != null) revocation.cleanup();
         db.update("DELETE FROM reference_videos WHERE reference_id IN (?,?,?)",reference,second,third);db.update("DELETE FROM expert_qualifications WHERE member_id IN (?,?)",actor,other);db.update("DELETE FROM members WHERE member_id IN (?,?,?)",actor,other,buyer);
     }

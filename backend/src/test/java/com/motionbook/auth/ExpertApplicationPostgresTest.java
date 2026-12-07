@@ -287,8 +287,7 @@ class ExpertApplicationPostgresTest {
             INSERT INTO video_packages(package_id, expert_id, title, price_krw, publication_status)
             VALUES (?, ?, 'Existing', 5000, 'PUBLISHED')
             """, pkg, legacy);
-        db.update("INSERT INTO video_package_items(package_id, reference_id, sort_order) VALUES (?, ?, 0)", pkg, video);
-        db.update("INSERT INTO product_videos(product_id, reference_id) VALUES (?, ?)", pkg, video);
+        db.update("INSERT INTO product_videos(product_id, reference_id, sort_order) VALUES (?, ?, 0)", pkg, video);
         db.update("""
             INSERT INTO purchases(purchase_id, member_id, product_id, amount_krw, status)
             VALUES (?, ?, ?, 5000, 'COMPLETED')

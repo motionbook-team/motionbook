@@ -79,7 +79,7 @@ class PurchaseSellerActivePostgresTest {
             INSERT INTO video_packages(package_id,expert_id,title,price_krw,publication_status)
             VALUES (?,?,'Seller active package',15000,'PUBLISHED')
             """, bundle, seller);
-        db.update("INSERT INTO video_package_items(package_id,reference_id,sort_order) VALUES (?,?,0)", bundle, packageReference);
+        db.update("UPDATE product_videos SET sort_order=0 WHERE product_id=? AND reference_id=?", bundle, packageReference);
         var current = new CurrentMember(new MemberAuthService(new MemberRepository(db)));
         var expert = new ExpertActivityAccess(current, db);
         commerce = new CommerceService(db, current, expert, new PurchaseRepository(db));
@@ -411,7 +411,7 @@ class PurchaseSellerActivePostgresTest {
         if (db == null || seller == null) return;
         db.update("DELETE FROM purchases WHERE product_id IN (?,?)", single, bundle);
         db.update("DELETE FROM product_videos WHERE product_id IN (?,?)", single, bundle);
-        db.update("DELETE FROM video_package_items WHERE package_id=?", bundle);
+
         db.update("DELETE FROM video_packages WHERE package_id=?", bundle);
         db.update("DELETE FROM products WHERE product_id IN (?,?)", single, bundle);
         db.update("DELETE FROM reference_videos WHERE reference_id IN (?,?)", reference, packageReference);
