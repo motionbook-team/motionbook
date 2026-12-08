@@ -51,7 +51,11 @@ try {
   });
   test("explicit demo remains separate from actual member history", () => {
     assert.match(page("/history?demo=records"), /시연용 기록/);
-    assert.match(page("/history?demo=records"), /82(?:<!-- -->)?점/);
+    assert.doesNotMatch(
+      page("/history?demo=records"),
+      /82(?:<!-- -->)?점|점수|<progress/,
+    );
+    assert.match(page("/history?demo=records"), /스쿼트|완료/);
     assert.match(page("/history?demo=empty"), /아직 기록된 운동이 없습니다/);
   });
   test("learning tab loads purchased content instead of mock history", () => {

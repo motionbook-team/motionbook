@@ -74,24 +74,28 @@ test("same exercise and mode never imply comparable reference videos or scoring 
   ]) {
     assert.match(diarySummary([item, prior]).comparisonReason, /동일성/);
     const html = view([item, prior], { tab: "comparison" });
-    assert.match(html, /증감 계산을 보류/);
+    assert.match(html, /기록별 측정 내용과 피드백/);
+    assert.doesNotMatch(html, /점수|점수 변화|등급|<progress/);
     assert.doesNotMatch(html, /<svg|11\.5|상승|하락|평균 점수/);
   }
 });
 
-test("growth displays only real completed score and explicitly limits all statistics to current page", () => {
+test("growth uses latest records and completed counts without score statistics", () => {
   const html = view([item, older], { tab: "growth" });
-  assert.match(html, /82/);
+  assert.match(html, /최근 운동 기록/);
   assert.match(html, /현재 페이지 기준/);
-  assert.match(html, /전체 분석 횟수나 전체 성장 추이를 뜻하지 않습니다/);
-  assert.match(html, /최근 점수 상세 결과/);
-  assert.doesNotMatch(html, /총 2회|평균|상승/);
+  assert.match(html, /완료된 분석 · 2건/);
+  assert.match(html, /최근 운동 상세 결과/);
+  assert.doesNotMatch(html, /점수|평균|최고|등급|<svg|<progress|82점/);
   for (const score of [null, undefined, NaN, Infinity, -1, 101, "80"]) {
-    const empty = view([{ ...item, score }], { tab: "growth" });
-    assert.match(empty, /점수가 있는 완료 기록이 없습니다/);
-    assert.doesNotMatch(empty, /NaN|Infinity|0점/);
+    const html = view([{ ...item, score }], { tab: "growth" });
+    assert.match(html, /최근 운동 기록/);
+    assert.doesNotMatch(html, /점수|NaN|Infinity|0점/);
   }
-  assert.match(view([item], { tab: "comparison" }), /2개 이상 필요/);
+  assert.match(
+    view([], { tab: "growth" }),
+    /현재 조회 범위에 운동 기록이 없습니다/,
+  );
 });
 
 test("filter empty state preserves pagination and API absence is distinct from empty history", () => {
@@ -211,15 +215,19 @@ test("stored categories survive global deduplication and a duplicate retains the
   assert.equal(all.length, 5);
 });
 
-test("recent expert feedback preserves fractional scores and measurements instead of rounding or merging different evidence", () => {
+test("recent feedback removes score-only differences but preserves all measurements and source data", () => {
   const first = "전문가 비교 · 무릎 각도 유사도 94.9점. 평균 차이 12.7°, 4.3%";
   const second = "전문가 비교 · 무릎 각도 유사도 94.1점. 평균 차이 12.7°, 4.3%";
   const summary = summarizeDiaryFeedback({
     ...item,
     feedback: ["1회차 · " + first, "2회차 · " + first, second],
   });
-  assert.equal(summary.total, 2);
-  assert.deepEqual(summary.sections[0].messages, [first, second]);
+  assert.equal(summary.total, 1);
+  assert.deepEqual(summary.sections[0].messages, [
+    "전문가 비교 · 무릎 각도 평균 차이 12.7°, 4.3%",
+  ]);
+  assert.match(first, /94.9점/);
+  assert.match(second, /94.1점/);
 });
 
 test("PUSHUP and PLANK flat feedback keeps wording and embedded repetition text without invented categories", () => {
@@ -244,7 +252,6 @@ test("PUSHUP and PLANK flat feedback keeps wording and embedded repetition text 
     assert.deepEqual(summary.sections[0].messages, [
       "각도 차이 12.7°",
       "중간 1회차 · 원문 유지",
-      "점수 94.9점",
     ]);
     assert.deepEqual(result, before);
   }

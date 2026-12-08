@@ -13,7 +13,6 @@ import {
   diarySummary,
   exerciseNames,
   fetchDiaryFeedback,
-  hasDiaryScore,
   summarizeDiaryFeedback,
 } from "../../services/motionDiary.js";
 import styles from "../../pages/HistoryPage.module.css";
@@ -68,6 +67,7 @@ export function AnalysisHistoryView({
                   {item.analysisMode === "PRECISION"
                     ? "정밀 분석"
                     : "공통 비교 분석"}
+                  {isPlankObservation(item) && " · 관측형 분석"}
                 </p>
                 <time dateTime={item.createdAt}>
                   분석 요청 · {formatAnalysisDate(item.createdAt)}
@@ -84,13 +84,6 @@ export function AnalysisHistoryView({
                 <span className={styles.status} data-status={item.status}>
                   {analysisStatusLabels[item.status]}
                 </span>
-                <strong className={styles.score}>
-                  {isPlankObservation(item)
-                    ? "관측형 · 점수 미산출"
-                    : !hasDiaryScore(item)
-                      ? "점수 없음"
-                      : `${Math.round(item.score)}점`}
-                </strong>
                 {canOpenAnalysisReport(item) && (
                   <Link
                     to={
@@ -262,8 +255,8 @@ export function MotionDiaryView({
       </div>
       <p className={styles.scopeNote}>
         {data.page + 1}페이지에서 불러온 {data.items.length}건 중 {items.length}
-        건 표시. 필터·최근 점수·피드백은 현재 페이지 기준이며 전체 분석 횟수나
-        전체 성장 추이를 뜻하지 않습니다.
+        건 표시. 운동 기록과 피드백은 현재 페이지 기준이며 전체 분석 횟수나 전체
+        운동 기록을 뜻하지 않습니다.
       </p>
       {tab === "analysis" ? (
         <AnalysisHistoryView
@@ -278,50 +271,38 @@ export function MotionDiaryView({
             aria-label={tab === "growth" ? "성장 리포트" : "비교 분석"}
           >
             <h2>
-              {tab === "growth"
-                ? "최근 분석 점수"
-                : "이전 분석과 최근 분석 비교"}
+              {tab === "growth" ? "최근 운동 기록" : "운동 기록과 피드백"}
             </h2>
-            {tab === "growth" &&
-              (summary.latest ? (
-                <>
-                  <strong className={styles.latestScore}>
-                    {Math.round(summary.latest.score)}
-                    <small>점</small>
-                  </strong>
-                  <p>
-                    {names[summary.latest.exerciseId] ||
-                      summary.latest.exerciseId ||
-                      "운동 미지정"}{" "}
-                    ·
-                    {summary.latest.analysisMode === "PRECISION"
-                      ? "정밀 분석"
-                      : "공통 비교 분석"}{" "}
-                    ·{formatAnalysisDate(summary.latest.createdAt)}
-                  </p>
+            <p>현재 페이지의 완료된 분석 · {summary.completedCount}건</p>
+            {summary.latestRecord ? (
+              <>
+                <h3>
+                  {names[summary.latestRecord.exerciseId] ||
+                    summary.latestRecord.exerciseId ||
+                    "운동 미지정"}
+                </h3>
+                <p>
+                  {analysisStatusLabels[summary.latestRecord.status]} ·{" "}
+                  {formatAnalysisDate(summary.latestRecord.createdAt)}
+                </p>
+                {canOpenAnalysisReport(summary.latestRecord) && (
                   <Link
                     to={
                       "/report?analysisId=" +
-                      encodeURIComponent(summary.latest.analysisId)
+                      encodeURIComponent(summary.latestRecord.analysisId)
                     }
                   >
-                    최근 점수 상세 결과
+                    최근 운동 상세 결과
                   </Link>
-                  <RepeatAnalysisLink analysis={summary.latest} />
-                </>
-              ) : (
-                <p>현재 조회 범위에 점수가 있는 완료 기록이 없습니다.</p>
-              ))}
-            <h3>점수 변화 그래프 · 비교 상태</h3>
-            <p role="status">{summary.comparisonReason}</p>
-            <p>
-              같은 종목·기준 영상·분석 방식·채점 기준이 확인된 기록만
-              비교합니다.
-            </p>
-            <p>
-              분석 중·실패·비교 불가·점수 없는 기록은 점수 계산에 포함하지
-              않습니다.
-            </p>
+                )}
+                <RepeatAnalysisLink analysis={summary.latestRecord} />
+              </>
+            ) : (
+              <p>현재 조회 범위에 운동 기록이 없습니다.</p>
+            )}
+            {tab === "comparison" && (
+              <p>기록별 측정 내용과 피드백은 상세 결과에서 확인해 주세요.</p>
+            )}
           </section>
           <nav className={styles.summary} aria-label="분석 기록 페이지">
             <button

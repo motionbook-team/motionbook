@@ -10,12 +10,8 @@ const vite = await createServer({
   logLevel: "error",
 });
 after(() => vite.close());
-const {
-  ReportFeedbackSection,
-  ReportResultError,
-  SquatDetailsSection,
-  ReportScore,
-} = await vite.ssrLoadModule("/src/pages/LiveAnalysisReport.jsx");
+const { ReportFeedbackSection, ReportResultError, SquatDetailsSection } =
+  await vite.ssrLoadModule("/src/pages/LiveAnalysisReport.jsx");
 const { analysisApi } = await vite.ssrLoadModule("/src/services/analyses.js");
 const { validateReportResult } = await vite.ssrLoadModule(
   "/src/services/analysisReport.js",
@@ -57,15 +53,9 @@ function render(result) {
   return renderToStaticMarkup(createElement(SquatDetailsSection, { result }));
 }
 
-test("renders precision squat component scores and all repetition counts", () => {
+test("hides precision squat scores and keeps all repetition counts", () => {
   const html = render({ ...precision, squatDetails });
-  for (const item of [
-    "기본 자세 점수 · 95점",
-    "전문가 비교 점수 · 80점",
-    "완료 · 9회",
-    "얕은 시도 · 0회",
-    "미완료 · 1회",
-  ]) {
+  for (const item of ["완료 · 9회", "얕은 시도 · 0회", "미완료 · 1회"]) {
     assert.ok(html.includes(item), item);
   }
 });
@@ -79,14 +69,13 @@ test("renders measured zero and distinguishes missing and null values", () => {
     },
   });
   for (const item of [
-    "기본 자세 점수 · 0점",
-    "전문가 비교 점수 · 정보 없음",
     "완료 · 정보 없음",
     "얕은 시도 · 0회",
     "미완료 · 정보 없음",
   ]) {
     assert.ok(html.includes(`<li>${item}</li>`), item);
   }
+  assert.doesNotMatch(html, /점수|\d+점|progress/);
   const noRepetitions = render({
     ...precision,
     squatDetails: { repetitions: null },
@@ -252,40 +241,22 @@ test("accepts a successful result from the existing API client", async (t) => {
   assert.ok(renderFeedback(response).includes("<li>Strength</li>"));
 });
 
-test("rounds displayed scores only and preserves original result data", () => {
-  const result = Object.freeze({
-    ...precision,
-    score: 83.7797955,
-    squatDetails: Object.freeze({
-      basicScore: 97.013,
-      expertScore: 70.546591,
-      repetitions: Object.freeze({ completed: 9, shallow: 0, incomplete: 1 }),
-    }),
-  });
-  const before = JSON.stringify(result);
-  assert.equal(
-    renderToStaticMarkup(createElement(ReportScore, { value: result.score })),
-    "84",
-  );
-  const html = render(result);
-  assert.ok(html.includes("기본 자세 점수 · 97점"));
-  assert.ok(html.includes("전문가 비교 점수 · 71점"));
-  assert.ok(html.includes("완료 · 9회"));
-  assert.equal(JSON.stringify(result), before);
-  for (const [value, expected] of [
-    [77.6, "78"],
-    [45.6, "46"],
-    [0, "0"],
-    [null, "정보 없음"],
-    [undefined, "정보 없음"],
-    [NaN, "정보 없음"],
-    [Infinity, "정보 없음"],
-    ["83.7", "정보 없음"],
-  ]) {
-    assert.equal(
-      renderToStaticMarkup(createElement(ReportScore, { value })),
-      expected,
-    );
+test("omits scores for every stored value without changing results or repetition measures", () => {
+  for (const value of [83.7797955, 0, null, undefined, NaN, Infinity, "83.7"]) {
+    const result = Object.freeze({
+      ...precision,
+      score: value,
+      squatDetails: Object.freeze({
+        basicScore: value,
+        expertScore: 70.546591,
+        repetitions: Object.freeze({ completed: 9, shallow: 0, incomplete: 1 }),
+      }),
+    });
+    const before = JSON.stringify(result);
+    const html = render(result);
+    assert.ok(html.includes("완료 · 9회"));
+    assert.doesNotMatch(html, /점수|\d+점|<progress|NaN|Infinity/);
+    assert.equal(JSON.stringify(result), before);
   }
 });
 
@@ -327,12 +298,12 @@ test("simplifies repetition feedback per section without changing source results
     "무릎이 안정적이에요",
     "중간 1회차 · 설명은 유지",
     "천천히 연습하세요",
-    "무릎 움직임 85점",
+    "무릎 움직임",
     "하강 12.3°, 상승 4.5°",
-    "상체 자세 74점",
-    "스쿼트 깊이 86점",
+    "상체 자세",
+    "스쿼트 깊이",
     "차이 2.5%",
-    "동작 속도 88점",
+    "동작 속도",
     "차이 3.1%",
   ]) {
     assert.ok(html.includes(text), text);
@@ -341,7 +312,7 @@ test("simplifies repetition feedback per section without changing source results
   assert.deepEqual(result, original);
 });
 
-test("rounds stored analysis scores and expert text without rounding measurements", () => {
+test("keeps stored analysis scores internal and preserves exact expert measurements", () => {
   const result = {
     ...precision,
     score: 91.806429,
@@ -364,20 +335,15 @@ test("rounds stored analysis scores and expert text without rounding measurement
     },
   };
   const original = structuredClone(result);
-  assert.equal(
-    renderToStaticMarkup(createElement(ReportScore, { value: result.score })),
-    "92",
-  );
   const scores = render(result);
-  assert.ok(scores.includes("기본 자세 점수 · 97점"));
-  assert.ok(scores.includes("전문가 비교 점수 · 87점"));
+  assert.doesNotMatch(scores, /점수|\d+점/);
   const html = renderFeedback(result);
   assert.ok(
-    html.includes("상체 자세 95점") &&
+    html.includes("상체 자세") &&
       html.includes("평균 각도 차이는 하강 1.8°, 상승 1.8°"),
   );
   assert.ok(
-    html.includes("동작 속도 81점") &&
+    html.includes("동작 속도") &&
       html.includes("평균 시간 차이는 하강 24.8%, 상승 4.3%"),
   );
   assert.doesNotMatch(html, /회차|유사도|94\.9점|80\.6점/);
@@ -386,7 +352,7 @@ test("rounds stored analysis scores and expert text without rounding measurement
   assert.deepEqual(result, original);
 });
 
-test("squat expert cards keep accessible scores, original fractions and native disclosures", () => {
+test("squat expert cards omit visible and accessible scores while retaining fractions and disclosures", () => {
   const result = {
     ...precision,
     squatDetails: {
@@ -401,9 +367,9 @@ test("squat expert cards keep accessible scores, original fractions and native d
   const original = structuredClone(result);
   const html = renderFeedback(result);
   assert.equal((html.match(/<article/g) ?? []).length, 2);
-  assert.match(html, /aria-label="무릎 움직임 85점"/);
-  assert.match(html, /<progress max="100" value="85"/);
-  assert.match(html, /상체 자세 95점/);
+  assert.match(html, /aria-label="무릎 움직임"/);
+  assert.doesNotMatch(html, /<progress|\d+(?:\.\d+)?점/);
+  assert.match(html, /상체 자세/);
   assert.match(html, /<details><summary>상세 측정값 보기<\/summary>/);
   assert.ok(!html.includes("<details open"));
   assert.ok(html.includes("9.8°, 3.7°"));

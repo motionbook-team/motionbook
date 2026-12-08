@@ -6,8 +6,8 @@ import { useApp } from "../context/appContext.js";
 import {
   formatAnalysisDate,
   getFeedbackSections,
-  getReportScores,
 } from "../data/analysisReport.js";
+import { withoutDisplayScore } from "../services/userFeedback.js";
 import { formatPrice } from "../data/demoData.js";
 import {
   defaultReportExerciseId,
@@ -26,13 +26,6 @@ function measurementText(record) {
   return (record.measurements ?? [])
     .map(({ label, value, unit }) => `${label} ${value}${unit ?? ""}`)
     .join(" · ");
-}
-
-function assessment(score) {
-  if (score >= 80) return "좋아요. 동작이 비교적 안정적이에요.";
-  if (score >= 75)
-    return "전반적으로 잘했어요. 피드백을 보고 한 가지씩 다듬어 보세요.";
-  return "동작을 천천히 반복하면서 자세를 맞춰 보세요.";
 }
 
 function VideoPreview({ expert, item, videoUrl, file }) {
@@ -63,71 +56,27 @@ function RecordNotice({ state }) {
     <div className={styles.empty} role="status" aria-atomic="true">
       <h2>{state?.label ?? "아직 분석 결과가 없습니다"}</h2>
       <p>
-        {state?.message ?? "분석을 완료하면 점수와 피드백을 확인할 수 있어요."}
+        {state?.message ??
+          "분석을 완료하면 운동 기록과 피드백을 확인할 수 있어요."}
       </p>
       {state?.reason && <p>{state.reason}</p>}
     </div>
   );
 }
 
-function ScorePanel({ record, criteria }) {
-  const { score, maxScore, breakdown } = getReportScores(record, criteria);
-  const percentage = score === null ? null : (score / maxScore) * 100;
+function ResultSummary({ record }) {
   const measurements = measurementText(record);
   return (
-    <div className={styles.scoreGrid}>
-      <section className={styles.overview}>
-        <h2>종합 점수</h2>
-        {percentage === null ? (
-          <p>표시할 점수가 없습니다.</p>
-        ) : (
-          <>
-            <div className={styles.gauge}>
-              <svg viewBox="0 0 200 112" aria-hidden="true">
-                <path
-                  className={styles.track}
-                  d="M12 100 A88 88 0 0 1 188 100"
-                />
-                <path
-                  className={styles.fill}
-                  d="M12 100 A88 88 0 0 1 188 100"
-                  pathLength="100"
-                  strokeDasharray={`${percentage} 100`}
-                />
-              </svg>
-              <p className={styles.total}>
-                <strong>{score}</strong> / {maxScore}점
-              </p>
-            </div>
-            <p className={styles.assessment}>{assessment(percentage)}</p>
-          </>
-        )}
-        {measurements && <p className={styles.meta}>{measurements}</p>}
-      </section>
-      {breakdown.length > 0 && (
-        <section className={styles.breakdown}>
-          <h2>항목별 점수</h2>
-          <ul>
-            {breakdown.map(({ key, label, max, value }) => (
-              <li key={key}>
-                <div className={styles.criterion}>
-                  <span>{label}</span>
-                  <span>
-                    <strong>{value}</strong> / {max}점
-                  </span>
-                </div>
-                <progress aria-label={label} value={value} max={max} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-    </div>
+    <section className={styles.overview}>
+      <h2>분석 결과 요약</h2>
+      <p>분석 완료</p>
+      {measurements && <p className={styles.meta}>{measurements}</p>}
+    </section>
   );
 }
 
 function ExerciseReport({ app, exercise, scenario }) {
-  const { records, criteria } = getReportDemo(exercise.id, scenario);
+  const { records } = getReportDemo(exercise.id, scenario);
   const [selectedId, setSelectedId] = useState(records[0]?.id);
   const [activeTab, setActiveTab] = useState(
     scenario === "empty" ? "history" : "result",
@@ -239,7 +188,7 @@ function ExerciseReport({ app, exercise, scenario }) {
               {id === "result" &&
                 (completed ? (
                   <>
-                    <ScorePanel record={record} criteria={criteria} />
+                    <ResultSummary record={record} />
                     {record.id === records[0]?.id &&
                       app.file &&
                       app.item.id === exercise.id && (
@@ -261,9 +210,12 @@ function ExerciseReport({ app, exercise, scenario }) {
                         <section key={key}>
                           <h2>{title}</h2>
                           <ul>
-                            {messages.map((message) => (
-                              <li key={message}>{message}</li>
-                            ))}
+                            {messages
+                              .map(withoutDisplayScore)
+                              .filter(Boolean)
+                              .map((message) => (
+                                <li key={message}>{message}</li>
+                              ))}
                           </ul>
                         </section>
                       ))
@@ -279,10 +231,6 @@ function ExerciseReport({ app, exercise, scenario }) {
                       const measurements = measurementText(entry);
                       const date = formatAnalysisDate(entry.analyzedAt);
                       const entryState = getReportState(entry);
-                      const score =
-                        entryState.key === "COMPLETED"
-                          ? getReportScores(entry, criteria).score
-                          : null;
                       return (
                         <li key={entry.id}>
                           <button
@@ -306,13 +254,7 @@ function ExerciseReport({ app, exercise, scenario }) {
                                 </span>
                               )}
                             </span>
-                            <strong>
-                              {entryState.key === "COMPLETED"
-                                ? score === null
-                                  ? "점수 없음"
-                                  : `${score}점`
-                                : entryState.label}
-                            </strong>
+                            <strong>{entryState.label}</strong>
                           </button>
                         </li>
                       );

@@ -1,4 +1,5 @@
 import { analysisApi } from "./analyses.js";
+import { withoutDisplayScore } from "./userFeedback.js";
 import { hasAnalysisScore } from "./analysisHistory.js";
 import { formatFeedbackMessages } from "../data/analysisReport.js";
 
@@ -24,6 +25,8 @@ export const hasDiaryScore = hasAnalysisScore;
 export function diarySummary(items) {
   const scored = items.filter(hasDiaryScore);
   return {
+    latestRecord: items[0] ?? null,
+    completedCount: items.filter((item) => item.status === "COMPLETED").length,
     latest: scored[0] ?? null,
     previous: scored[1] ?? null,
     feedbackRecord: items.find((item) => item.status === "COMPLETED") ?? null,
@@ -41,10 +44,10 @@ export function summarizeDiaryFeedback(result) {
   const normalize = (message) => {
     if (typeof message !== "string") return "";
     const original = message.trim().replace(/^\d+\s*회차\s*·\s*/, "");
-    // The shared formatter also rounds expert scores. Keep that evidence verbatim here.
-    return original.startsWith("전문가 비교 ·")
+    const formatted = original.startsWith("전문가 비교 ·")
       ? original
       : (formatFeedbackMessages([message], true)[0] ?? "");
+    return withoutDisplayScore(formatted);
   };
   const classified =
     result.exerciseId === "SQUAT" && result.analysisMode === "PRECISION"

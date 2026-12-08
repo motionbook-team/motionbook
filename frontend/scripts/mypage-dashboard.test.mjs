@@ -69,7 +69,7 @@ test("마이페이지 활동 요약은 기존 운동·구매 데이터를 대시
     assert.match(markup, /스쿼트/);
     assert.match(markup, /푸시업/);
     assert.match(markup, /요가 전사 자세/);
-    assert.match(markup, /91점/);
+    assert.doesNotMatch(markup, /91점/);
     assert.match(markup, /<strong>2<\/strong>/);
     assert.match(markup, /<strong>1<\/strong>/);
     assert.doesNotMatch(markup, /@gmail\.com|member@example\.com/);

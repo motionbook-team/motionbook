@@ -110,15 +110,14 @@ test("all agreed statuses render and only completed saved results link to report
     "분석 완료",
     "분석 오류",
     "비교 불가",
-    "84점",
-    "점수 없음",
   ])
     assert.ok(html.includes(text), text);
   assert.equal((html.match(/href="\/report\?analysisId=/g) || []).length, 1);
   assert.ok(html.includes("analysisId=00000000-0000-4000-8000-000000000003"));
+  assert.doesNotMatch(html, /점수|\d+(?:\.\d+)?점|<progress/);
   assert.equal(JSON.stringify(records), before);
   const noScore = render({ data: page([{ ...item, score: null }]) });
-  assert.ok(noScore.includes("점수 없음"));
+  assert.doesNotMatch(noScore, /점수|\d+점/);
   assert.doesNotMatch(noScore, /결과 보기|NaN점|0점/);
 });
 
@@ -187,7 +186,7 @@ function assertRestoredHistoryRows(data) {
   // Render each row separately so another record's links cannot satisfy it.
   const row = (record) => render({ data: { ...data, items: [record] } });
   const precisionHtml = row(precision);
-  assert.match(precisionHtml, /84점/);
+  assert.doesNotMatch(precisionHtml, /84점|점수/);
   assert.ok(
     precisionHtml.includes("/report?analysisId=" + precision.analysisId),
   );
@@ -201,13 +200,13 @@ function assertRestoredHistoryRows(data) {
 
   const pendingHtml = row(pending);
   assert.match(pendingHtml, /분석 대기/);
-  assert.match(pendingHtml, /점수 없음/);
+  assert.doesNotMatch(pendingHtml, /점수|\d+점/);
   assert.doesNotMatch(pendingHtml, /href="\/(?:report|compare)\?/);
 
   const legacyHtml = row(legacy);
   assert.match(legacyHtml, /스쿼트/);
   assert.match(legacyHtml, /공통 비교 분석/);
-  assert.match(legacyHtml, /72점/);
+  assert.doesNotMatch(legacyHtml, /72점|점수/);
   assert.ok(legacyHtml.includes("/report?analysisId=" + legacy.analysisId));
   assert.doesNotMatch(
     legacyHtml,
@@ -240,7 +239,7 @@ const mockRestoredHistory = () =>
     },
   ]);
 
-test("Mock restored history preserves each row's score/report and excludes only legacy replay", async (t) => {
+test("Mock restored history preserves stored scores and each report and excludes only legacy replay", async (t) => {
   const payload = mockRestoredHistory();
   const before = JSON.stringify(payload);
   t.mock.method(globalThis, "fetch", async () => Response.json(payload));
@@ -249,7 +248,7 @@ test("Mock restored history preserves each row's score/report and excludes only 
   assert.equal(JSON.stringify(payload), before);
 });
 
-test("Mock records without a reference keep scores/reports while hiding replay", () => {
+test("Mock records without a reference keep stored scores and reports while hiding replay", () => {
   for (const reference of [null, undefined]) {
     const data = mockRestoredHistory();
     for (const record of data.items) {

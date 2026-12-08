@@ -67,7 +67,7 @@ function HistoryRecords({ records, onBrowse }) {
 
   return (
     <ul className={styles.records} aria-label="운동 분석 기록">
-      {records.map(({ id, exercise, analyzedAt, status, score }) => {
+      {records.map(({ id, exercise, analyzedAt, status }) => {
         const date = formatAnalysisDate(analyzedAt);
         return (
           <li key={id} className={styles.record}>
@@ -79,9 +79,6 @@ function HistoryRecords({ records, onBrowse }) {
               <span className={styles.status} data-status={status}>
                 {statusLabels[status]}
               </span>
-              {status === "COMPLETED" && Number.isFinite(score) && (
-                <strong className={styles.score}>{score}점</strong>
-              )}
             </div>
           </li>
         );

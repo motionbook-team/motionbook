@@ -173,7 +173,7 @@ test("independent loading, missing API, authentication, empty, and populated sta
     /세션이 만료/,
   );
   const full = render({ analysis: { data: page() }, purchases: { data: [] } });
-  assert.match(full, /81점/);
+  assert.doesNotMatch(full, /81점|평균 점수|최고 점수|<progress|<svg/);
   assert.match(full, /최근 조회 범위 기준/);
   assert.ok(full.includes("/report?analysisId=" + id(1)));
   const empty = render({

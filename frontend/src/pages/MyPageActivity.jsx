@@ -11,7 +11,7 @@ import {
   fetchActivityPurchases,
   activityPurchaseLink,
 } from "../services/mypageActivity.js";
-import { exerciseNames, hasDiaryScore } from "../services/motionDiary.js";
+import { exerciseNames } from "../services/motionDiary.js";
 import { analysisStatusLabels } from "../services/analysisStatuses.js";
 import { formatAnalysisDate } from "../data/analysisReport.js";
 import styles from "./MyPage.module.css";
@@ -33,7 +33,7 @@ function ResourceNotice({ state, analysis, onRetry }) {
           : status === 403
             ? "활동 정보를 조회할 권한이 없습니다."
             : analysis && [404, 405].includes(status)
-              ? "분석 기록 API가 연결되지 않아 활동 요약과 점수를 확인할 수 없습니다."
+              ? "분석 기록 API가 연결되지 않아 활동 요약을 확인할 수 없습니다."
               : `${analysis ? "운동 분석 활동" : "구매 콘텐츠"}을 불러오지 못했습니다.`}
       </p>
       {status === 401 && <Link to="/login">로그인</Link>}
@@ -180,11 +180,7 @@ export function MyPageActivityView({
                         </strong>
                         <span>
                           {formatAnalysisDate(item.createdAt)}
-                          {isPlankObservation(item)
-                            ? " · 관측형 · 점수 미산출"
-                            : hasDiaryScore(item)
-                              ? ` · ${Math.round(item.score)}점`
-                              : ""}
+                          {isPlankObservation(item) && " · 관측형 분석"}
                         </span>
                       </div>
                       <div className={styles.itemActions}>

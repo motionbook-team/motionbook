@@ -1,6 +1,5 @@
 package com.motionbook;
 
-import java.nio.file.Path;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -25,13 +24,18 @@ class DeepConsolidationInteractionPostgresTest {
             for(UUID id:new UUID[]{ref,other}) {
                 db.update("INSERT INTO reference_videos(reference_id,expert_id,title,processing_status,original_file_name,duration_seconds) VALUES (?,?,'fixture','READY','fixture.mp4',10)",id,expert);
             }
-            var classification=new ReferenceClassificationService(db,mock(VideoCatalog.class));
+            var classification=new ReferenceClassificationService(db,new VideoCatalog(db,"unused-deep-test-data"));
             classification.register(ref,"Push-up");
             assertEquals("PENDING",classification.classification(ref).classificationStatus());
             classification.reset(ref,"Push-up changed",expert);
             assertEquals("Push-up changed",classification.classification(ref).rawExerciseName());
             assertEquals(1,classification.classification(ref).version());
-            db.update("INSERT INTO reference_classifications(reference_id,raw_exercise_name,review_status,family_code,display_name) VALUES (?,'Fixture','CLASSIFIED','PUSHUP','Fixture')",other);
+            classification.register(other,"Fixture");
+            UUID admin=db.queryForObject("SELECT member_id FROM members WHERE role='ADMIN' LIMIT 1",UUID.class);
+            var approved=classification.classify(other,admin,new ReferenceClassificationService.Decision("PUSHUP",null,"Fixture",classification.classification(other).version()));
+            assertEquals("CLASSIFIED",approved.classificationStatus());
+            assertEquals("PUSHUP",db.queryForObject("SELECT exercise_id FROM reference_videos WHERE reference_id=?",String.class,other));
+            assertEquals(1,db.queryForObject("SELECT count(*) FROM reference_classification_history WHERE reference_id=? AND reason='ADMIN_CLASSIFIED'",Integer.class,other));
             String vector="[1"+",0".repeat(767)+"]";
             for(UUID id:new UUID[]{ref,other}) {
                 db.update("INSERT INTO reference_motion_embeddings(reference_id,embedding,embedding_model,source_kind,embedding_status) VALUES (?,CAST(? AS vector),'fixture','TEXT','READY')",id,vector);

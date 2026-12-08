@@ -15,6 +15,7 @@ import {
   getFeedbackSections,
 } from "../data/analysisReport.js";
 import { isCommonDetails } from "../services/analysisReport.js";
+import { withoutDisplayScore } from "../services/userFeedback.js";
 import { coachSquatFeedback } from "../data/squatCoaching.js";
 import styles from "./ReportPage.module.css";
 import squatStyles from "./SquatReport.module.css";
@@ -26,7 +27,6 @@ const regions = {
   HIP: "골반",
   KNEE: "무릎",
 };
-const severities = { LOW: "낮음", MODERATE: "보통", HIGH: "큼" };
 const postureNames = {
   NORMAL: "정상 자세",
   SHALLOW_DEPTH: "동작 깊이 부족",
@@ -42,24 +42,16 @@ function formatMeasurement(value, unit) {
     : "정보 없음";
 }
 
-export function ReportScore({ value }) {
-  return <>{Number.isFinite(value) ? Math.round(value) : "정보 없음"}</>;
-}
-
 export function SquatDetailsSection({ result }) {
   const { exerciseId, analysisMode, squatDetails } = result;
   if (exerciseId !== "SQUAT" || analysisMode !== "PRECISION" || !squatDetails) {
     return null;
   }
 
-  const { basicScore, expertScore, repetitions } = squatDetails;
+  const { repetitions } = squatDetails;
   return (
     <section className={`${styles.feedback} ${styles.liveSection}`}>
       <h2>스쿼트 세부 분석</h2>
-      <ul aria-label="세부 점수">
-        <li>기본 자세 점수 · {formatMeasurement(basicScore, "점")}</li>
-        <li>전문가 비교 점수 · {formatMeasurement(expertScore, "점")}</li>
-      </ul>
       <h3>반복 횟수</h3>
       <ul>
         <li>완료 · {formatMeasurement(repetitions?.completed, "회")}</li>
@@ -74,7 +66,7 @@ export function SquatCoachMessage({ message }) {
   const coaching = coachSquatFeedback(message);
   return (
     <>
-      {coaching.text}
+      {coaching.label || withoutDisplayScore(coaching.text)}
       {coaching.measurement && (
         <details>
           <summary>상세 측정값 보기</summary>
@@ -155,8 +147,8 @@ function SquatFeedbackCards({ sections }) {
           <section key={key} className={squatStyles.expertSection}>
             <h2>전문가 영상 비교 피드백</h2>
             <p className={squatStyles.note}>
-              전문가 영상과의 차이가 곧 잘못된 자세를 뜻하지는 않아요. 점수와
-              함께 상세 측정값을 참고해 보세요.
+              전문가 영상과의 차이가 곧 잘못된 자세를 뜻하지는 않아요. 상세
+              측정값을 참고해 보세요.
             </p>
             <div className={squatStyles.expertGrid}>
               {messages.map((message, index) => {
@@ -175,21 +167,11 @@ function SquatFeedbackCards({ sections }) {
                   <article
                     key={index}
                     className={squatStyles.expertCard}
-                    aria-label={`${coaching.label} ${Math.round(coaching.score)}점`}
+                    aria-label={coaching.label}
                   >
                     <div className={squatStyles.cardHeading}>
                       <h3>{coaching.label}</h3>
-                      <strong>
-                        {Math.round(coaching.score)}
-                        <span>점</span>
-                      </strong>
                     </div>
-                    <progress
-                      max="100"
-                      value={coaching.score}
-                      aria-label={`${coaching.label} 점수`}
-                    />
-                    <p>{coaching.explanation}</p>
                     {coaching.measurement && (
                       <details>
                         <summary>상세 측정값 보기</summary>
@@ -235,7 +217,9 @@ export function ReportFeedbackSection({ result }) {
     <section className={styles.feedback}>
       <h2>{common ? "비교 피드백" : "자세 피드백"}</h2>
       {sections.map(({ key, title, messages }) => {
-        const uniqueMessages = messages;
+        const uniqueMessages = messages
+          .map(withoutDisplayScore)
+          .filter(Boolean);
         const hasMixedPosture =
           precisionSquat &&
           key === "strengths" &&
@@ -257,8 +241,8 @@ export function ReportFeedbackSection({ result }) {
             )}
             {precisionSquat && key === "expert-comparison" && (
               <p>
-                전문가 영상과의 차이가 곧 잘못된 자세를 뜻하지는 않아요. 점수와
-                함께 상세 측정값을 참고해 보세요.
+                전문가 영상과의 차이가 곧 잘못된 자세를 뜻하지는 않아요. 상세
+                측정값을 참고해 보세요.
               </p>
             )}
             <ul>
@@ -491,25 +475,9 @@ export default function LiveAnalysisReport() {
             </span>
           </div>
           <p className={styles.recordDate}>분석 번호: {result.analysisId}</p>
-          <div
-            className={
-              precisionSquat ? squatStyles.resultLayout : styles.scoreGrid
-            }
-          >
-            <section
-              className={
-                precisionSquat
-                  ? `${styles.overview} ${squatStyles.scoreBanner}`
-                  : styles.overview
-              }
-            >
-              <h2>
-                {modelInference
-                  ? "AI 자세 판정"
-                  : common
-                    ? "영상 유사도"
-                    : "종합 점수"}
-              </h2>
+          <div className={styles.scoreGrid}>
+            <section className={styles.overview}>
+              <h2>{modelInference ? "AI 자세 판정" : "분석 결과 요약"}</h2>
               {modelInference ? (
                 <>
                   <p className={styles.liveTotal}>
@@ -523,20 +491,17 @@ export default function LiveAnalysisReport() {
                     관절 인식 품질: {Math.round(result.poseQuality * 100)}%
                   </p>
                   <p className={styles.liveNote}>
-                    예측 확률은 자세 정확도 점수나 안전성 보증이 아닙니다.
+                    예측 확률은 자세 정확도나 안전성 보증이 아닙니다.
                   </p>
                 </>
               ) : (
-                <p className={styles.liveTotal}>
-                  <strong>
-                    <ReportScore value={result.score} />
-                  </strong>{" "}
-                  / 100점
+                <p>
+                  분석 완료 · {common ? "전문가 영상 비교" : "운동별 정밀 분석"}
                 </p>
               )}
               {common && (
                 <p className={styles.liveNote}>
-                  2D 동작 유사도이며 자세의 정확도나 안전성을 보증하지 않습니다.
+                  2D 동작 비교이며 자세의 정확도나 안전성을 보증하지 않습니다.
                 </p>
               )}
             </section>
@@ -551,7 +516,7 @@ export default function LiveAnalysisReport() {
               )}
               {detailError && (
                 <p role="status">
-                  점수와 피드백은 정상 조회되었습니다. 세부 정보: {detailError}
+                  피드백은 정상 조회되었습니다. 세부 정보: {detailError}
                 </p>
               )}
               {details && (
@@ -578,9 +543,6 @@ export default function LiveAnalysisReport() {
                           Number.isFinite(entry.angleDifference)
                             ? `${entry.angleDifference}°`
                             : "측정 불가"}
-                          {severities[entry.severity]
-                            ? ` · 차이 ${severities[entry.severity]}`
-                            : ""}
                         </li>
                       ))}
                     </ul>

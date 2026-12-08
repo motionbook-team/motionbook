@@ -184,7 +184,8 @@ test("PLANK observation including NOT_COMPARABLE keeps null score and repeat acc
     };
     const html = render(AnalysisHistoryView, { data: data([record]) });
     assert.match(html, new RegExp(label));
-    assert.match(html, /관측형 · 점수 미산출/);
+    assert.match(html, /관측형 분석/);
+    assert.doesNotMatch(html, /점수|\d+점/);
     assert.match(html, /결과 보기/);
     assert.doesNotMatch(html, /0점/);
     assert.equal(record.score, null);
