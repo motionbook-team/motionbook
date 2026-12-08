@@ -39,7 +39,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @EnabledIfEnvironmentVariable(named = "MOTIONBOOK_EXPERT_APPLICATION_PG_TEST", matches = "true")
 @SpringBootTest(properties = {
     "motionbook.upload-dir=target/expert-application-test/uploads",
-    "motionbook.data-dir=target/expert-application-test/data"
+    "motionbook.data-dir=target/expert-application-test/data",
+    "motionbook.purchases.demo-enabled=true"
 })
 class ExpertApplicationPostgresTest {
     private static final String APPLICATIONS = "/api/expert-applications";
@@ -81,6 +82,7 @@ class ExpertApplicationPostgresTest {
         assertEquals(1, db.queryForObject("""
             SELECT count(*) FROM flyway_schema_history WHERE version = '24' AND success
             """, Integer.class));
+        assertEquals(38, db.queryForObject("SELECT max(version::int) FROM flyway_schema_history WHERE success", Integer.class));
         mvc = MockMvcBuilders.webAppContextSetup(context).build();
         member(user, "USER");
         member(other, "USER");
@@ -139,8 +141,9 @@ class ExpertApplicationPostgresTest {
             .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("APPROVED"))
             .andExpect(jsonPath("$.reviewedBy").value(admin.toString()));
         assertEquals(1, db.queryForObject("""
-            SELECT count(*) FROM expert_qualifications
-            WHERE member_id = ? AND application_id = ? AND status = 'ACTIVE' AND source = 'ADMIN_APPROVAL'
+            SELECT count(*) FROM members
+            WHERE member_id = ? AND qualification_application_id = ? AND qualification_status = 'ACTIVE'
+              AND qualification_source = 'ADMIN_APPROVAL'
             """, Integer.class, user, id));
         assertEquals("USER", db.queryForObject("SELECT role FROM members WHERE member_id = ?", String.class, user));
         mvc.perform(get(APPLICATIONS + "/me").session(session(user))).andExpect(status().isOk())
@@ -256,8 +259,9 @@ class ExpertApplicationPostgresTest {
     void failedQualificationInsertRollsBackTheReview() throws Exception {
         UUID id = submit(user);
         db.update("""
-            INSERT INTO expert_qualifications(member_id, status, source)
-            VALUES (?, 'REVOKED', 'LEGACY_ROLE')
+            UPDATE members SET qualification_status='REVOKED', qualification_source='LEGACY_ROLE',
+                qualification_application_status='APPROVED', qualification_granted_at=now(),
+                qualification_updated_at=now() WHERE member_id=?
             """, user);
         mvc.perform(post(ADMIN + "/" + id + "/approve").session(session(admin)).header(HEADER, "1"))
             .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("QUALIFICATION_EXISTS"));
@@ -266,7 +270,7 @@ class ExpertApplicationPostgresTest {
         assertNull(db.queryForObject("SELECT reviewed_at FROM expert_applications WHERE application_id = ?",
             java.time.OffsetDateTime.class, id));
         assertEquals("REVOKED", db.queryForObject(
-            "SELECT status FROM expert_qualifications WHERE member_id = ?", String.class, user));
+            "SELECT qualification_status FROM members WHERE member_id = ?", String.class, user));
     }
 
     @Test
@@ -275,8 +279,11 @@ class ExpertApplicationPostgresTest {
         member(legacy, "EXPERT");
         var seller = session(legacy);
         var buyer = session(user);
-        db.update("INSERT INTO expert_qualifications(member_id, status, source) VALUES (?, 'ACTIVE', 'LEGACY_ROLE')",
-            legacy);
+        db.update("""
+            UPDATE members SET qualification_status='ACTIVE', qualification_source='LEGACY_ROLE',
+                qualification_application_status='APPROVED', qualification_granted_at=now(),
+                qualification_updated_at=now() WHERE member_id=?
+            """, legacy);
         db.update("""
             INSERT INTO reference_videos(reference_id, expert_id, exercise_id, title, original_file_name,
                 duration_seconds, processing_status, publication_status, access_mode)
@@ -292,7 +299,7 @@ class ExpertApplicationPostgresTest {
             VALUES (?, ?, ?, 5000, 'COMPLETED')
             """, purchase, user, pkg);
         mvc.perform(get("/api/auth/account/expert").session(seller)).andExpect(status().isOk());
-        db.update("UPDATE expert_qualifications SET status = 'REVOKED' WHERE member_id = ?", legacy);
+        db.update("UPDATE members SET qualification_status='REVOKED', qualification_updated_at=now() WHERE member_id = ?", legacy);
         mvc.perform(get("/api/auth/account/expert").session(seller)).andExpect(status().isForbidden());
         mvc.perform(patch(PACKAGES + "/" + pkg + "/price").session(seller).header(HEADER, "1")
             .contentType("application/json").content("{\"priceKrw\":9000}")).andExpect(status().isForbidden());
@@ -313,7 +320,7 @@ class ExpertApplicationPostgresTest {
         mvc.perform(get("/api/packages/" + pkg + "/videos/" + video + "/stream").session(buyer))
             .andExpect(status().isOk());
         assertEquals(legacy, db.queryForObject("SELECT expert_id FROM reference_videos WHERE reference_id = ?", UUID.class, video));
-        assertEquals(legacy, db.queryForObject("SELECT expert_id FROM video_packages WHERE package_id = ?", UUID.class, pkg));
+        assertEquals(legacy, db.queryForObject("SELECT expert_id FROM products WHERE product_id = ?", UUID.class, pkg));
         assertEquals(user, db.queryForObject("SELECT member_id FROM purchases WHERE purchase_id = ?", UUID.class, purchase));
         assertEquals("COMPLETED", db.queryForObject("SELECT status FROM purchases WHERE purchase_id = ?", String.class, purchase));
         mvc.perform(post("/api/purchases/" + purchase + "/refund").session(buyer).header(HEADER, "1")
@@ -340,7 +347,7 @@ class ExpertApplicationPostgresTest {
         mvc.perform(get(PACKAGES).session(applicant)).andExpect(status().isOk());
         mvc.perform(get(ADMIN).session(applicant)).andExpect(status().isForbidden());
 
-        db.update("UPDATE expert_qualifications SET status = 'REVOKED' WHERE member_id = ?", user);
+        db.update("UPDATE members SET qualification_status='REVOKED', qualification_updated_at=now() WHERE member_id = ?", user);
         mvc.perform(get(PACKAGES).session(applicant)).andExpect(status().isForbidden());
         mvc.perform(multipart(REFERENCES).file(new MockMultipartFile("video", new byte[] {1, 2, 3}))
             .session(applicant).header(HEADER, "1").param("expertId", user.toString())
@@ -449,7 +456,7 @@ class ExpertApplicationPostgresTest {
         assertEquals("COMPLETED", db.queryForObject(
             "SELECT status FROM purchases WHERE purchase_id = ?", String.class, purchase));
 
-        db.update("UPDATE expert_qualifications SET status = 'REVOKED' WHERE member_id = ?", user);
+        db.update("UPDATE members SET qualification_status='REVOKED', qualification_updated_at=now() WHERE member_id = ?", user);
         mvc.perform(get("/api/experts/me/sales").session(owner))
             .andExpect(status().isOk()).andExpect(jsonPath("$[0].purchaseId").value(purchase.toString()));
     }
@@ -485,9 +492,12 @@ class ExpertApplicationPostgresTest {
 
         var administrator = session(admin);
         mvc.perform(get(ADMIN).session(administrator)).andExpect(status().isOk());
-        mvc.perform(get(PACKAGES).session(administrator)).andExpect(status().isForbidden());
-        db.update("INSERT INTO expert_qualifications(member_id, status, source) VALUES (?, 'ACTIVE', 'LEGACY_ROLE')",
-            admin);
+        mvc.perform(get(PACKAGES).session(administrator)).andExpect(status().isOk());
+        db.update("""
+            UPDATE members SET qualification_status='ACTIVE', qualification_source='LEGACY_ROLE',
+                qualification_application_status='APPROVED', qualification_granted_at=now(),
+                qualification_updated_at=now() WHERE member_id=?
+            """, admin);
         mvc.perform(multipart(REFERENCES + "/" + foreign + "/thumbnail").file(thumbnail())
             .session(administrator).header(HEADER, "1")).andExpect(status().isNoContent());
         mvc.perform(patch(PACKAGES + "/" + pkg + "/price").session(administrator).header(HEADER, "1")
@@ -495,8 +505,8 @@ class ExpertApplicationPostgresTest {
             .andExpect(status().isOk()).andExpect(jsonPath("$.expertId").value(other.toString()));
         mvc.perform(get(PRODUCTS + foreign).session(administrator)).andExpect(status().isForbidden());
         mvc.perform(get(PRODUCTS + reference(admin)).session(administrator)).andExpect(status().isOk());
-        db.update("UPDATE expert_qualifications SET status = 'REVOKED' WHERE member_id = ?", admin);
-        mvc.perform(get(PACKAGES).session(administrator)).andExpect(status().isForbidden());
+        db.update("UPDATE members SET qualification_status='REVOKED', qualification_updated_at=now() WHERE member_id = ?", admin);
+        mvc.perform(get(PACKAGES).session(administrator)).andExpect(status().isOk());
         mvc.perform(get(ADMIN).session(administrator)).andExpect(status().isOk());
     }
 
@@ -510,11 +520,12 @@ class ExpertApplicationPostgresTest {
         assertEquals(0, qualificationCount(legacy));
         mvc.perform(get(PACKAGES).session(account)).andExpect(status().isForbidden());
         db.update("""
-            INSERT INTO expert_qualifications(member_id, status, source)
-            VALUES (?, 'ACTIVE', 'LEGACY_ROLE')
+            UPDATE members SET qualification_status='ACTIVE', qualification_source='LEGACY_ROLE',
+                qualification_application_status='APPROVED', qualification_granted_at=now(),
+                qualification_updated_at=now() WHERE member_id=?
             """, legacy);
         mvc.perform(get(PACKAGES).session(account)).andExpect(status().isOk());
-        db.update("UPDATE expert_qualifications SET status = 'REVOKED' WHERE member_id = ?", legacy);
+        db.update("UPDATE members SET qualification_status='REVOKED', qualification_updated_at=now() WHERE member_id = ?", legacy);
         mvc.perform(get(APPLICATIONS + "/me").session(account)).andExpect(status().isOk())
             .andExpect(jsonPath("$.qualificationStatus").value("REVOKED"));
         mvc.perform(get(PACKAGES).session(account)).andExpect(status().isForbidden());
@@ -598,7 +609,7 @@ class ExpertApplicationPostgresTest {
     }
 
     private int qualificationCount(UUID id) {
-        return db.queryForObject("SELECT count(*) FROM expert_qualifications WHERE member_id = ?", Integer.class, id);
+        return db.queryForObject("SELECT count(*) FROM members WHERE member_id = ? AND qualification_status IS NOT NULL", Integer.class, id);
     }
 
     private static MockHttpSession session(UUID id) {

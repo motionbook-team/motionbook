@@ -160,14 +160,17 @@ public class StudioModelWorkflowService {
                 """, id);
             String feedback = json.writeValueAsString(result.feedback());
             transaction.executeWithoutResult(ignored -> {
-                db.update("""
-                    INSERT INTO motionbook_analysis_results
-                      (analysis_id, exercise_id, model_family, model_version,
-                       feature_schema, predicted_label, confidence, pose_quality, feedback_json, result_kind, algorithm_version)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'MODEL_INFERENCE', ?)
-                    """, id, exercise, result.modelFamily(), result.modelVersion(),
+                if (db.update("""
+                    UPDATE analysis_jobs SET result_exercise_id=?, result_model_family=?, result_model_version=?,
+                        result_feature_schema=?, result_predicted_label=?, result_confidence=?, result_pose_quality=?,
+                        result_feedback_json=?, result_result_kind='MODEL_INFERENCE', result_result_schema_version=1,
+                        result_algorithm_version=?, result_created_at=now(), result_artifacts_json='[]'::jsonb
+                    WHERE analysis_id=? AND result_feedback_json IS NULL
+                    """, exercise, result.modelFamily(), result.modelVersion(),
                     result.featureSchema(), result.predictedLabel(), result.confidence(),
-                    result.poseQuality(), feedback, result.modelVersion());
+                    result.poseQuality(), feedback, result.modelVersion(), id) != 1) {
+                    throw new IllegalStateException("Studio model result already exists.");
+                }
                 if (db.update("""
                     UPDATE analysis_jobs SET status = 'COMPLETED',
                       updated_at = now(), finished_at = now(), error_code = NULL, error_message = NULL

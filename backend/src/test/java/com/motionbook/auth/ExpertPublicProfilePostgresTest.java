@@ -75,7 +75,7 @@ class ExpertPublicProfilePostgresTest {
     void setUp() {
         assertEquals("motionbook_expert_public_profile_test", db.queryForObject("SELECT current_database()", String.class));
         assertEquals(1, db.queryForObject("""
-            SELECT count(*) FROM flyway_schema_history WHERE version='26' AND success
+            SELECT count(*) FROM flyway_schema_history WHERE version='38' AND success
             """, Integer.class));
         mvc = MockMvcBuilders.webAppContextSetup(context).build();
         nickname = "검증-" + UUID.randomUUID().toString().substring(0, 12);
@@ -182,7 +182,7 @@ class ExpertPublicProfilePostgresTest {
         mvc.perform(get(LIST + "/" + owner)).andExpect(status().isNotFound());
         mvc.perform(get(path)).andExpect(status().isNotFound()).andExpect(header().string("Cache-Control", "no-store"));
         // Simulate a later eligibility change without implementing a reapproval endpoint.
-        db.update("UPDATE expert_qualifications SET status='ACTIVE' WHERE member_id=?", owner);
+        db.update("UPDATE members SET qualification_status='ACTIVE', qualification_application_status='APPROVED', qualification_updated_at=now() WHERE member_id=?", owner);
         mvc.perform(get(path)).andExpect(status().isNotFound());
         mvc.perform(get(OWN).session(session(owner))).andExpect(jsonPath("$.profile.published").value(false));
         publish(owner).andExpect(status().isOk());
@@ -263,7 +263,7 @@ class ExpertPublicProfilePostgresTest {
         }
         mvc.perform(get(LIST + "/" + owner)).andExpect(status().isNotFound());
         assertEquals(publishFirst ? 1 : 0, db.queryForObject(
-            "SELECT count(*) FROM expert_public_profiles WHERE member_id = ?", Integer.class, owner));
+            "SELECT count(*) FROM members WHERE member_id = ? AND profile_published_at IS NOT NULL", Integer.class, owner));
     }
 
     private void awaitBlock(int holder, int waiter) throws InterruptedException {
@@ -300,7 +300,7 @@ class ExpertPublicProfilePostgresTest {
     }
 
     private void grant(UUID member) {
-        db.update("INSERT INTO expert_qualifications(member_id,status,source) VALUES (?,'ACTIVE','LEGACY_ROLE')", member);
+        db.update("UPDATE members SET qualification_status='ACTIVE', qualification_source='LEGACY_ROLE', qualification_application_status='APPROVED', qualification_granted_at=now(), qualification_updated_at=now() WHERE member_id=?", member);
     }
 
     private UUID addVideo(String mode, int price) {

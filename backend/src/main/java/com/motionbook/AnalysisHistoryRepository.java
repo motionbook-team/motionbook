@@ -17,12 +17,11 @@ public class AnalysisHistoryRepository {
         if (page < 0 || size < 1 || size > 50)
             throw new ApiException(HttpStatus.BAD_REQUEST, "조회 조건을 확인해 주세요.");
         var rows = db.query("""
-            SELECT j.analysis_id, COALESCE(r.exercise_id, u.exercise_id) AS exercise_id,
-                   j.analysis_mode, j.status, j.created_at, j.finished_at, r.score,
-                   r.result_kind, j.reference_id
+            SELECT j.analysis_id, COALESCE(j.result_exercise_id, u.exercise_id) AS exercise_id,
+                   j.analysis_mode, j.status, j.created_at, j.finished_at, j.result_score AS score,
+                   j.result_result_kind AS result_kind, j.reference_id
             FROM analysis_jobs j
             JOIN user_video_uploads u ON u.upload_id = j.upload_id
-            LEFT JOIN motionbook_analysis_results r ON r.analysis_id = j.analysis_id
             WHERE j.user_id = ? AND j.analysis_mode IN ('COMMON_COMPARISON', 'PRECISION')
             ORDER BY j.created_at DESC, j.analysis_id DESC
             LIMIT ? OFFSET ?

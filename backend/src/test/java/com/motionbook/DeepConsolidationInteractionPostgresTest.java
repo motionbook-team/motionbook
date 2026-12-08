@@ -1,6 +1,8 @@
 package com.motionbook;
 
 import java.util.UUID;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -12,13 +14,22 @@ import static org.mockito.Mockito.*;
 
 @EnabledIfEnvironmentVariable(named="MOTIONBOOK_DEEP_PG_TEST", matches="true")
 class DeepConsolidationInteractionPostgresTest {
+    @BeforeAll
+    static void migrateValidationDatabaseToCurrentSchema() {
+        String url = System.getenv("MOTIONBOOK_DEEP_PG_URL");
+        assertEquals("jdbc:postgresql://127.0.0.1:55663/motionbook_result_test", url, "Migration requires the isolated test database");
+        var source = new org.springframework.jdbc.datasource.DriverManagerDataSource(
+            url, System.getenv("MOTIONBOOK_DB_USER"), System.getenv("MOTIONBOOK_DB_PASSWORD"));
+        Flyway.configure().dataSource(source).locations("classpath:db/migration").load().migrate();
+    }
+
     @Test
     void interactionsClassificationAndVectorsUseConsolidatedStorage() throws Exception {
         String url=System.getenv("MOTIONBOOK_DEEP_PG_URL");
         assertEquals("jdbc:postgresql://127.0.0.1:55663/motionbook_result_test",url);
         var db=new JdbcTemplate(new DriverManagerDataSource(url,System.getenv("MOTIONBOOK_DB_USER"),System.getenv("MOTIONBOOK_DB_PASSWORD")));
         assertEquals("motionbook_result_test",db.queryForObject("SELECT current_database()",String.class));
-        UUID expert=db.queryForObject("SELECT member_id FROM expert_qualifications LIMIT 1",UUID.class);
+        UUID expert=db.queryForObject("SELECT member_id FROM members WHERE qualification_status = 'ACTIVE' LIMIT 1",UUID.class);
         UUID ref=UUID.randomUUID(), other=UUID.randomUUID();
         try {
             for(UUID id:new UUID[]{ref,other}) {
@@ -38,7 +49,12 @@ class DeepConsolidationInteractionPostgresTest {
             assertEquals(1,db.queryForObject("SELECT count(*) FROM reference_classification_history WHERE reference_id=? AND reason='ADMIN_CLASSIFIED'",Integer.class,other));
             String vector="[1"+",0".repeat(767)+"]";
             for(UUID id:new UUID[]{ref,other}) {
-                db.update("INSERT INTO reference_motion_embeddings(reference_id,embedding,embedding_model,source_kind,embedding_status) VALUES (?,CAST(? AS vector),'fixture','TEXT','READY')",id,vector);
+                db.update("""
+                    UPDATE reference_videos SET vector_embedding=CAST(? AS vector),
+                        vector_embedding_model='fixture', vector_source_kind='TEXT',
+                        vector_embedding_status='READY', vector_updated_at=now()
+                    WHERE reference_id=?
+                    """,vector,id);
             }
             var vectors=new ExerciseVectorService(db,JsonMapper.builder().build(),"","fixture");
             assertTrue(vectors.findClassified(ref).stream().anyMatch(x->x.referenceId().equals(other)&&x.similarity()>0.99));
@@ -55,11 +71,11 @@ class DeepConsolidationInteractionPostgresTest {
             assertEquals(1,result.get("likes"));
             assertEquals(true,result.get("liked"));
             assertEquals(4,db.queryForObject("SELECT count(*) FROM reference_feedback WHERE reference_id=?",Integer.class,ref));
-            long commentId=db.queryForObject("SELECT id FROM reference_comments WHERE reference_id=? ORDER BY id LIMIT 1",Long.class,ref);
+            long commentId=db.queryForObject("SELECT comment_id FROM reference_feedback WHERE reference_id=? AND kind='COMMENT' ORDER BY comment_id LIMIT 1",Long.class,ref);
             feedback.deleteComment(ref,commentId,request);
             feedback.like(ref,false,request);
             assertEquals(2,db.queryForObject("SELECT count(*) FROM reference_feedback WHERE reference_id=?",Integer.class,ref));
-            assertThrows(org.springframework.dao.DataIntegrityViolationException.class,()->db.update("UPDATE reference_reviews SET rating=6 WHERE reference_id=?",ref));
+            assertThrows(org.springframework.dao.DataIntegrityViolationException.class,()->db.update("UPDATE reference_feedback SET rating=6 WHERE reference_id=? AND kind='REVIEW'",ref));
         } finally {
             db.update("DELETE FROM reference_videos WHERE reference_id IN (?,?)",ref,other);
         }

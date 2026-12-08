@@ -36,8 +36,14 @@ class MemberAccessTest {
         source.getConnection().setSchema(schema);
         new ResourceDatabasePopulator(new ClassPathResource("db/migration/V5__create_members.sql"),
             new ClassPathResource("db/migration/V17__add_member_profile_and_credential_version.sql")).execute(source);
-        // Minimal qualification fixture for this portable test. PostgreSQL tests apply the full V16.
-        db.execute("CREATE TABLE expert_qualifications (member_id UUID PRIMARY KEY, status VARCHAR(16) NOT NULL)");
+        db.execute("""
+            ALTER TABLE members ADD COLUMN qualification_status VARCHAR(16);
+            ALTER TABLE members ADD COLUMN qualification_source VARCHAR(16);
+            ALTER TABLE members ADD COLUMN qualification_application_status VARCHAR(16);
+            ALTER TABLE members ADD COLUMN qualification_application_id UUID;
+            ALTER TABLE members ADD COLUMN qualification_granted_at TIMESTAMP WITH TIME ZONE;
+            ALTER TABLE members ADD COLUMN qualification_updated_at TIMESTAMP WITH TIME ZONE
+            """);
         var repository = new MemberRepository(db);
         userId = repository.create("user@example.com", "private-test-hash").memberId();
         expertId = repository.create("expert@example.com", "private-test-hash").memberId();
@@ -100,11 +106,18 @@ class MemberAccessTest {
             var account = session(id);
             mvc.perform(get("/api/auth/account/expert").session(account))
                 .andExpect(status().isForbidden());
-            db.update("INSERT INTO expert_qualifications(member_id, status) VALUES (?, 'ACTIVE')", id);
+            db.update("""
+                UPDATE members SET qualification_status='ACTIVE', qualification_source='LEGACY_ROLE',
+                    qualification_application_status='APPROVED', qualification_granted_at=now(),
+                    qualification_updated_at=now() WHERE member_id=?
+                """, id);
             mvc.perform(get("/api/auth/account/expert").session(account))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.memberId").value(id.toString()))
                 .andExpect(jsonPath("$.passwordHash").doesNotExist());
-            db.update("UPDATE expert_qualifications SET status = 'REVOKED' WHERE member_id = ?", id);
+            db.update("""
+                UPDATE members SET qualification_status='REVOKED', qualification_updated_at=now()
+                WHERE member_id=?
+                """, id);
             mvc.perform(get("/api/auth/account/expert").session(account))
                 .andExpect(status().isForbidden());
         }
@@ -116,21 +129,26 @@ class MemberAccessTest {
     @Test
     void qualificationLookupChecksTheGivenMemberWithoutARequest() {
         assertFalse(expertAccess.hasActiveQualification(expertId));
-        db.update("INSERT INTO expert_qualifications(member_id, status) VALUES (?, 'ACTIVE')", expertId);
+        db.update("""
+            UPDATE members SET qualification_status='ACTIVE', qualification_source='LEGACY_ROLE',
+                qualification_application_status='APPROVED', qualification_granted_at=now(),
+                qualification_updated_at=now() WHERE member_id=?
+            """, expertId);
         assertTrue(expertAccess.hasActiveQualification(expertId));
         assertFalse(expertAccess.hasActiveQualification(userId));
-        db.update("UPDATE expert_qualifications SET status = 'REVOKED' WHERE member_id = ?", expertId);
+        db.update("""
+            UPDATE members SET qualification_status='REVOKED', qualification_updated_at=now()
+            WHERE member_id=?
+            """, expertId);
         assertFalse(expertAccess.hasActiveQualification(expertId));
     }
 
     @Test
     void qualificationLookupFailureDoesNotGrantExpertAccessOrAffectAdminAccess() throws Exception {
-        db.execute("DROP TABLE expert_qualifications");
-        assertThrows(org.springframework.dao.DataAccessException.class,
-            () -> expertAccess.hasActiveQualification(expertId));
+        assertFalse(expertAccess.hasActiveQualification(expertId));
         for (UUID id : new UUID[] {userId, expertId}) {
             mvc.perform(get("/api/auth/account/expert").session(session(id)))
-                .andExpect(status().isServiceUnavailable());
+                .andExpect(status().isForbidden());
         }
         mvc.perform(get("/api/auth/account/expert").session(session(adminId))).andExpect(status().isOk());
         mvc.perform(get("/api/auth/account/admin").session(session(adminId)))

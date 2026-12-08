@@ -145,8 +145,8 @@ public class ReferenceClassificationController {
         UUID memberId = current.require(request).memberId();
         boolean activeExpert = Boolean.TRUE.equals(db.queryForObject("""
             SELECT EXISTS (
-                SELECT 1 FROM expert_qualifications
-                WHERE member_id = ? AND status = 'ACTIVE'
+                SELECT 1 FROM members
+                WHERE member_id = ? AND qualification_status = 'ACTIVE'
             )
             """, Boolean.class, memberId));
         if (!activeExpert) {

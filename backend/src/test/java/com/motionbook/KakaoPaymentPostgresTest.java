@@ -47,7 +47,11 @@ class KakaoPaymentPostgresTest {
     @BeforeEach void setup() {
         db=new JdbcTemplate(source);seller=UUID.randomUUID();buyer=UUID.randomUUID();other=UUID.randomUUID();ref=UUID.randomUUID();single=UUID.randomUUID();bundle=UUID.randomUUID();packageRef=UUID.randomUUID();
         for(UUID id:List.of(seller,buyer,other))db.update("INSERT INTO members(member_id,email,password_hash,role) VALUES (?,?,?,'USER')",id,id+"@kakaopay-fixture.invalid","fixture");
-        db.update("INSERT INTO expert_qualifications(member_id,status,source) VALUES (?,'ACTIVE','LEGACY_ROLE')",seller);
+        db.update("""
+            UPDATE members SET qualification_status='ACTIVE', qualification_source='LEGACY_ROLE',
+                qualification_application_status='APPROVED', qualification_granted_at=now(),
+                qualification_updated_at=now() WHERE member_id=?
+            """, seller);
         for(UUID id:List.of(ref,packageRef))db.update("INSERT INTO reference_videos(reference_id,expert_id,exercise_id,title,price_krw,processing_status,original_file_name,duration_seconds,publication_status,access_mode) VALUES (?,?,'SQUAT','Payment fixture',9998,'READY','fixture.mp4',5,'PUBLISHED','INDIVIDUAL')",id,seller);
         db.update("UPDATE reference_videos SET price_krw=0,access_mode='PACKAGE_ONLY' WHERE reference_id=?",packageRef);
         for(UUID id:List.of(single,bundle))db.update("INSERT INTO products(product_id,sale_active) VALUES (?,true)",id);
@@ -139,10 +143,10 @@ class KakaoPaymentPostgresTest {
         boolean pack=Set.of("COMPOSITION","DELETED").contains(change);var order=ready(pack);
         gateway.duringApproval=()-> {switch(change){
             case "PRICE" -> db.update("UPDATE reference_videos SET price_krw=12345 WHERE reference_id=?",ref);
-            case "SELLER" -> db.update("UPDATE expert_qualifications SET status='REVOKED' WHERE member_id=?",seller);
+            case "SELLER" -> db.update("UPDATE members SET qualification_status='REVOKED', qualification_updated_at=GREATEST(clock_timestamp(),qualification_updated_at) WHERE member_id=?",seller);
             case "COMPOSITION" -> {db.update("INSERT INTO product_videos(product_id,reference_id) VALUES (?,?)",bundle,ref);db.update("UPDATE product_videos SET sort_order=1 WHERE product_id=? AND reference_id=?",bundle,ref);}
             case "VIRTUAL" -> purchases.buy(buyer,single);
-            case "DELETED" -> {db.update("DELETE FROM product_videos WHERE product_id=?",bundle);db.update("DELETE FROM video_packages WHERE package_id=?",bundle);db.update("DELETE FROM products WHERE product_id=?",bundle);}
+            case "DELETED" -> {db.update("DELETE FROM product_videos WHERE product_id=?",bundle);db.update("DELETE FROM products WHERE product_id=? AND expert_id IS NOT NULL",bundle);db.update("DELETE FROM products WHERE product_id=?",bundle);}
         }};
         assertEquals("CANCELED",approve(order.orderId()).status());assertEquals(1,gateway.cancels.get());
         assertEquals(change.equals("VIRTUAL"),purchases.entitled(buyer,ref));
@@ -437,11 +441,16 @@ class KakaoPaymentPostgresTest {
         db.update("DELETE FROM purchases WHERE member_id=?",buyer);
         db.update("DELETE FROM product_videos WHERE product_id IN (?,?)",single,bundle);
 
-        db.update("DELETE FROM video_packages WHERE package_id=?",bundle);
+        db.update("DELETE FROM products WHERE product_id=? AND expert_id IS NOT NULL",bundle);
         db.update("DELETE FROM products WHERE product_id IN (?,?)",single,bundle);
         db.update("DELETE FROM reference_videos WHERE reference_id IN (?,?)",ref,packageRef);
         if(revocation!=null)revocation.cleanup();
-        db.update("DELETE FROM expert_qualifications WHERE member_id=?",seller);
+        db.update("""
+            UPDATE members SET qualification_status=NULL, qualification_source=NULL,
+                qualification_application_id=NULL, qualification_application_status=NULL,
+                qualification_granted_at=NULL, qualification_updated_at=NULL
+            WHERE member_id=?
+            """,seller);
         db.update("DELETE FROM members WHERE member_id IN (?,?,?)",seller,buyer,other);
     }
 }

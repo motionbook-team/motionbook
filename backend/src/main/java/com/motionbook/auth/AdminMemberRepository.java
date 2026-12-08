@@ -40,8 +40,8 @@ public class AdminMemberRepository {
     public Optional<MemberDetail> find(UUID id) {
         return db.query("""
             SELECT m.member_id, m.email, m.role, m.created_at,
-                   COALESCE(q.status, 'NONE') AS qualification_status
-            FROM members m LEFT JOIN expert_qualifications q ON q.member_id = m.member_id
+                   COALESCE(m.qualification_status, 'NONE') AS qualification_status
+            FROM members m
             WHERE m.member_id = ?
             """, (row, index) -> new MemberDetail(
                 row.getObject("member_id", UUID.class), row.getString("email"),

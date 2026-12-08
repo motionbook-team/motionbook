@@ -1,5 +1,7 @@
 package com.motionbook;
 
+import org.flywaydb.core.Flyway;
+
 import com.motionbook.auth.*;
 import java.sql.Connection;
 import java.util.*;
@@ -49,11 +51,17 @@ class ProductWriteQualificationPostgresTest {
         assertNotNull(url);assertTrue(url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/motionbook_seller_active_test")
             || url.equals("jdbc:postgresql://127.0.0.1:55663/pr13_e2e"));
         source=new DriverManagerDataSource(url,System.getenv("MOTIONBOOK_DB_USER"),System.getenv("MOTIONBOOK_DB_PASSWORD"));
+        org.flywaydb.core.Flyway.configure().dataSource(source)
+            .locations("classpath:db/migration").load().migrate();
         db=new JdbcTemplate(source);assertEquals(url.substring(url.lastIndexOf('/')+1),db.queryForObject("SELECT current_database()",String.class));
         assertEquals(1,db.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE version = '19' AND success",Integer.class));
         actor=UUID.randomUUID();other=UUID.randomUUID();buyer=UUID.randomUUID();reference=UUID.randomUUID();second=UUID.randomUUID();third=UUID.randomUUID();single=UUID.randomUUID();bundle=UUID.randomUUID();
         for(UUID id:List.of(actor,other,buyer))db.update("INSERT INTO members(member_id,email,password_hash,role) VALUES (?,?,?,'USER')",id,id+"@product-write.invalid","fixture-only");
-        db.update("INSERT INTO expert_qualifications(member_id,status,source) VALUES (?,'ACTIVE','LEGACY_ROLE')",actor);
+        db.update("""
+            UPDATE members SET qualification_status='ACTIVE', qualification_source='LEGACY_ROLE',
+                qualification_application_status='APPROVED', qualification_granted_at=now(),
+                qualification_updated_at=now() WHERE member_id=?
+            """, actor);
         for(UUID id:List.of(reference,second,third))db.update("""
             INSERT INTO reference_videos(reference_id,expert_id,exercise_id,title,price_krw,processing_status,original_file_name,duration_seconds,publication_status,access_mode)
             VALUES (?,?,'SQUAT','Product write fixture',1000,'READY','fixture.mp4',5,'PUBLISHED','INDIVIDUAL')
@@ -110,10 +118,10 @@ class ProductWriteQualificationPostgresTest {
     void configure(Operation op) {
         if(op==Operation.SINGLE_REGISTER){db.update("DELETE FROM product_videos WHERE product_id=?",single);db.update("DELETE FROM products WHERE product_id=?",single);}
         if(op==Operation.SINGLE_RESUME)db.update("UPDATE products SET sale_active=false WHERE product_id=?",single);
-        if(op==Operation.PACKAGE_PUBLISH){db.update("UPDATE video_packages SET publication_status='DRAFT' WHERE package_id=?",bundle);db.update("UPDATE products SET sale_active=false WHERE product_id=?",bundle);}
+        if(op==Operation.PACKAGE_PUBLISH){db.update("UPDATE products SET publication_status='DRAFT' WHERE product_id=? AND expert_id IS NOT NULL",bundle);db.update("UPDATE products SET sale_active=false WHERE product_id=?",bundle);}
     }
     List<String> snapshot() {
-        return List.of("products","video_packages","product_videos","video_package_items","reference_videos").stream().map(table->db.queryForObject("SELECT coalesce(jsonb_agg(value ORDER BY value::text),'[]')::text FROM (SELECT to_jsonb(t) value FROM "+table+" t) rows",String.class)).toList();
+        return List.of("products","product_videos","reference_videos").stream().map(table->db.queryForObject("SELECT coalesce(jsonb_agg(value ORDER BY value::text),'[]')::text FROM (SELECT to_jsonb(t) value FROM "+table+" t) rows",String.class)).toList();
     }
     static void await(CountDownLatch latch) {try{assertTrue(latch.await(8,TimeUnit.SECONDS));}catch(InterruptedException e){Thread.currentThread().interrupt();throw new AssertionError(e);}}
     void revoke() { revocation.revoke(actor); }
@@ -204,26 +212,31 @@ class ProductWriteQualificationPostgresTest {
                 blockedBy(pid);connection.commit();
                 var failure=assertThrows(ExecutionException.class,()->writer.get(10,TimeUnit.SECONDS));
                 assertEquals(HttpStatus.CONFLICT,assertInstanceOf(ApiException.class,failure.getCause()).status);
-                assertEquals(3000,db.queryForObject("SELECT price_krw FROM video_packages WHERE package_id=?",Integer.class,bundle));
+                assertEquals(3000,db.queryForObject("SELECT price_krw FROM products WHERE product_id=? AND expert_id IS NOT NULL",Integer.class,bundle));
             } finally {connection.rollback();}
         }
     }
     @Test void activeAdminCanManageOtherSellerWithoutRequiringSellerQualification() {
         db.update("UPDATE members SET role='ADMIN' WHERE member_id=?",actor);
-        db.update("UPDATE video_packages SET expert_id=? WHERE package_id=?",other,bundle);
+        db.update("UPDATE products SET expert_id=? WHERE product_id=? AND expert_id IS NOT NULL",other,bundle);
         assertNotNull(commerce.changePrice(bundle,4500,request(actor)));
-        assertEquals(4500,db.queryForObject("SELECT price_krw FROM video_packages WHERE package_id=?",Integer.class,bundle));
+        assertEquals(4500,db.queryForObject("SELECT price_krw FROM products WHERE product_id=? AND expert_id IS NOT NULL",Integer.class,bundle));
         revoke();
-        assertThrows(MemberAuthService.AuthFailure.class,()->commerce.changePrice(bundle,5000,request(actor)));
-        assertEquals(4500,db.queryForObject("SELECT price_krw FROM video_packages WHERE package_id=?",Integer.class,bundle));
+        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ApiException.class,()->commerce.changePrice(bundle,5000,request(actor))).status);
+        assertEquals(4500,db.queryForObject("SELECT price_krw FROM products WHERE product_id=? AND expert_id IS NOT NULL",Integer.class,bundle));
     }
     @AfterEach void cleanup() throws Exception {
         if(gate!=null)gate.proceed.countDown();if(pool!=null){pool.shutdownNow();assertTrue(pool.awaitTermination(15,TimeUnit.SECONDS));}if(context!=null)context.close();
         if(db==null||actor==null)return;
-        var ids=new HashSet<UUID>(List.of(single,bundle));ids.addAll(db.query("SELECT package_id FROM video_packages WHERE expert_id IN (?,?)",(rs,n)->rs.getObject(1,UUID.class),actor,other));
+        var ids=new HashSet<UUID>(List.of(single,bundle));ids.addAll(db.query("SELECT product_id FROM products WHERE expert_id IN (?,?)",(rs,n)->rs.getObject(1,UUID.class),actor,other));
         ids.addAll(db.query("SELECT p.product_id FROM product_videos p JOIN reference_videos v USING(reference_id) WHERE v.expert_id IN (?,?)",(rs,n)->rs.getObject(1,UUID.class),actor,other));
-        for(UUID id:ids){db.update("DELETE FROM purchases WHERE product_id=?",id);db.update("DELETE FROM product_videos WHERE product_id=?",id);db.update("DELETE FROM video_packages WHERE package_id=?",id);db.update("DELETE FROM products WHERE product_id=?",id);}
+        for(UUID id:ids){db.update("DELETE FROM purchases WHERE product_id=?",id);db.update("DELETE FROM product_videos WHERE product_id=?",id);db.update("DELETE FROM products WHERE product_id=? AND expert_id IS NOT NULL",id);db.update("DELETE FROM products WHERE product_id=?",id);}
         if (revocation != null) revocation.cleanup();
-        db.update("DELETE FROM reference_videos WHERE reference_id IN (?,?,?)",reference,second,third);db.update("DELETE FROM expert_qualifications WHERE member_id IN (?,?)",actor,other);db.update("DELETE FROM members WHERE member_id IN (?,?,?)",actor,other,buyer);
+        db.update("DELETE FROM reference_videos WHERE reference_id IN (?,?,?)",reference,second,third);db.update("""
+            UPDATE members SET qualification_status=NULL, qualification_source=NULL,
+                qualification_application_id=NULL, qualification_application_status=NULL,
+                qualification_granted_at=NULL, qualification_updated_at=NULL
+            WHERE member_id IN (?,?)
+            """,actor,other);db.update("DELETE FROM members WHERE member_id IN (?,?,?)",actor,other,buyer);
     }
 }

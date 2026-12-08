@@ -71,21 +71,14 @@ class AnalysisResultControllerTest {
             """);
         db.execute("""
             CREATE TABLE analysis_jobs (analysis_id UUID PRIMARY KEY, reference_id UUID, upload_id UUID, user_id UUID,
-                status VARCHAR, analysis_mode VARCHAR)
+                status VARCHAR, analysis_mode VARCHAR, result_exercise_id VARCHAR, result_score DOUBLE PRECISION,
+                result_feedback_json VARCHAR, result_squat_details_json VARCHAR, result_created_at TIMESTAMP WITH TIME ZONE,
+                result_result_kind VARCHAR(16), result_result_schema_version INTEGER, result_algorithm_version VARCHAR(160),
+                result_plank_details_json VARCHAR, result_artifacts_json VARCHAR, result_model_family VARCHAR(24),
+                result_model_version VARCHAR(100), result_feature_schema VARCHAR(80), result_predicted_label VARCHAR(64),
+                result_confidence DOUBLE PRECISION, result_pose_quality DOUBLE PRECISION)
             """);
-        db.execute("""
-            CREATE TABLE motionbook_analysis_results (analysis_id UUID, exercise_id VARCHAR,
-                score DOUBLE PRECISION, feedback_json VARCHAR, squat_details_json VARCHAR,
-                result_kind VARCHAR(16) DEFAULT 'SCORED',
-                result_schema_version INTEGER DEFAULT 1,
-                algorithm_version VARCHAR(160) DEFAULT 'legacy-scored-v1',
-                plank_details_json VARCHAR, artifacts_json VARCHAR DEFAULT '[]')
-            """);
-        db.execute("""
-            CREATE TABLE motionbook_model_results (analysis_id UUID, exercise_id VARCHAR,
-                model_family VARCHAR, model_version VARCHAR, feature_schema VARCHAR, predicted_label VARCHAR,
-                confidence DOUBLE PRECISION, pose_quality DOUBLE PRECISION, feedback_json VARCHAR)
-            """);
+
     }
 
     @BeforeEach
@@ -140,11 +133,12 @@ class AnalysisResultControllerTest {
             )
         ));
         db.update("""
-            INSERT INTO motionbook_analysis_results
-                (analysis_id, exercise_id, score, feedback_json, result_kind,
-                 result_schema_version, algorithm_version, plank_details_json, artifacts_json)
-            VALUES (?, 'PLANK', NULL, '[]', 'OBSERVATION', 1, 'plank-research-v1', '{}', ARTIFACTS_PARAMETER)
-            """.replace("ARTIFACTS_PARAMETER", "true".equals(System.getenv("MOTIONBOOK_REPORT_PG_TEST")) ? "CAST(? AS jsonb)" : "?"), id, artifacts);
+            UPDATE analysis_jobs SET result_exercise_id='PLANK', result_score=NULL,
+                result_feedback_json='[]', result_result_kind='OBSERVATION',
+                result_result_schema_version=1, result_algorithm_version='plank-research-v1',
+                result_plank_details_json='{}', result_artifacts_json=ARTIFACTS_PARAMETER,
+                result_created_at=now() WHERE analysis_id=?
+            """.replace("ARTIFACTS_PARAMETER", "true".equals(System.getenv("MOTIONBOOK_REPORT_PG_TEST")) ? "CAST(? AS jsonb)" : "?"), artifacts, id);
 
         mvc.perform(get("/api/analyses/{id}/artifacts/SETS", id).session(session(alice)))
             .andExpect(status().isOk())
@@ -182,12 +176,13 @@ class AnalysisResultControllerTest {
             )
         ));
         db.update("""
-            INSERT INTO motionbook_analysis_results
-                (analysis_id, exercise_id, score, feedback_json, result_kind,
-                 result_schema_version, algorithm_version, plank_details_json, artifacts_json)
-            VALUES (?, 'PLANK', NULL, '[]', 'OBSERVATION', 1, 'plank-research-v1',
-                    '{"observationStatus":"INSUFFICIENT_OBSERVATION"}', ARTIFACTS_PARAMETER)
-            """.replace("ARTIFACTS_PARAMETER", "true".equals(System.getenv("MOTIONBOOK_REPORT_PG_TEST")) ? "CAST(? AS jsonb)" : "?"), id, artifacts);
+            UPDATE analysis_jobs SET result_exercise_id='PLANK', result_score=NULL,
+                result_feedback_json='[]', result_result_kind='OBSERVATION',
+                result_result_schema_version=1, result_algorithm_version='plank-research-v1',
+                result_plank_details_json='{"observationStatus":"INSUFFICIENT_OBSERVATION"}',
+                result_artifacts_json=ARTIFACTS_PARAMETER, result_created_at=now()
+            WHERE analysis_id=?
+            """.replace("ARTIFACTS_PARAMETER", "true".equals(System.getenv("MOTIONBOOK_REPORT_PG_TEST")) ? "CAST(? AS jsonb)" : "?"), artifacts, id);
 
         mvc.perform(get(RESULT, id).session(session(alice)))
             .andExpect(status().isOk())
@@ -298,9 +293,12 @@ class AnalysisResultControllerTest {
 
         db.update("UPDATE analysis_jobs SET status = 'COMPLETED' WHERE analysis_id = ?", id);
         db.update("""
-            INSERT INTO motionbook_model_results (analysis_id, exercise_id, model_family, model_version,
-                feature_schema, predicted_label, confidence, pose_quality, feedback_json)
-            VALUES (?, 'SQUAT', 'XGBOOST', 'test', 'test', 'GOOD', 0.9, 0.8, '["saved"]')
+            UPDATE analysis_jobs SET result_exercise_id='SQUAT', result_model_family='XGBOOST',
+                result_model_version='test', result_feature_schema='test', result_predicted_label='GOOD',
+                result_confidence=0.9, result_pose_quality=0.8, result_feedback_json='["saved"]',
+                result_result_kind='MODEL_INFERENCE', result_result_schema_version=1,
+                result_algorithm_version='test', result_artifacts_json='[]', result_created_at=now()
+            WHERE analysis_id=?
             """, id);
         mvc.perform(get(RESULT, id).session(creator)).andExpect(status().isOk())
             .andExpect(header().string("Cache-Control", "no-store"))
@@ -348,8 +346,11 @@ class AnalysisResultControllerTest {
 
     private void saveResult(UUID id) {
         db.update("""
-            INSERT INTO motionbook_analysis_results (analysis_id, exercise_id, score, feedback_json)
-            VALUES (?, 'SQUAT', 92, '["saved"]')
+            UPDATE analysis_jobs SET result_exercise_id='SQUAT', result_score=92,
+                result_feedback_json='["saved"]', result_result_kind='SCORED',
+                result_result_schema_version=1, result_algorithm_version='legacy-scored-v1',
+                result_artifacts_json='[]', result_created_at=now()
+            WHERE analysis_id=?
             """, id);
     }
 

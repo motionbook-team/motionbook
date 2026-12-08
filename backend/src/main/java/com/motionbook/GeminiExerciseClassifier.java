@@ -83,14 +83,13 @@ public class GeminiExerciseClassifier {
         record Backlog(UUID id, String rawName, String title, String description,
                        String keyPoints, String filmingGuide) {}
         java.util.List<Backlog> unfinished = db.query("""
-            SELECT c.reference_id, c.raw_exercise_name, v.title, v.description,
-                   v.key_points, v.filming_guide
-            FROM reference_classifications c
-            JOIN reference_videos v ON v.reference_id = c.reference_id
-            WHERE c.review_status <> 'CLASSIFIED'
-              AND c.ai_status = 'PROCESSING'
-              AND v.hidden = FALSE
-            ORDER BY v.created_at ASC
+            SELECT c.reference_id, c.classification_raw_exercise_name AS raw_exercise_name,
+                   c.title, c.description, c.key_points, c.filming_guide
+            FROM reference_videos c
+            WHERE c.classification_review_status <> 'CLASSIFIED'
+              AND c.classification_ai_status = 'PROCESSING'
+              AND c.hidden = FALSE
+            ORDER BY c.created_at ASC
             LIMIT 18
             """, (rs, index) -> new Backlog(
                 rs.getObject("reference_id", UUID.class),
@@ -117,11 +116,13 @@ public class GeminiExerciseClassifier {
             return;
         }
         int changed = db.update("""
-            UPDATE reference_classifications
-            SET ai_status = 'PROCESSING', ai_error = NULL, ai_analyzed_at = NULL,
-                ai_family_code = NULL, ai_new_family_name = NULL, ai_exercise_name = NULL,
-                ai_equipment = NULL, ai_confidence = NULL, ai_visual_evidence = NULL,
-                ai_movement_summary = NULL, ai_model = NULL, updated_at = now()
+            UPDATE reference_videos
+            SET classification_ai_status = 'PROCESSING', classification_ai_error = NULL,
+                classification_ai_analyzed_at = NULL, classification_ai_family_code = NULL,
+                classification_ai_new_family_name = NULL, classification_ai_exercise_name = NULL,
+                classification_ai_equipment = NULL, classification_ai_confidence = NULL,
+                classification_ai_visual_evidence = NULL, classification_ai_movement_summary = NULL,
+                classification_ai_model = NULL, classification_updated_at = now()
             WHERE reference_id = ?
             """, referenceId);
         if (changed == 0) {
@@ -348,11 +349,13 @@ public class GeminiExerciseClassifier {
 
         String familyCode = KNOWN_FAMILIES.contains(family) ? family : null;
         db.update("""
-            UPDATE reference_classifications
-            SET ai_status = 'COMPLETED', ai_family_code = ?, ai_new_family_name = ?,
-                ai_exercise_name = ?, ai_equipment = ?, ai_confidence = ?,
-                ai_visual_evidence = ?, ai_movement_summary = ?, ai_model = ?,
-                ai_error = NULL, ai_analyzed_at = now(), updated_at = now()
+            UPDATE reference_videos
+            SET classification_ai_status = 'COMPLETED', classification_ai_family_code = ?,
+                classification_ai_new_family_name = ?, classification_ai_exercise_name = ?,
+                classification_ai_equipment = ?, classification_ai_confidence = ?,
+                classification_ai_visual_evidence = ?, classification_ai_movement_summary = ?,
+                classification_ai_model = ?, classification_ai_error = NULL,
+                classification_ai_analyzed_at = now(), classification_updated_at = now()
             WHERE reference_id = ?
             """, familyCode, "NEW".equals(family) ? newFamilyName : null,
             exerciseName, equipment, BigDecimal.valueOf(confidence),
@@ -404,8 +407,9 @@ public class GeminiExerciseClassifier {
     private void markFailed(UUID referenceId, String message) {
         try {
             db.update("""
-                UPDATE reference_classifications
-                SET ai_status = 'FAILED', ai_error = ?, ai_analyzed_at = now(), updated_at = now()
+                UPDATE reference_videos
+                SET classification_ai_status = 'FAILED', classification_ai_error = ?,
+                    classification_ai_analyzed_at = now(), classification_updated_at = now()
                 WHERE reference_id = ?
                 """, trimToNull(message, 500), referenceId);
         } catch (Exception databaseError) {

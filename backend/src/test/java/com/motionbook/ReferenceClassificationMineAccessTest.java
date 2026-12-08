@@ -40,12 +40,10 @@ class ReferenceClassificationMineAccessTest {
             "jdbc:h2:mem:classification_access_" + UUID.randomUUID() + ";DB_CLOSE_DELAY=-1",
             "sa", ""
         ));
-        db.execute("""
-            CREATE TABLE expert_qualifications (
-                member_id UUID PRIMARY KEY,
-                status VARCHAR(16) NOT NULL
-            )
-            """);
+        db.execute("CREATE TABLE members (member_id UUID PRIMARY KEY, qualification_status VARCHAR(16))");
+        for (UUID id : new UUID[] {userId, expertRoleId, adminId, otherId}) {
+            db.update("INSERT INTO members(member_id) VALUES (?)", id);
+        }
 
         MemberAuthService auth = mock(MemberAuthService.class);
         when(auth.current(userId)).thenReturn(new MemberAuthService.MemberView(userId, "user@example.com", "USER"));
@@ -94,10 +92,7 @@ class ReferenceClassificationMineAccessTest {
 
     @Test
     void inactiveUserExpertAndAdminRolesAreAllRejected() throws Exception {
-        db.update(
-            "INSERT INTO expert_qualifications(member_id, status) VALUES (?, 'REVOKED')",
-            expertRoleId
-        );
+        db.update("UPDATE members SET qualification_status='REVOKED' WHERE member_id=?", expertRoleId);
         mvc.perform(get(PATH).session(session(userId)))
             .andExpect(status().isForbidden());
         mvc.perform(get(PATH).session(session(expertRoleId)))
@@ -140,7 +135,7 @@ class ReferenceClassificationMineAccessTest {
     }
 
     private void activate(UUID memberId) {
-        db.update("INSERT INTO expert_qualifications(member_id, status) VALUES (?, 'ACTIVE')", memberId);
+        db.update("UPDATE members SET qualification_status='ACTIVE' WHERE member_id=?", memberId);
     }
 
     private MockHttpSession session(UUID memberId) {

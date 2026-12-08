@@ -51,6 +51,8 @@ class MemberProfilePostgresTest {
         assertNotNull(url);
         assertTrue(url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/motionbook_member_profile_test"));
         properties.add("spring.datasource.url", () -> url);
+        properties.add("spring.datasource.username", () -> System.getenv("MOTIONBOOK_DB_USER"));
+        properties.add("spring.datasource.password", () -> System.getenv("MOTIONBOOK_DB_PASSWORD"));
         properties.add("motionbook.upload-dir", FILES::toString);
         properties.add("motionbook.data-dir", () -> FILES.resolve("data").toString());
     }
@@ -94,7 +96,7 @@ class MemberProfilePostgresTest {
             nickname(a, candidate).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_INPUT"));
         }
         assertEquals(0L, version(a));
-        assertEquals(0, db.queryForObject("SELECT count(*) FROM expert_qualifications WHERE member_id = ?",
+        assertEquals(0, db.queryForObject("SELECT count(*) FROM members WHERE member_id = ? AND qualification_status IS NOT NULL",
             Integer.class, a.memberId));
     }
 

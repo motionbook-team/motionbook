@@ -38,10 +38,10 @@ public class ExpertQualificationService {
 
         // The UPDATE waits for a purchase's FOR SHARE lock on this row before changing it.
         var changed = db.query("""
-            UPDATE expert_qualifications
-            SET status = 'REVOKED', updated_at = GREATEST(clock_timestamp(), updated_at)
-            WHERE member_id = ? AND status = 'ACTIVE'
-            RETURNING member_id, status, updated_at
+            UPDATE members
+            SET qualification_status = 'REVOKED', qualification_updated_at = GREATEST(clock_timestamp(), qualification_updated_at)
+            WHERE member_id = ? AND qualification_status = 'ACTIVE'
+            RETURNING member_id, qualification_status AS status, qualification_updated_at AS updated_at
             """, QUALIFICATION, memberId);
         if (!changed.isEmpty()) {
             var qualification = changed.get(0);
@@ -55,8 +55,8 @@ public class ExpertQualificationService {
         }
 
         return db.query("""
-            SELECT member_id, status, updated_at FROM expert_qualifications
-            WHERE member_id = ? AND status = 'REVOKED'
+            SELECT member_id, qualification_status AS status, qualification_updated_at AS updated_at FROM members
+            WHERE member_id = ? AND qualification_status = 'REVOKED'
             """, QUALIFICATION, memberId).stream().findFirst().orElseThrow(() ->
                 new MemberAuthService.AuthFailure(HttpStatus.NOT_FOUND, "전문가 자격을 찾을 수 없습니다."));
     }

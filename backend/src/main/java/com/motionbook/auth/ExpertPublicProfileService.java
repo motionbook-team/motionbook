@@ -29,19 +29,18 @@ class ExpertPublicProfileService {
 
     // Reapproval must not restore an old publication, even if the qualification row is reused.
     private static final String VISIBLE = """
-        q.status = 'ACTIVE'
-        AND m.nickname IS NOT NULL
-        AND p.published_at >= q.granted_at
+        p.qualification_status = 'ACTIVE'
+        AND p.nickname IS NOT NULL
+        AND p.profile_published_at >= p.qualification_granted_at
         AND NOT EXISTS (
             SELECT 1 FROM expert_qualification_events e
-            WHERE e.member_id = p.member_id AND e.event_type = 'REVOKED' AND e.occurred_at >= p.published_at
+            WHERE e.member_id = p.member_id AND e.event_type = 'REVOKED'
+              AND e.occurred_at >= p.profile_published_at
         )
         """;
     private static final String FROM_PUBLIC_PROFILE = """
-        FROM expert_public_profiles p
-        JOIN members m ON m.member_id = p.member_id
-        JOIN expert_qualifications q ON q.member_id = p.member_id
-        WHERE
+        FROM members p
+        WHERE p.profile_created_at IS NOT NULL AND
         """;
 
     private final JdbcTemplate db;
@@ -57,12 +56,12 @@ class ExpertPublicProfileService {
     ExpertApplicationService.Page<Card> list(String query, int page, int size, String sort) {
         if (page < 0 || size < 1 || size > 100) throw MemberProfileFailure.invalid("페이지 값을 확인해 주세요.");
         String search = text(query, 100);
-        String order = "latest".equals(sort) ? "p.created_at DESC, p.member_id" : "lower(m.nickname), p.member_id";
+        String order = "latest".equals(sort) ? "p.profile_created_at DESC, p.member_id" : "lower(p.nickname), p.member_id";
         var rows = db.query("""
-            SELECT p.member_id, m.nickname, p.specialties, p.bio,
-                   m.profile_image_key IS NOT NULL AS has_photo
+            SELECT p.member_id, p.nickname, p.profile_specialties AS specialties,
+                   p.profile_bio AS bio, p.profile_image_key IS NOT NULL AS has_photo
             """ + FROM_PUBLIC_PROFILE + VISIBLE + """
-            AND strpos(lower(m.nickname), lower(?)) > 0
+            AND strpos(lower(p.nickname), lower(?)) > 0
             ORDER BY %s
             LIMIT ? OFFSET ?
             """.formatted(order), (row, index) -> {
@@ -74,8 +73,11 @@ class ExpertPublicProfileService {
 
     Detail detail(UUID id) {
         return db.query("""
-            SELECT m.nickname, p.specialties, p.experience_summary, p.bio, p.coaching_philosophy, p.credentials,
-                   m.profile_image_key IS NOT NULL AS has_photo
+            SELECT p.nickname, p.profile_specialties AS specialties,
+                   p.profile_experience_summary AS experience_summary, p.profile_bio AS bio,
+                   p.profile_coaching_philosophy AS coaching_philosophy,
+                   p.profile_credentials AS credentials,
+                   p.profile_image_key IS NOT NULL AS has_photo
             """ + FROM_PUBLIC_PROFILE + VISIBLE + " AND p.member_id = ?", (row, index) ->
             new Detail(id, row.getString("nickname"), specialties(row), row.getString("experience_summary"),
                 row.getString("bio"), row.getString("coaching_philosophy"), credentials(row), photoUrl(row, id)), id)
@@ -98,14 +100,25 @@ class ExpertPublicProfileService {
     OwnProfile own(UUID id) {
         return db.queryForObject("""
             SELECT m.nickname, m.profile_image_key IS NOT NULL AS has_photo,
-                   COALESCE(q.status = 'ACTIVE', FALSE) AS can_edit, p.member_id AS profile_id,
-                   p.specialties, p.experience_summary, p.bio, p.coaching_philosophy, p.credentials,
+                   COALESCE(m.qualification_status = 'ACTIVE', FALSE) AS can_edit,
+                   CASE WHEN m.profile_created_at IS NULL THEN NULL ELSE m.member_id END AS profile_id,
+                   m.profile_specialties AS specialties,
+                   m.profile_experience_summary AS experience_summary,
+                   m.profile_bio AS bio,
+                   m.profile_coaching_philosophy AS coaching_philosophy,
+                   m.profile_credentials AS credentials,
                    COALESCE((
-            """ + VISIBLE + """
+                       m.qualification_status = 'ACTIVE'
+                       AND m.nickname IS NOT NULL
+                       AND m.profile_published_at IS NOT NULL
+                       AND m.profile_published_at >= m.qualification_granted_at
+                       AND NOT EXISTS (
+                           SELECT 1 FROM expert_qualification_events e
+                           WHERE e.member_id = m.member_id AND e.event_type = 'REVOKED'
+                             AND e.occurred_at >= m.profile_published_at
+                       )
                    ), FALSE) AS published
             FROM members m
-            LEFT JOIN expert_qualifications q ON q.member_id = m.member_id
-            LEFT JOIN expert_public_profiles p ON p.member_id = m.member_id
             WHERE m.member_id = ?
             """, (row, index) -> {
                 Profile profile = row.getObject("profile_id") == null ? null
@@ -120,7 +133,7 @@ class ExpertPublicProfileService {
     public OwnProfile save(UUID id, ProfileChange input) {
         // Same qualification-row lock as seller writes. Revocation updates this row and waits for the lock.
         String status = db.query("""
-            SELECT status FROM expert_qualifications WHERE member_id = ? FOR UPDATE
+            SELECT COALESCE(qualification_status, '') FROM members WHERE member_id = ? FOR UPDATE
             """, (row, index) -> row.getString(1), id).stream().findFirst().orElse(null);
         if (!"ACTIVE".equals(status)) {
             throw new MemberProfileFailure(HttpStatus.FORBIDDEN, "EXPERT_ACTIVE_REQUIRED",

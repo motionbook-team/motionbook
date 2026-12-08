@@ -25,15 +25,24 @@ class ReferenceRegistrationRealRevocationPostgresTest {
     @BeforeAll
     static void setup() {
         String url = System.getenv("MOTIONBOOK_REGISTRATION_PG_TEST_URL");
-        assertEquals("jdbc:postgresql://127.0.0.1:55499/motionbook_registration_race_test", url);
-        var source = new DriverManagerDataSource(url, "motionbook_test", "motionbook_test");
+        assertEquals("jdbc:postgresql://127.0.0.1:55663/motionbook_registration_race_test", url);
+        var source = new DriverManagerDataSource(url, System.getenv("MOTIONBOOK_DB_USER"), System.getenv("MOTIONBOOK_DB_PASSWORD"));
         db = new JdbcTemplate(source);
         tx = new TransactionTemplate(new DataSourceTransactionManager(source));
-        db.execute("CREATE TABLE members (member_id UUID PRIMARY KEY)");
-        db.execute("CREATE TABLE expert_qualifications (member_id UUID PRIMARY KEY REFERENCES members(member_id), status VARCHAR(16) NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now())");
+        db.execute("""
+            CREATE TABLE members (
+                member_id UUID PRIMARY KEY,
+                qualification_status VARCHAR(16),
+                qualification_source VARCHAR(16),
+                qualification_application_id UUID,
+                qualification_application_status VARCHAR(16),
+                qualification_granted_at TIMESTAMPTZ,
+                qualification_updated_at TIMESTAMPTZ
+            )
+            """);
         db.execute("""
             CREATE TABLE expert_qualification_events (
-                event_id UUID PRIMARY KEY, member_id UUID NOT NULL REFERENCES expert_qualifications(member_id),
+                event_id UUID PRIMARY KEY, member_id UUID NOT NULL REFERENCES members(member_id),
                 actor_member_id UUID NOT NULL REFERENCES members(member_id),
                 event_type VARCHAR(24) NOT NULL, from_status VARCHAR(16) NOT NULL,
                 to_status VARCHAR(16) NOT NULL, reason VARCHAR(500) NOT NULL,
@@ -49,13 +58,13 @@ class ReferenceRegistrationRealRevocationPostgresTest {
                 pose_error TEXT, description VARCHAR(2000), key_points VARCHAR(1000),
                 filming_guide VARCHAR(1000), difficulty VARCHAR(40), filming_direction VARCHAR(40),
                 access_mode VARCHAR(16) DEFAULT 'FREE', publication_status VARCHAR(16) DEFAULT 'PUBLISHED',
-                created_at TIMESTAMPTZ DEFAULT now(), updated_at TIMESTAMPTZ DEFAULT now()
-            )
-            """);
-        db.execute("""
-            CREATE TABLE reference_classifications (
-                reference_id UUID PRIMARY KEY REFERENCES reference_videos(reference_id) ON DELETE CASCADE,
-                raw_exercise_name VARCHAR(80) NOT NULL
+                created_at TIMESTAMPTZ DEFAULT now(), updated_at TIMESTAMPTZ DEFAULT now(),
+                classification_raw_exercise_name VARCHAR(80),
+                classification_review_status VARCHAR(24),
+                classification_version INTEGER,
+                classification_created_at TIMESTAMPTZ,
+                classification_updated_at TIMESTAMPTZ,
+                classification_ai_status VARCHAR(24)
             )
             """);
         var catalog = new VideoCatalog(db, "unused-race-test-data");
@@ -67,10 +76,8 @@ class ReferenceRegistrationRealRevocationPostgresTest {
     @AfterAll
     static void cleanup() {
         if (db == null) return;
-        db.execute("DROP TABLE IF EXISTS reference_classifications");
         db.execute("DROP TABLE IF EXISTS reference_videos");
         db.execute("DROP TABLE IF EXISTS expert_qualification_events");
-        db.execute("DROP TABLE IF EXISTS expert_qualifications");
         db.execute("DROP TABLE IF EXISTS members");
     }
 
@@ -79,15 +86,22 @@ class ReferenceRegistrationRealRevocationPostgresTest {
         expert = UUID.randomUUID();
         admin = UUID.randomUUID();
         db.update("INSERT INTO members(member_id) VALUES (?), (?)", expert, admin);
-        db.update("INSERT INTO expert_qualifications(member_id, status) VALUES (?, 'ACTIVE')", expert);
+        db.update("""
+            UPDATE members SET qualification_status='ACTIVE', qualification_source='LEGACY_ROLE',
+                qualification_application_status='APPROVED', qualification_granted_at=now(),
+                qualification_updated_at=now() WHERE member_id=?
+            """, expert);
     }
 
     @AfterEach
     void clear() {
-        db.update("DELETE FROM reference_classifications");
         db.update("DELETE FROM reference_videos");
         db.update("DELETE FROM expert_qualification_events");
-        db.update("DELETE FROM expert_qualifications");
+        db.update("""
+            UPDATE members SET qualification_status=NULL, qualification_source=NULL,
+                qualification_application_id=NULL, qualification_application_status=NULL,
+                qualification_granted_at=NULL, qualification_updated_at=NULL
+            """);
         db.update("DELETE FROM members");
     }
 
@@ -146,7 +160,7 @@ class ReferenceRegistrationRealRevocationPostgresTest {
             pool.shutdownNow();
         }
         assertEquals(0, db.queryForObject("SELECT count(*) FROM reference_videos", Integer.class));
-        assertEquals("REVOKED", db.queryForObject("SELECT status FROM expert_qualifications WHERE member_id=?", String.class, expert));
+        assertEquals("REVOKED", db.queryForObject("SELECT qualification_status FROM members WHERE member_id=?", String.class, expert));
         assertEquals(1, db.queryForObject("SELECT count(*) FROM expert_qualification_events WHERE member_id=?", Integer.class, expert));
     }
 
@@ -178,8 +192,8 @@ class ReferenceRegistrationRealRevocationPostgresTest {
             pool.shutdownNow();
         }
         assertEquals(1, db.queryForObject("SELECT count(*) FROM reference_videos WHERE reference_id=?", Integer.class, video.referenceId()));
-        assertEquals(1, db.queryForObject("SELECT count(*) FROM reference_classifications WHERE reference_id=?", Integer.class, video.referenceId()));
-        assertEquals("REVOKED", db.queryForObject("SELECT status FROM expert_qualifications WHERE member_id=?", String.class, expert));
+        assertEquals(1, db.queryForObject("SELECT count(*) FROM reference_videos WHERE reference_id=? AND classification_raw_exercise_name IS NOT NULL", Integer.class, video.referenceId()));
+        assertEquals("REVOKED", db.queryForObject("SELECT qualification_status FROM members WHERE member_id=?", String.class, expert));
         assertEquals(1, db.queryForObject("SELECT count(*) FROM expert_qualification_events WHERE member_id=?", Integer.class, expert));
         revoke();
         assertEquals(1, db.queryForObject("SELECT count(*) FROM expert_qualification_events WHERE member_id=?", Integer.class, expert));

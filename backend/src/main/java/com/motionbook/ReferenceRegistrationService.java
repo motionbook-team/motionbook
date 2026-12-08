@@ -28,7 +28,7 @@ public class ReferenceRegistrationService {
     public void register(VideoCatalog.ReferenceVideo video, String rawName, boolean packageUpload)
         throws IOException {
         List<String> statuses = db.query("""
-            SELECT status FROM expert_qualifications WHERE member_id = ? FOR SHARE
+            SELECT qualification_status AS status FROM members WHERE member_id = ? FOR SHARE
             """, (row, index) -> row.getString("status"), video.expertId());
         if (statuses.size() != 1 || !"ACTIVE".equals(statuses.get(0))) {
             throw new ApiException(HttpStatus.CONFLICT, "전문가 자격이 취소되었거나 유효하지 않습니다.");

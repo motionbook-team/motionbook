@@ -1,0 +1,13 @@
+﻿# MotionBook final 14-table schema verification — 2026-12-08
+
+## Scope and results
+- V38 removes 11 temporary compatibility views and associated functions after application SQL was moved to the consolidated physical tables. Historical migration files V1–V37 remain unchanged in this final step.
+- Actual V37 dump restored into a dedicated test database: all 14 physical tables had identical row counts and ordered row-content MD5 fingerprints before and after V38, with zero differences. No public views or invalid constraints remained. A separate Flyway migration test passed, preserving model and observation results and testing new result storage. Prior V27-to-V37 verification: 25 logical datasets matched and 315 stored files had identical hashes.
+- Latest Surefire aggregate: 330 distinct executed backend cases, 330 passed, 0 failures, 0 errors, 0 skipped, across default and explicitly enabled PostgreSQL test runs. Default run alone: 143 passed, 118 conditional cases skipped; subsequent PostgreSQL runs executed 187 cases. Payment simulation 51/51, product-write qualification 40/40, seller/purchase concurrency 30/30. Final isolated-database safety-guard rerun: 6/6.
+- Existing production-source queries no longer reference retired relation names. The PLANK browser E2E fixture SQL was updated and syntax-checked; the full browser E2E was not rerun for V38.
+- Previous three baseline test failures were resolved by aligning test setup/expectations with already-existing application rules: virtual purchase enabled in the isolated test only; administrator package listing uses existing read permission; revoked administrator price changes still reject with HTTP 403 (correct exception class). No change to those business rules. A missing qualification now explicitly maps to NONE rather than a null stream element.
+
+## Deployment boundary
+- Keep the 25-table, 21-table and V37 backup versions. V38 code and migration must be deployed together; old SQL clients cannot query removed views. Do not run the migration by itself on a presentation or production DB.
+- Prior integration report documents frontend 406 distinct unit cases and 34 route smoke cases, and an isolated synthetic-model Studio workflow. Those are prior V37 results, not a new V38 full browser run. Real paid transactions, external Gemini calls, production-trained Studio models and large-scale performance remain outside the verified scope.
+- Final changes are a local candidate commit on codex/db-deep-consolidation-20261208; no remote push or presentation DB migration is performed in this closeout. Test logs and the before/after data fingerprints are retained in D:\academy\motionbook-db-deep-storage-20261208.

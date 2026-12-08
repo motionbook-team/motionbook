@@ -44,10 +44,10 @@ class PackageProductLockOrderTest {
         when(products.lockSellerQualification(member)).thenReturn(true);
         when(products.referenceIds(middle)).thenReturn(List.of(oldRef));
         when(db.queryForObject(contains("SELECT count(*) FROM reference_videos"),eq(Integer.class),eq(ref),eq(member))).thenReturn(1);
-        when(db.queryForObject(contains("SELECT count(*) FROM video_packages"),eq(Integer.class),eq(middle),eq(member))).thenReturn(1);
+        when(db.queryForObject(contains("SELECT count(*) FROM products"),eq(Integer.class),eq(middle),eq(member))).thenReturn(1);
         when(db.queryForObject(contains("SELECT count(*) FROM purchases"),eq(Integer.class),eq(middle))).thenReturn(0);
         doReturn(List.of(new CommerceService.PackageView(middle,member,"Package","",1000,"DRAFT",List.of(),false)))
-            .when(db).query(contains("FROM video_packages WHERE package_id"),any(RowMapper.class),any(UUID.class));
+            .when(db).query(contains("FROM products WHERE product_id"),any(RowMapper.class),any(UUID.class));
         var service=new CommerceService(db,current,access,products);
         var body=new CommerceService.PackageRequest("Package","",1000,List.of(ref));
         if(update) service.update(middle,body,request); else service.create(body,request);

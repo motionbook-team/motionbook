@@ -74,18 +74,19 @@ public class ExerciseVectorService {
     @PostConstruct
     void recoverInterrupted() {
         db.update("""
-            UPDATE reference_motion_embeddings
-            SET embedding_status = 'FAILED',
-                error_message = '서버가 재시작되어 벡터 생성을 다시 요청해야 합니다.',
-                updated_at = now()
-            WHERE embedding_status = 'PROCESSING'
+            UPDATE reference_videos
+            SET vector_embedding_status = 'FAILED',
+                vector_error_message = '서버가 재시작되어 벡터 생성을 다시 요청해야 합니다.',
+                vector_updated_at = now()
+            WHERE vector_embedding_status = 'PROCESSING'
             """);
     }
 
     public SimilarityView view(UUID referenceId) {
         List<SimilarityView> existing = db.query("""
-            SELECT embedding_status, error_message, source_kind, embedding_model
-            FROM reference_motion_embeddings WHERE reference_id = ?
+            SELECT vector_embedding_status AS embedding_status, vector_error_message AS error_message,
+                   vector_source_kind AS source_kind, vector_embedding_model AS embedding_model
+            FROM reference_videos WHERE reference_id = ?
             """, (rs, row) -> new SimilarityView(
                 rs.getString(1), rs.getString(2), rs.getString(3),
                 rs.getString(4), List.of()), referenceId);
@@ -99,20 +100,20 @@ public class ExerciseVectorService {
     /** Retrieval-only. The query vector may be unreviewed; results never may be. */
     public List<SimilarCase> findClassified(UUID referenceId) {
         return db.query("""
-            SELECT candidate.reference_id, rv.title, c.display_name, c.family_code,
+            SELECT candidate.reference_id, candidate.title,
+                   candidate.classification_display_name AS display_name,
+                   candidate.classification_family_code AS family_code,
                    GREATEST(-1.0, LEAST(1.0,
-                       1.0 - (candidate.embedding <=> query.embedding))) AS similarity,
-                   candidate.source_kind
-            FROM reference_motion_embeddings query
-            JOIN reference_motion_embeddings candidate
+                       1.0 - (candidate.vector_embedding <=> query.vector_embedding))) AS similarity,
+                   candidate.vector_source_kind AS source_kind
+            FROM reference_videos query
+            JOIN reference_videos candidate
               ON candidate.reference_id <> query.reference_id
-             AND candidate.embedding_model = query.embedding_model
-             AND candidate.embedding_status = 'READY'
-            JOIN reference_classifications c ON c.reference_id = candidate.reference_id
-            JOIN reference_videos rv ON rv.reference_id = candidate.reference_id
-            WHERE query.reference_id = ? AND query.embedding_status = 'READY'
-              AND c.review_status = 'CLASSIFIED' AND rv.hidden = FALSE
-            ORDER BY candidate.embedding <=> query.embedding
+             AND candidate.vector_embedding_model = query.vector_embedding_model
+             AND candidate.vector_embedding_status = 'READY'
+            WHERE query.reference_id = ? AND query.vector_embedding_status = 'READY'
+              AND candidate.classification_review_status = 'CLASSIFIED' AND candidate.hidden = FALSE
+            ORDER BY candidate.vector_embedding <=> query.vector_embedding
             LIMIT 5
             """, (rs, row) -> new SimilarCase(
                 rs.getObject("reference_id", UUID.class),
@@ -182,7 +183,7 @@ public class ExerciseVectorService {
 
     private String status(UUID referenceId) {
         List<String> states = db.queryForList(
-            "SELECT embedding_status FROM reference_motion_embeddings WHERE reference_id = ?",
+            "SELECT vector_embedding_status FROM reference_videos WHERE reference_id = ?",
             String.class, referenceId);
         return states.isEmpty() ? "NOT_STARTED" : states.get(0);
     }
@@ -246,18 +247,18 @@ public class ExerciseVectorService {
             String vector = vectorLiteral(values);
 
             db.update("""
-                UPDATE reference_motion_embeddings
-                SET embedding = ?::vector, embedding_status = 'READY',
-                    embedding_model = ?, source_kind = ?, error_message = NULL,
-                    indexed_at = now(), updated_at = now()
+                UPDATE reference_videos
+                SET vector_embedding = ?::vector, vector_embedding_status = 'READY',
+                    vector_embedding_model = ?, vector_source_kind = ?, vector_error_message = NULL,
+                    vector_indexed_at = now(), vector_updated_at = now()
                 WHERE reference_id = ?
                 """, vector, model, videoMode ? "VIDEO" : "TEXT", referenceId);
         } catch (Exception error) {
             String message = error.getMessage() == null ? "임베딩 생성 실패" : error.getMessage();
             try {
                 db.update("""
-                    UPDATE reference_motion_embeddings
-                    SET embedding_status = 'FAILED', error_message = ?, updated_at = now()
+                    UPDATE reference_videos
+                    SET vector_embedding_status = 'FAILED', vector_error_message = ?, vector_updated_at = now()
                     WHERE reference_id = ?
                     """, message.substring(0, Math.min(500, message.length())), referenceId);
             } catch (Exception persist) {

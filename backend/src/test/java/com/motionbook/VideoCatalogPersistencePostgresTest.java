@@ -60,7 +60,13 @@ class VideoCatalogPersistencePostgresTest {
                 access_mode VARCHAR(16) NOT NULL DEFAULT 'FREE'
                     CHECK (access_mode IN ('FREE', 'INDIVIDUAL', 'PACKAGE_ONLY', 'BOTH')),
                 created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-                updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+                classification_raw_exercise_name VARCHAR(80),
+                classification_review_status VARCHAR(24),
+                classification_version INTEGER,
+                classification_created_at TIMESTAMPTZ,
+                classification_updated_at TIMESTAMPTZ,
+                classification_ai_status VARCHAR(24)
             )
             """);
         db.execute("""
@@ -69,22 +75,11 @@ class VideoCatalogPersistencePostgresTest {
                 name VARCHAR(80) NOT NULL UNIQUE
             )
             """);
-        db.execute("""
-            CREATE TABLE reference_classifications (
-                reference_id UUID PRIMARY KEY REFERENCES reference_videos(reference_id) ON DELETE CASCADE,
-                raw_exercise_name VARCHAR(80) NOT NULL,
-                family_code VARCHAR(16),
-                display_name VARCHAR(80),
-                review_status VARCHAR(24) NOT NULL DEFAULT 'PENDING',
-                ai_status VARCHAR(24) NOT NULL DEFAULT 'NOT_STARTED'
-            )
-            """);
     }
 
     @AfterEach
     void tearDown() {
         if (db != null) {
-            db.execute("DROP TABLE IF EXISTS reference_classifications");
             db.execute("DROP TABLE IF EXISTS reference_exercises");
             db.execute("DROP TABLE IF EXISTS reference_videos");
         }
@@ -191,21 +186,21 @@ class VideoCatalogPersistencePostgresTest {
 
     private int classificationCount(UUID id) {
         return db.queryForObject(
-            "SELECT COUNT(*) FROM reference_classifications WHERE reference_id = ?",
+            "SELECT COUNT(*) FROM reference_videos WHERE reference_id = ? AND classification_raw_exercise_name IS NOT NULL",
             Integer.class, id
         );
     }
 
     private String classificationStatus(UUID id) {
         return db.queryForObject(
-            "SELECT review_status FROM reference_classifications WHERE reference_id = ?",
+            "SELECT classification_review_status FROM reference_videos WHERE reference_id = ?",
             String.class, id
         );
     }
 
     private String aiStatus(UUID id) {
         return db.queryForObject(
-            "SELECT ai_status FROM reference_classifications WHERE reference_id = ?",
+            "SELECT classification_ai_status FROM reference_videos WHERE reference_id = ?",
             String.class, id
         );
     }

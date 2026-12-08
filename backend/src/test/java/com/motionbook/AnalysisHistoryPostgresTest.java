@@ -10,6 +10,8 @@ import java.sql.DriverManager;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.*;
+import org.flywaydb.core.Flyway;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.SingleConnectionDataSource;
@@ -27,6 +29,8 @@ class AnalysisHistoryPostgresTest {
         String url=System.getenv("MOTIONBOOK_HISTORY_TEST_URL");
         assertNotNull(url);
         assertTrue(url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/motionbook_history_list_test"));
+        var source = new DriverManagerDataSource(url,System.getenv("MOTIONBOOK_HISTORY_TEST_USER"),System.getenv("MOTIONBOOK_HISTORY_TEST_PASSWORD"));
+        Flyway.configure().dataSource(source).locations("classpath:db/migration").load().migrate();
         connection=DriverManager.getConnection(url,System.getenv("MOTIONBOOK_HISTORY_TEST_USER"),System.getenv("MOTIONBOOK_HISTORY_TEST_PASSWORD"));
         connection.setAutoCommit(false);
         db=new JdbcTemplate(new SingleConnectionDataSource(connection,true));

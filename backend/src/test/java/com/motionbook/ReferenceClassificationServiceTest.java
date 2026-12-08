@@ -69,6 +69,35 @@ class ReferenceClassificationServiceTest {
             }
         }
 
+        try (var statement = keeper.createStatement()) {
+            for (String definition : new String[] {
+                "classification_raw_exercise_name VARCHAR(80)",
+                "classification_family_code VARCHAR(16)",
+                "classification_display_name VARCHAR(80)",
+                "classification_review_status VARCHAR(24)",
+                "classification_review_note VARCHAR(1000)",
+                "classification_reviewed_by UUID",
+                "classification_reviewed_at TIMESTAMP WITH TIME ZONE",
+                "classification_version INTEGER",
+                "classification_created_at TIMESTAMP WITH TIME ZONE",
+                "classification_updated_at TIMESTAMP WITH TIME ZONE",
+                "classification_ai_status VARCHAR(24)",
+                "classification_ai_family_code VARCHAR(16)",
+                "classification_ai_new_family_name VARCHAR(80)",
+                "classification_ai_exercise_name VARCHAR(80)",
+                "classification_ai_equipment VARCHAR(80)",
+                "classification_ai_confidence DECIMAL(5,4)",
+                "classification_ai_visual_evidence VARCHAR(1000)",
+                "classification_ai_movement_summary VARCHAR(1500)",
+                "classification_ai_model VARCHAR(80)",
+                "classification_ai_error VARCHAR(500)",
+                "classification_ai_analyzed_at TIMESTAMP WITH TIME ZONE",
+            }) {
+                statement.execute("ALTER TABLE reference_videos ADD COLUMN " + definition);
+            }
+            statement.execute("DROP TABLE reference_classifications");
+        }
+
         classifications = new ReferenceClassificationService(
             db, new VideoCatalog(db, "data")
         );
@@ -206,12 +235,12 @@ class ReferenceClassificationServiceTest {
     void geminiSuggestionDoesNotChangeDatabaseClassification() {
         UUID id = video("맨몸 스쿼트", "READY");
         db.update("""
-            UPDATE reference_classifications
-            SET ai_status = 'COMPLETED', ai_family_code = 'SQUAT',
-                ai_exercise_name = '맨몸 스쿼트', ai_equipment = '없음',
-                ai_confidence = 0.91, ai_visual_evidence = '무릎과 골반이 함께 굽혀짐',
-                ai_movement_summary = '서 있는 자세에서 내려갔다가 다시 일어남',
-                ai_model = 'gemini-3.8-flash'
+            UPDATE reference_videos
+            SET classification_ai_status = 'COMPLETED', classification_ai_family_code = 'SQUAT',
+                classification_ai_exercise_name = '맨몸 스쿼트', classification_ai_equipment = '없음',
+                classification_ai_confidence = 0.91, classification_ai_visual_evidence = '무릎과 골반이 함께 굽혀짐',
+                classification_ai_movement_summary = '서 있는 자세에서 내려갔다가 다시 일어남',
+                classification_ai_model = 'gemini-3.8-flash'
             WHERE reference_id = ?
             """, id);
 
@@ -232,10 +261,10 @@ class ReferenceClassificationServiceTest {
     void newExerciseFamilyIsCreatedOnlyWhenAdministratorClassifies() {
         UUID id = video("바디웨이브", "READY");
         db.update("""
-            UPDATE reference_classifications
-            SET ai_status = 'COMPLETED', ai_new_family_name = '웨이브',
-                ai_exercise_name = '바디웨이브', ai_confidence = 0.84,
-                ai_model = 'gemini-3.8-flash'
+            UPDATE reference_videos
+            SET classification_ai_status = 'COMPLETED', classification_ai_new_family_name = '웨이브',
+                classification_ai_exercise_name = '바디웨이브', classification_ai_confidence = 0.84,
+                classification_ai_model = 'gemini-3.8-flash'
             WHERE reference_id = ?
             """, id);
 
@@ -297,7 +326,10 @@ class ReferenceClassificationServiceTest {
         assertNull(saved.familyCode());
         assertNull(saved.displayName());
         assertEquals(1, db.queryForObject(
-            "SELECT COUNT(*) FROM reference_classifications WHERE reference_id = ?",
+            """
+            SELECT COUNT(*) FROM reference_videos
+            WHERE reference_id = ? AND classification_raw_exercise_name IS NOT NULL
+            """,
             Integer.class, id
         ));
         assertTrue(Files.exists(tempDir.resolve("references-imported/legacy.properties")));
@@ -318,8 +350,9 @@ class ReferenceClassificationServiceTest {
             classifiedId, admin, decision("SQUAT", null, "Preserved lesson", 0)
         );
         db.update("""
-            UPDATE reference_classifications
-            SET ai_status = 'COMPLETED', ai_exercise_name = 'Preserved AI suggestion'
+            UPDATE reference_videos
+            SET classification_ai_status = 'COMPLETED',
+                classification_ai_exercise_name = 'Preserved AI suggestion'
             WHERE reference_id = ?
             """, classifiedId);
         int preservedVersion = classifications.classification(classifiedId).version();
@@ -335,7 +368,10 @@ class ReferenceClassificationServiceTest {
         assertNull(repaired.familyCode());
         assertNull(repaired.displayName());
         assertEquals(1, db.queryForObject(
-            "SELECT COUNT(*) FROM reference_classifications WHERE reference_id = ?",
+            """
+            SELECT COUNT(*) FROM reference_videos
+            WHERE reference_id = ? AND classification_raw_exercise_name IS NOT NULL
+            """,
             Integer.class, missingId
         ));
 

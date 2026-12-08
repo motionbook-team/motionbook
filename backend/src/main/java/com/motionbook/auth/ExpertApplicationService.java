@@ -251,7 +251,7 @@ public class ExpertApplicationService {
 
     private String qualification(UUID memberId) {
         return db.query("""
-            SELECT status FROM expert_qualifications WHERE member_id = ?
+            SELECT COALESCE(qualification_status, 'NONE') AS status FROM members WHERE member_id = ?
             """, (row, index) -> row.getString("status"), memberId).stream().findFirst().orElse(null);
     }
 

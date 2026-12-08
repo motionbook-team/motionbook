@@ -138,12 +138,11 @@ public class AnalysisReportService {
     private List<MemberResultAccess> memberResultAccess(UUID analysisId, UUID memberId) {
         return db.query("""
             SELECT j.status, j.analysis_mode,
-                   COALESCE(r.exercise_id, u.exercise_id) AS exercise_id,
-                   r.result_kind
+                   COALESCE(j.result_exercise_id, u.exercise_id) AS exercise_id,
+                   j.result_result_kind AS result_kind
             FROM analysis_jobs j
             JOIN user_video_uploads u ON u.upload_id = j.upload_id
-            LEFT JOIN motionbook_analysis_results r ON r.analysis_id = j.analysis_id
-            WHERE j.analysis_id = ? AND j.user_id = ?
+                WHERE j.analysis_id = ? AND j.user_id = ?
               AND j.analysis_mode IN ('COMMON_COMPARISON', 'PRECISION')
             """, (rs, row) -> new MemberResultAccess(
                 rs.getString("status"),

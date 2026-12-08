@@ -1,5 +1,7 @@
 package com.motionbook;
 
+import org.flywaydb.core.Flyway;
+
 import com.motionbook.auth.CurrentMember;
 import com.motionbook.auth.ExpertActivityAccess;
 import com.motionbook.auth.MemberAuthService;
@@ -51,6 +53,8 @@ class PurchaseApiPostgresTest {
         assertNotNull(user);
         assertNotNull(password);
         var source = new DriverManagerDataSource(url, user, password);
+        org.flywaydb.core.Flyway.configure().dataSource(source)
+            .locations("classpath:db/migration").load().migrate();
         var jdbc = new JdbcTemplate(source);
         assertEquals("motionbook_v13_test", jdbc.queryForObject("SELECT current_database()", String.class));
         assertEquals(1, jdbc.queryForObject("""
@@ -70,8 +74,11 @@ class PurchaseApiPostgresTest {
             db.update("INSERT INTO product_videos VALUES (?,?)", id, reference);
         }
         db.update("UPDATE members SET role='EXPERT' WHERE member_id=?", member);
-        db.update("INSERT INTO expert_qualifications(member_id, status, source) VALUES (?, 'ACTIVE', 'LEGACY_ROLE')",
-            member);
+        db.update("""
+            UPDATE members SET qualification_status='ACTIVE', qualification_source='LEGACY_ROLE',
+                qualification_application_status='APPROVED', qualification_granted_at=now(),
+                qualification_updated_at=now() WHERE member_id=?
+            """, member);
         db.update("""
             INSERT INTO reference_videos (reference_id,expert_id,title,price_krw,processing_status,
                 original_file_name,duration_seconds) VALUES (?,?,'판매 관리 영상',5000,'READY','managed.mp4',10)
@@ -112,7 +119,12 @@ class PurchaseApiPostgresTest {
             db.update("DELETE FROM product_videos WHERE product_id IN (?,?)", product, secondProduct);
             db.update("DELETE FROM products WHERE product_id IN (?,?)", product, secondProduct);
             db.update("DELETE FROM reference_videos WHERE reference_id IN (?,?)", reference, bundleReference);
-            db.update("DELETE FROM expert_qualifications WHERE member_id = ?", member);
+            db.update("""
+                UPDATE members SET qualification_status=NULL, qualification_source=NULL,
+                    qualification_application_id=NULL, qualification_application_status=NULL,
+                    qualification_granted_at=NULL, qualification_updated_at=NULL
+                WHERE member_id=?
+                """, member);
             db.update("DELETE FROM members WHERE member_id IN (?,?)", member, other);
         } finally {
             if (context != null) context.close();

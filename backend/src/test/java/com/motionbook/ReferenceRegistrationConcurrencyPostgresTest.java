@@ -23,13 +23,13 @@ class ReferenceRegistrationConcurrencyPostgresTest {
     @BeforeAll
     static void setup() {
         String url = System.getenv("MOTIONBOOK_REGISTRATION_PG_TEST_URL");
-        assertEquals("jdbc:postgresql://127.0.0.1:55499/motionbook_registration_race_test", url);
-        var source = new DriverManagerDataSource(url, "motionbook_test", "motionbook_test");
+        assertEquals("jdbc:postgresql://127.0.0.1:55663/motionbook_registration_race_test", url);
+        var source = new DriverManagerDataSource(url, System.getenv("MOTIONBOOK_DB_USER"), System.getenv("MOTIONBOOK_DB_PASSWORD"));
         db = new JdbcTemplate(source);
         assertEquals("motionbook_registration_race_test",
             db.queryForObject("SELECT current_database()", String.class));
         transactions = new TransactionTemplate(new DataSourceTransactionManager(source));
-        db.execute("CREATE TABLE expert_qualifications (member_id UUID PRIMARY KEY, status VARCHAR(16) NOT NULL)");
+        db.execute("CREATE TABLE members (member_id UUID PRIMARY KEY, qualification_status VARCHAR(16))");
         db.execute("""
             CREATE TABLE reference_videos (
                 reference_id UUID PRIMARY KEY, expert_id UUID NOT NULL, exercise_id VARCHAR(100),
@@ -39,13 +39,13 @@ class ReferenceRegistrationConcurrencyPostgresTest {
                 pose_error TEXT, description VARCHAR(2000), key_points VARCHAR(1000),
                 filming_guide VARCHAR(1000), difficulty VARCHAR(40), filming_direction VARCHAR(40),
                 access_mode VARCHAR(16) DEFAULT 'FREE', publication_status VARCHAR(16) DEFAULT 'PUBLISHED',
-                created_at TIMESTAMPTZ DEFAULT now(), updated_at TIMESTAMPTZ DEFAULT now()
-            )
-            """);
-        db.execute("""
-            CREATE TABLE reference_classifications (
-                reference_id UUID PRIMARY KEY REFERENCES reference_videos(reference_id) ON DELETE CASCADE,
-                raw_exercise_name VARCHAR(80) NOT NULL
+                created_at TIMESTAMPTZ DEFAULT now(), updated_at TIMESTAMPTZ DEFAULT now(),
+                classification_raw_exercise_name VARCHAR(80),
+                classification_review_status VARCHAR(24),
+                classification_version INTEGER,
+                classification_created_at TIMESTAMPTZ,
+                classification_updated_at TIMESTAMPTZ,
+                classification_ai_status VARCHAR(24)
             )
             """);
         registration = new ReferenceRegistrationService(db,
@@ -57,22 +57,20 @@ class ReferenceRegistrationConcurrencyPostgresTest {
     @AfterAll
     static void cleanup() {
         if (db == null) return;
-        db.execute("DROP TABLE IF EXISTS reference_classifications");
         db.execute("DROP TABLE IF EXISTS reference_videos");
-        db.execute("DROP TABLE IF EXISTS expert_qualifications");
+        db.execute("DROP TABLE IF EXISTS members");
     }
 
     @BeforeEach
     void seed() {
         expert = UUID.randomUUID();
-        db.update("INSERT INTO expert_qualifications(member_id, status) VALUES (?, 'ACTIVE')", expert);
+        db.update("INSERT INTO members(member_id, qualification_status) VALUES (?, 'ACTIVE')", expert);
     }
 
     @AfterEach
     void clear() {
-        db.update("DELETE FROM reference_classifications");
         db.update("DELETE FROM reference_videos");
-        db.update("DELETE FROM expert_qualifications");
+        db.update("DELETE FROM members");
     }
 
     private VideoCatalog.ReferenceVideo video() {
@@ -108,7 +106,7 @@ class ReferenceRegistrationConcurrencyPostgresTest {
         var pool = Executors.newFixedThreadPool(2);
         try {
             var revoke = pool.submit(() -> transactions.executeWithoutResult(status -> {
-                db.update("UPDATE expert_qualifications SET status='REVOKED' WHERE member_id=?", expert);
+                db.update("UPDATE members SET qualification_status='REVOKED' WHERE member_id=?", expert);
                 changed.countDown();
                 await(finishRevoke);
             }));
@@ -147,7 +145,7 @@ class ReferenceRegistrationConcurrencyPostgresTest {
             }));
             assertTrue(registered.await(10, TimeUnit.SECONDS));
             var revoke = pool.submit(() -> transactions.executeWithoutResult(status ->
-                db.update("UPDATE expert_qualifications SET status='REVOKED' WHERE member_id=?", expert)));
+                db.update("UPDATE members SET qualification_status='REVOKED' WHERE member_id=?", expert)));
             Thread.sleep(250);
             assertFalse(revoke.isDone(), "Revocation should wait for registration commit");
             finishRegistration.countDown();
@@ -160,10 +158,10 @@ class ReferenceRegistrationConcurrencyPostgresTest {
         assertEquals(1, db.queryForObject(
             "SELECT count(*) FROM reference_videos WHERE reference_id=?", Integer.class, video.referenceId()));
         assertEquals(1, db.queryForObject(
-            "SELECT count(*) FROM reference_classifications WHERE reference_id=?",
+            "SELECT count(*) FROM reference_videos WHERE reference_id=? AND classification_raw_exercise_name IS NOT NULL",
             Integer.class, video.referenceId()));
         assertEquals("REVOKED", db.queryForObject(
-            "SELECT status FROM expert_qualifications WHERE member_id=?", String.class, expert));
+            "SELECT qualification_status FROM members WHERE member_id=?", String.class, expert));
     }
 
     @Test

@@ -95,12 +95,14 @@ public class AnalysisResultFallbackConfiguration {
             );
             if ("MODEL_INFERENCE".equals(mode)) {
                 List<Map<String, Object>> modelRows = db.query("""
-                    SELECT r.analysis_id, j.reference_id, r.exercise_id, r.model_family, r.model_version,
-                           r.feature_schema, r.predicted_label, r.confidence,
-                           r.pose_quality, r.feedback_json
-                    FROM motionbook_model_results r
-                    JOIN analysis_jobs j ON j.analysis_id = r.analysis_id
-                    WHERE r.analysis_id = ? AND j.analysis_mode = 'MODEL_INFERENCE'
+                    SELECT analysis_id, reference_id, result_exercise_id AS exercise_id,
+                           result_model_family AS model_family, result_model_version AS model_version,
+                           result_feature_schema AS feature_schema, result_predicted_label AS predicted_label,
+                           result_confidence AS confidence, result_pose_quality AS pose_quality,
+                           result_feedback_json AS feedback_json
+                    FROM analysis_jobs
+                    WHERE analysis_id = ? AND analysis_mode = 'MODEL_INFERENCE'
+                      AND result_result_kind = 'MODEL_INFERENCE'
                     """, (rs, row) -> {
                     Map<String, Object> result = new LinkedHashMap<>();
                     result.put("analysisId", rs.getObject("analysis_id", UUID.class));
@@ -127,13 +129,16 @@ public class AnalysisResultFallbackConfiguration {
                 return modelRows.get(0);
             }
             List<Map<String, Object>> rows = db.query("""
-                SELECT r.analysis_id, j.reference_id, r.exercise_id, r.score, r.feedback_json,
-                       r.squat_details_json, r.result_kind, r.result_schema_version,
-                       r.algorithm_version, r.plank_details_json, r.artifacts_json,
-                       j.analysis_mode
-                FROM motionbook_analysis_results r
-                JOIN analysis_jobs j ON j.analysis_id = r.analysis_id
-                WHERE r.analysis_id = ?
+                SELECT analysis_id, reference_id, result_exercise_id AS exercise_id,
+                       result_score AS score, result_feedback_json AS feedback_json,
+                       result_squat_details_json AS squat_details_json,
+                       result_result_kind AS result_kind,
+                       result_result_schema_version AS result_schema_version,
+                       result_algorithm_version AS algorithm_version,
+                       result_plank_details_json AS plank_details_json,
+                       result_artifacts_json AS artifacts_json, analysis_mode
+                FROM analysis_jobs
+                WHERE analysis_id = ? AND result_feedback_json IS NOT NULL
                 """, (rs, row) -> {
                 Map<String, Object> result = new LinkedHashMap<>();
                 result.put("analysisId", rs.getObject("analysis_id", UUID.class));

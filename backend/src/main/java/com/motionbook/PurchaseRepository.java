@@ -12,8 +12,8 @@ import org.springframework.stereotype.Repository;
 class PurchaseRepository {
     private static final String PURCHASES = """
         SELECT p.*, COALESCE((
-            SELECT package.title FROM video_packages package
-            WHERE package.package_id = p.product_id
+            SELECT package.title FROM products package
+            WHERE package.product_id = p.product_id AND package.expert_id IS NOT NULL
         ), (
             SELECT r.title
             FROM product_videos pv JOIN reference_videos r USING (reference_id)
@@ -42,7 +42,7 @@ class PurchaseRepository {
 
     boolean lockSellerQualification(UUID sellerId) {
         return Boolean.TRUE.equals(db.query(
-            "SELECT member_id FROM expert_qualifications WHERE member_id = ? FOR SHARE",
+            "SELECT member_id FROM members WHERE member_id = ? AND qualification_status = 'ACTIVE' FOR SHARE",
             rows -> { return rows.next(); }, sellerId));
     }
 
@@ -62,11 +62,11 @@ class PurchaseRepository {
                   WHERE other.product_id = p.product_id AND other.reference_id <> pv.reference_id
               )
               AND NOT EXISTS (
-                  SELECT 1 FROM video_packages bundle WHERE bundle.package_id=p.product_id
+                  SELECT 1 FROM products bundle WHERE bundle.product_id=p.product_id AND bundle.expert_id IS NOT NULL
               )
               AND NOT EXISTS (
-                  SELECT 1 FROM video_package_items package_item
-                  WHERE package_item.reference_id=pv.reference_id
+                  SELECT 1 FROM product_videos package_item JOIN products package ON package.product_id=package_item.product_id
+                  WHERE package_item.reference_id=pv.reference_id AND package_item.sort_order IS NOT NULL AND package.expert_id IS NOT NULL
               )
               AND EXISTS (
                   SELECT 1 FROM reference_videos video
@@ -100,7 +100,7 @@ class PurchaseRepository {
                 SELECT p.product_id FROM products p
                 JOIN product_videos item USING (product_id)
                 WHERE item.reference_id=?
-                  AND NOT EXISTS (SELECT 1 FROM video_packages package WHERE package.package_id=p.product_id)
+                  AND NOT EXISTS (SELECT 1 FROM products package WHERE package.product_id=p.product_id AND package.expert_id IS NOT NULL)
                   AND (SELECT count(*) FROM product_videos member WHERE member.product_id=p.product_id)=1
                 """, (row, index) -> row.getObject("product_id", UUID.class), referenceId));
         }
@@ -120,8 +120,8 @@ class PurchaseRepository {
 
     Optional<PackageOffer> publishedPackage(UUID productId) {
         return db.query("""
-            SELECT price_krw, expert_id FROM video_packages
-            WHERE package_id=? AND publication_status='PUBLISHED' AND price_krw>0
+            SELECT price_krw, expert_id FROM products
+            WHERE product_id=? AND expert_id IS NOT NULL AND publication_status='PUBLISHED' AND price_krw>0
             """,(row,index)->new PackageOffer(row.getInt("price_krw"), row.getObject("expert_id", UUID.class)),productId)
             .stream().findFirst();
     }
@@ -130,14 +130,13 @@ class PurchaseRepository {
     boolean packageOfferAvailable(UUID packageId) {
         return Boolean.TRUE.equals(db.queryForObject("""
             SELECT EXISTS (
-                SELECT 1 FROM products product JOIN video_packages package
-                    ON package.package_id=product.product_id
-                WHERE product.product_id=? AND product.sale_active
-                    AND package.publication_status='PUBLISHED' AND package.price_krw>0
-                    AND EXISTS (SELECT 1 FROM product_videos WHERE product_id=product.product_id)
+                SELECT 1 FROM products product
+                WHERE product.product_id=? AND product.expert_id IS NOT NULL AND product.sale_active
+                    AND product.publication_status='PUBLISHED' AND product.price_krw>0
+                    AND EXISTS (SELECT 1 FROM product_videos WHERE product_id=product.product_id AND sort_order IS NOT NULL)
                     AND NOT EXISTS (
                         SELECT 1 FROM product_videos item JOIN reference_videos video USING(reference_id)
-                        WHERE item.product_id=product.product_id
+                        WHERE item.product_id=product.product_id AND item.sort_order IS NOT NULL
                             AND (video.hidden OR video.processing_status<>'READY'
                                 OR video.publication_status<>'PUBLISHED')
                     )
@@ -148,7 +147,8 @@ class PurchaseRepository {
     boolean isPackageMember(UUID referenceId) {
         return Boolean.TRUE.equals(db.queryForObject("""
             SELECT EXISTS (
-                SELECT 1 FROM video_package_items WHERE reference_id=?
+                SELECT 1 FROM product_videos item JOIN products package ON package.product_id=item.product_id
+                WHERE item.reference_id=? AND item.sort_order IS NOT NULL AND package.expert_id IS NOT NULL
             )
             """, Boolean.class, referenceId));
     }
@@ -161,7 +161,7 @@ class PurchaseRepository {
 
     boolean isPackageProduct(UUID productId) {
         return Boolean.TRUE.equals(db.queryForObject(
-            "SELECT EXISTS(SELECT 1 FROM video_packages WHERE package_id=?)",
+            "SELECT EXISTS(SELECT 1 FROM products WHERE product_id=? AND expert_id IS NOT NULL)",
             Boolean.class, productId));
     }
 

@@ -14,11 +14,11 @@ public class ReferenceFeedbackController {
  public record CommentRequest(String body){}
  @GetMapping public Map<String,Object> list(@PathVariable UUID id, HttpServletRequest request){
   references.get(id, request);
-  var reviews=db.queryForList("SELECT rating,body,updated_at FROM reference_reviews WHERE reference_id=? ORDER BY updated_at DESC",id);
-  var comments=db.queryForList("SELECT id,body,created_at FROM reference_comments WHERE reference_id=? ORDER BY created_at DESC LIMIT 100",id);
-  int likes=db.queryForObject("SELECT count(*) FROM reference_likes WHERE reference_id=?",Integer.class,id);
-  boolean liked=db.queryForObject("SELECT EXISTS(SELECT 1 FROM reference_likes WHERE reference_id=? AND user_id=?)",Boolean.class,id,DEMO_USER);
-  var mine=db.queryForList("SELECT rating,body FROM reference_reviews WHERE reference_id=? AND user_id=?",id,DEMO_USER);
+  var reviews=db.queryForList("SELECT rating,body,updated_at FROM reference_feedback WHERE reference_id=? AND kind='REVIEW' ORDER BY updated_at DESC",id);
+  var comments=db.queryForList("SELECT comment_id AS id,body,created_at FROM reference_feedback WHERE reference_id=? AND kind='COMMENT' ORDER BY created_at DESC LIMIT 100",id);
+  int likes=db.queryForObject("SELECT count(*) FROM reference_feedback WHERE reference_id=? AND kind='LIKE'",Integer.class,id);
+  boolean liked=db.queryForObject("SELECT EXISTS(SELECT 1 FROM reference_feedback WHERE reference_id=? AND user_id=? AND kind='LIKE')",Boolean.class,id,DEMO_USER);
+  var mine=db.queryForList("SELECT rating,body FROM reference_feedback WHERE reference_id=? AND user_id=? AND kind='REVIEW'",id,DEMO_USER);
   double average=reviews.stream().mapToInt(v->((Number)v.get("rating")).intValue()).average().orElse(0);
   return Map.of("reviews",reviews,"comments",comments,"likes",likes,"liked",liked,"averageRating",average,"myReview",mine.isEmpty()?Map.of():mine.get(0),"demoMode",true);
  }

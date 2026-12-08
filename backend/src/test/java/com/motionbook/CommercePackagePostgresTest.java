@@ -31,6 +31,8 @@ class CommercePackagePostgresTest {
         assertTrue(url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/motionbook_merge_check(?:\\?.*)?"));
         var source = new DriverManagerDataSource(url,
             System.getenv("MOTIONBOOK_DB_USER"), System.getenv("MOTIONBOOK_DB_PASSWORD"));
+        org.flywaydb.core.Flyway.configure().dataSource(source)
+            .locations("classpath:db/migration").load().migrate();
         db = new JdbcTemplate(source);
         assertEquals("motionbook_merge_check",
             db.queryForObject("SELECT current_database()", String.class));
@@ -52,8 +54,11 @@ class CommercePackagePostgresTest {
                 id, id + "@example.invalid", "integration-only",
                 id.equals(expert) ? "EXPERT" : "USER");
         }
-        db.update("INSERT INTO expert_qualifications(member_id, status, source) VALUES (?, 'ACTIVE', 'LEGACY_ROLE')",
-            expert);
+        db.update("""
+            UPDATE members SET qualification_status='ACTIVE', qualification_source='LEGACY_ROLE',
+                qualification_application_status='APPROVED', qualification_granted_at=now(),
+                qualification_updated_at=now() WHERE member_id=?
+            """, expert);
         references = List.of(UUID.randomUUID(), UUID.randomUUID());
         for (UUID id : references) {
             db.update("""
@@ -166,12 +171,16 @@ class CommercePackagePostgresTest {
         if (packageId != null) {
             db.update("DELETE FROM purchases WHERE product_id=?", packageId);
             db.update("DELETE FROM product_videos WHERE product_id=?", packageId);
-            db.update("DELETE FROM video_packages WHERE package_id=?", packageId);
             db.update("DELETE FROM products WHERE product_id=?", packageId);
         }
         if (references != null)
             for (UUID id : references) db.update("DELETE FROM reference_videos WHERE reference_id=?", id);
-        db.update("DELETE FROM expert_qualifications WHERE member_id=?", expert);
+db.update("""
+            UPDATE members SET qualification_status=NULL, qualification_source=NULL,
+                qualification_application_id=NULL, qualification_application_status=NULL,
+                qualification_granted_at=NULL, qualification_updated_at=NULL
+            WHERE member_id=?
+            """, expert);
         for (UUID id : List.of(expert, buyer, other))
             if (id != null) db.update("DELETE FROM members WHERE member_id=?", id);
     }

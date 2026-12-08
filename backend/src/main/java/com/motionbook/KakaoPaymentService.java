@@ -310,7 +310,7 @@ class KakaoPaymentService {
         } else {
             var offer=products.publishedPackage(product).orElseThrow(()->conflict("현재 구매할 수 없는 패키지입니다."));
             seller=offer.expertId(); amount=offer.priceKrw();
-            name=db.queryForObject("SELECT title FROM video_packages WHERE package_id=?",String.class,product);
+            name=db.queryForObject("SELECT title FROM products WHERE product_id=? AND expert_id IS NOT NULL",String.class,product);
             for (UUID reference:references) {
                 var video=videos.require(reference);
                 if (video.hidden() || !"READY".equals(video.processingStatus()) || !"PUBLISHED".equals(video.publicationStatus()))
@@ -318,7 +318,7 @@ class KakaoPaymentService {
             }
         }
         if (!products.lockSellerQualification(seller) || !expert.hasActiveQualification(seller)) throw conflict("판매자의 ACTIVE 자격이 필요합니다.");
-        String composition="PACKAGE".equals(type)?db.query("SELECT reference_id,sort_order FROM video_package_items WHERE package_id=? ORDER BY sort_order,reference_id",
+        String composition="PACKAGE".equals(type)?db.query("SELECT reference_id,sort_order FROM product_videos WHERE product_id=? AND sort_order IS NOT NULL ORDER BY sort_order,reference_id",
             (r,n)->r.getString("reference_id")+":"+r.getInt("sort_order"),product).toString():references.toString();
         String snapshot=type+":"+seller+":"+amount+":"+references+":"+composition;
         return new Quote(seller,amount,snapshot,name.substring(0,Math.min(name.length(),100)));

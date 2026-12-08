@@ -120,14 +120,14 @@ public class CommerceService {
 
     public boolean isPackageMember(UUID referenceId) {
         Integer count = db.queryForObject(
-            "SELECT count(*) FROM video_package_items WHERE reference_id=?",
+            "SELECT count(*) FROM product_videos item JOIN products package ON package.product_id=item.product_id WHERE item.reference_id=? AND item.sort_order IS NOT NULL AND package.expert_id IS NOT NULL",
             Integer.class, referenceId);
         return count != null && count > 0;
     }
 
     public Set<UUID> packageReferenceIds() {
         return new HashSet<>(db.query(
-            "SELECT DISTINCT reference_id FROM video_package_items",
+            "SELECT DISTINCT item.reference_id FROM product_videos item JOIN products package ON package.product_id=item.product_id WHERE item.sort_order IS NOT NULL AND package.expert_id IS NOT NULL",
             (rs, row) -> rs.getObject(1, UUID.class)));
     }
 
@@ -162,7 +162,7 @@ public class CommerceService {
 
     public void ensureVideoDeletable(UUID id) {
         Integer refs = db.queryForObject(
-            "SELECT count(*) FROM video_package_items WHERE reference_id=?", Integer.class, id);
+            "SELECT count(*) FROM product_videos item JOIN products package ON package.product_id=item.product_id WHERE item.reference_id=? AND item.sort_order IS NOT NULL AND package.expert_id IS NOT NULL", Integer.class, id);
         if ((refs != null && refs > 0) || hasPurchaseGrants(id))
             throw error(HttpStatus.CONFLICT, "패키지에 포함되거나 구매된 영상은 삭제할 수 없습니다. 판매를 중단해 주세요.");
     }
@@ -181,8 +181,8 @@ public class CommerceService {
 
     public List<PackageView> publicPackages(UUID expertId) {
         String sql = expertId == null
-            ? "SELECT package_id FROM video_packages WHERE publication_status='PUBLISHED' ORDER BY created_at DESC"
-            : "SELECT package_id FROM video_packages WHERE publication_status='PUBLISHED' AND expert_id=? ORDER BY created_at DESC";
+            ? "SELECT product_id FROM products WHERE expert_id IS NOT NULL AND publication_status='PUBLISHED' ORDER BY package_created_at DESC"
+            : "SELECT product_id FROM products WHERE expert_id IS NOT NULL AND publication_status='PUBLISHED' AND expert_id=? ORDER BY package_created_at DESC";
         List<UUID> ids = expertId == null
             ? db.query(sql, (rs,n)->rs.getObject(1, UUID.class))
             : db.query(sql, (rs,n)->rs.getObject(1, UUID.class), expertId);
@@ -192,9 +192,9 @@ public class CommerceService {
     public List<PackageView> myPackages(HttpServletRequest request) {
         UUID owner = expert(request);
         List<UUID> ids = isAdmin(request)
-            ? db.query("SELECT package_id FROM video_packages ORDER BY created_at DESC",
+            ? db.query("SELECT product_id FROM products WHERE expert_id IS NOT NULL ORDER BY package_created_at DESC",
                 (rs,n)->(UUID)rs.getObject(1))
-            : db.query("SELECT package_id FROM video_packages WHERE expert_id=? ORDER BY created_at DESC",
+            : db.query("SELECT product_id FROM products WHERE expert_id IS NOT NULL AND expert_id=? ORDER BY package_created_at DESC",
                 (rs,n)->(UUID)rs.getObject(1), owner);
         return ids.stream().map(this::loadPackage).toList();
     }
@@ -210,8 +210,8 @@ public class CommerceService {
 
     private PackageView loadPackage(UUID id) {
         List<PackageView> results = db.query("""
-            SELECT package_id,expert_id,title,description,price_krw,publication_status
-            FROM video_packages WHERE package_id=?
+            SELECT product_id AS package_id,expert_id,title,description,price_krw,publication_status
+            FROM products WHERE product_id=? AND expert_id IS NOT NULL
             """, (rs,n)->new PackageView(
                 rs.getObject("package_id",UUID.class), rs.getObject("expert_id",UUID.class),
                 rs.getString("title"), rs.getString("description"),rs.getInt("price_krw"),
@@ -220,8 +220,9 @@ public class CommerceService {
         PackageView p = results.get(0);
         List<VideoItem> videos = db.query("""
             SELECT v.reference_id,v.title,v.processing_status,v.filming_direction,i.sort_order
-            FROM video_package_items i JOIN reference_videos v ON v.reference_id=i.reference_id
-            WHERE i.package_id=? ORDER BY i.sort_order
+            FROM product_videos i JOIN products p ON p.product_id=i.product_id AND p.expert_id IS NOT NULL
+            JOIN reference_videos v ON v.reference_id=i.reference_id
+            WHERE i.product_id=? AND i.sort_order IS NOT NULL ORDER BY i.sort_order
             """,(rs,n)->new VideoItem(rs.getObject("reference_id",UUID.class),
                 rs.getString("title"),rs.getString("processing_status"),
                 rs.getString("filming_direction"),rs.getInt("sort_order")),id);
@@ -283,8 +284,8 @@ public class CommerceService {
         if (hasActivePurchase(id))
             throw error(HttpStatus.CONFLICT,"판매된 패키지의 구성은 변경할 수 없습니다. 새 패키지를 만들어 주세요.");
         List<UUID> previousVideoIds = db.query("""
-            SELECT reference_id FROM video_package_items
-            WHERE package_id=? ORDER BY sort_order
+            SELECT reference_id FROM product_videos
+            WHERE product_id=? AND sort_order IS NOT NULL ORDER BY sort_order
             """, (rs,n)->rs.getObject(1,UUID.class), id);
         boolean sameVideoIds = previousVideoIds.equals(body.referenceIds());
         db.update("""
@@ -317,8 +318,8 @@ public class CommerceService {
                     WHERE item.product_id=product.product_id AND item.reference_id=?
                 )
                 AND NOT EXISTS (
-                    SELECT 1 FROM video_packages package
-                    WHERE package.package_id=product.product_id
+                    SELECT 1 FROM products package
+                    WHERE package.product_id=product.product_id AND package.expert_id IS NOT NULL
                 )
                 AND (
                     SELECT count(*) FROM product_videos item
@@ -332,8 +333,8 @@ public class CommerceService {
     private void syncPackageSale(UUID id) {
         db.update("""
             UPDATE products SET sale_active=EXISTS(
-                SELECT 1 FROM video_packages
-                WHERE package_id=? AND publication_status='PUBLISHED' AND price_krw>0
+                SELECT 1 FROM products
+                WHERE product_id=? AND expert_id IS NOT NULL AND publication_status='PUBLISHED' AND price_krw>0
             ) WHERE product_id=?
             """,id,id);
     }
@@ -386,10 +387,10 @@ public class CommerceService {
     private void requirePackageOwner(UUID id,HttpServletRequest request) {
         UUID owner=expert(request);
         Integer count=isAdmin(request)
-            ? db.queryForObject("SELECT count(*) FROM video_packages WHERE package_id=?",
+            ? db.queryForObject("SELECT count(*) FROM products WHERE product_id=? AND expert_id IS NOT NULL",
                 Integer.class,id)
             : db.queryForObject(
-                "SELECT count(*) FROM video_packages WHERE package_id=? AND expert_id=?",
+                "SELECT count(*) FROM products WHERE product_id=? AND expert_id IS NOT NULL AND expert_id=?",
                 Integer.class,id,owner);
         if(count==null || count==0) throw error(HttpStatus.FORBIDDEN,"본인 패키지만 관리할 수 있습니다.");
     }
@@ -462,8 +463,8 @@ public class CommerceService {
             WHERE publication_status='PUBLISHED' AND processing_status='READY' AND hidden=false
               AND access_mode <> 'PACKAGE_ONLY'
               AND NOT EXISTS (
-                  SELECT 1 FROM video_package_items item
-                  WHERE item.reference_id=reference_videos.reference_id
+                  SELECT 1 FROM product_videos item JOIN products package ON package.product_id=item.product_id
+                  WHERE item.reference_id=reference_videos.reference_id AND item.sort_order IS NOT NULL AND package.expert_id IS NOT NULL
               )
             """, (rs,n)->{
                 UUID id = rs.getObject("reference_id",UUID.class);
@@ -483,10 +484,10 @@ public class CommerceService {
         UUID member=optionalMember(request);
         boolean allowed=free || isAdmin(request) || (member!=null && hasGrant(id,member));
         List<UUID> packages=db.query("""
-            SELECT p.package_id FROM video_packages p
-             JOIN video_package_items i ON i.package_id=p.package_id
-            WHERE i.reference_id=? AND p.publication_status='PUBLISHED'
-            ORDER BY p.created_at DESC
+            SELECT p.product_id FROM products p
+             JOIN product_videos i ON i.product_id=p.product_id AND i.sort_order IS NOT NULL
+            WHERE i.reference_id=? AND p.expert_id IS NOT NULL AND p.publication_status='PUBLISHED'
+            ORDER BY p.package_created_at DESC
             """,(rs,n)->rs.getObject(1,UUID.class),id);
         return new VideoAccess(allowed,free,
             !packageMember
@@ -508,10 +509,10 @@ public class CommerceService {
         try {
             row = db.queryForMap("""
                 SELECT p.expert_id,p.price_krw,p.publication_status,v.processing_status,v.hidden
-                FROM video_packages p
-                JOIN video_package_items i ON i.package_id=p.package_id
+                FROM products p
+                JOIN product_videos i ON i.product_id=p.product_id AND i.sort_order IS NOT NULL
                 JOIN reference_videos v ON v.reference_id=i.reference_id
-                WHERE p.package_id=? AND i.reference_id=?
+                WHERE p.product_id=? AND p.expert_id IS NOT NULL AND i.reference_id=?
                 """, packageId, videoId);
         } catch (org.springframework.dao.EmptyResultDataAccessException missing) {
             throw error(HttpStatus.NOT_FOUND, "패키지에 포함된 영상이 아닙니다.");
@@ -555,14 +556,14 @@ public class CommerceService {
             """;
         String sql="""
             SELECT p.purchase_id,p.product_id,p.amount_krw,p.status,p.purchased_at,
-                CASE WHEN pk.package_id IS NOT NULL THEN 'PACKAGE' ELSE 'VIDEO' END AS product_type,
+                CASE WHEN pk.product_id IS NOT NULL THEN 'PACKAGE' ELSE 'VIDEO' END AS product_type,
                 COALESCE(pk.title,(
                     SELECT video.title FROM product_videos pv
                     JOIN reference_videos video ON video.reference_id=pv.reference_id
                     WHERE pv.product_id=p.product_id LIMIT 1
                 )) AS product_title
             FROM purchases p
-            LEFT JOIN video_packages pk ON pk.package_id=p.product_id
+            LEFT JOIN products pk ON pk.product_id=p.product_id AND pk.expert_id IS NOT NULL
             """+accessFilter+" ORDER BY p.purchased_at DESC";
         var mapper=(org.springframework.jdbc.core.RowMapper<SaleView>)(rs,n)->new SaleView(
             rs.getObject("purchase_id",UUID.class),rs.getString("product_type"),
@@ -581,7 +582,7 @@ public class CommerceService {
             """,(rs,n)->{
                 UUID productId=rs.getObject("product_id",UUID.class);
                 boolean isPackage=Boolean.TRUE.equals(db.queryForObject(
-                    "SELECT EXISTS(SELECT 1 FROM video_packages WHERE package_id=?)",
+                    "SELECT EXISTS(SELECT 1 FROM products WHERE product_id=? AND expert_id IS NOT NULL)",
                     Boolean.class,productId));
                 List<UUID> references=db.query(
                     "SELECT reference_id FROM product_videos WHERE product_id=?",

@@ -78,10 +78,6 @@ class CommercePackageContentUnitTest {
             )
             """);
         db.execute("""
-            CREATE VIEW video_packages AS SELECT product_id AS package_id,expert_id,title,description,price_krw,publication_status,package_created_at AS created_at,package_updated_at AS updated_at FROM products WHERE expert_id IS NOT NULL""");
-        db.execute("""
-            CREATE VIEW video_package_items AS SELECT pv.product_id AS package_id,pv.reference_id,pv.sort_order FROM product_videos pv JOIN video_packages p ON p.package_id=pv.product_id WHERE pv.sort_order IS NOT NULL""");
-        db.execute("""
             CREATE TABLE purchases (
                 purchase_id UUID PRIMARY KEY,
                 member_id UUID NOT NULL,
@@ -265,7 +261,7 @@ class CommercePackageContentUnitTest {
         assertFalse(commerce.access(reference, request).individuallyPurchasable());
         assertThrows(ApiException.class, () -> purchases.lookupByReference(reference));
         assertEquals(draft.packageId(), db.queryForObject(
-            "SELECT package_id FROM video_package_items WHERE reference_id=?",
+            "SELECT product_id FROM product_videos WHERE reference_id=? AND sort_order IS NOT NULL",
             UUID.class, reference));
     }
 }

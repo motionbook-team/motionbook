@@ -182,19 +182,17 @@ public class VideoCatalog {
     private void ensureClassification(UUID referenceId) {
         try {
             db.update("""
-                INSERT INTO reference_classifications
-                    (reference_id, raw_exercise_name, review_status, ai_status)
-                SELECT v.reference_id,
-                       LEFT(COALESCE(e.name, NULLIF(TRIM(v.exercise_id), ''),
-                                     NULLIF(TRIM(v.title), ''), '미분류'), 80),
-                       'PENDING', 'NOT_STARTED'
-                FROM reference_videos v
-                LEFT JOIN reference_exercises e ON e.exercise_id = v.exercise_id
+                UPDATE reference_videos v
+                SET classification_raw_exercise_name = LEFT(COALESCE(
+                        (SELECT e.name FROM reference_exercises e WHERE e.exercise_id = v.exercise_id),
+                        NULLIF(TRIM(v.exercise_id), ''), NULLIF(TRIM(v.title), ''), '미분류'), 80),
+                    classification_review_status = 'PENDING',
+                    classification_ai_status = 'NOT_STARTED',
+                    classification_version = 0,
+                    classification_created_at = now(),
+                    classification_updated_at = now()
                 WHERE v.reference_id = ?
-                  AND NOT EXISTS (
-                      SELECT 1 FROM reference_classifications c
-                      WHERE c.reference_id = v.reference_id
-                  )
+                  AND v.classification_raw_exercise_name IS NULL
                 """, referenceId);
         } catch (DuplicateKeyException concurrentInsert) {
             // Another importer created the classification row concurrently.
@@ -203,19 +201,16 @@ public class VideoCatalog {
 
     private void backfillMissingClassifications() {
         String sql = """
-            INSERT INTO reference_classifications
-                (reference_id, raw_exercise_name, review_status, ai_status)
-            SELECT v.reference_id,
-                   LEFT(COALESCE(e.name, NULLIF(TRIM(v.exercise_id), ''),
-                                 NULLIF(TRIM(v.title), ''), '미분류'), 80),
-                   'PENDING', 'NOT_STARTED'
-            FROM reference_videos v
-            LEFT JOIN reference_exercises e ON e.exercise_id = v.exercise_id
-            WHERE NOT EXISTS (
-                SELECT 1
-                FROM reference_classifications c
-                WHERE c.reference_id = v.reference_id
-            )
+            UPDATE reference_videos v
+            SET classification_raw_exercise_name = LEFT(COALESCE(
+                    (SELECT e.name FROM reference_exercises e WHERE e.exercise_id = v.exercise_id),
+                    NULLIF(TRIM(v.exercise_id), ''), NULLIF(TRIM(v.title), ''), '미분류'), 80),
+                classification_review_status = 'PENDING',
+                classification_ai_status = 'NOT_STARTED',
+                classification_version = 0,
+                classification_created_at = now(),
+                classification_updated_at = now()
+            WHERE v.classification_raw_exercise_name IS NULL
             """;
         try {
             db.update(sql);

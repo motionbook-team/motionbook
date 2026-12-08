@@ -51,9 +51,14 @@ public class ReferenceClassificationService {
     @Transactional
     public void register(UUID referenceId, String rawName) {
         db.update("""
-            INSERT INTO reference_classifications (reference_id, raw_exercise_name)
-            VALUES (?, ?)
-            """, referenceId, normalize(rawName));
+            UPDATE reference_videos
+            SET classification_raw_exercise_name = ?, classification_review_status = 'PENDING',
+                classification_version = COALESCE(classification_version, 0),
+                classification_created_at = COALESCE(classification_created_at, now()),
+                classification_updated_at = now(),
+                classification_ai_status = COALESCE(classification_ai_status, 'NOT_STARTED')
+            WHERE reference_id = ? AND classification_raw_exercise_name IS NULL
+            """, normalize(rawName), referenceId);
     }
 
     @Transactional
@@ -62,14 +67,17 @@ public class ReferenceClassificationService {
         String name = rawName == null ? before.rawExerciseName() : normalize(rawName);
 
         db.update("""
-            UPDATE reference_classifications
-            SET raw_exercise_name = ?, family_code = NULL, display_name = NULL,
-                review_status = 'PENDING', review_note = NULL, reviewed_by = NULL,
-                reviewed_at = NULL, version = version + 1,
-                ai_status = 'NOT_STARTED', ai_family_code = NULL, ai_new_family_name = NULL,
-                ai_exercise_name = NULL, ai_equipment = NULL, ai_confidence = NULL,
-                ai_visual_evidence = NULL, ai_movement_summary = NULL, ai_model = NULL,
-                ai_error = NULL, ai_analyzed_at = NULL, updated_at = now()
+            UPDATE reference_videos
+            SET classification_raw_exercise_name = ?, classification_family_code = NULL,
+                classification_display_name = NULL, classification_review_status = 'PENDING',
+                classification_review_note = NULL, classification_reviewed_by = NULL,
+                classification_reviewed_at = NULL, classification_version = classification_version + 1,
+                classification_ai_status = 'NOT_STARTED', classification_ai_family_code = NULL,
+                classification_ai_new_family_name = NULL, classification_ai_exercise_name = NULL,
+                classification_ai_equipment = NULL, classification_ai_confidence = NULL,
+                classification_ai_visual_evidence = NULL, classification_ai_movement_summary = NULL,
+                classification_ai_model = NULL, classification_ai_error = NULL,
+                classification_ai_analyzed_at = NULL, classification_updated_at = now()
             WHERE reference_id = ?
             """, name, referenceId);
         db.update(
@@ -88,20 +96,33 @@ public class ReferenceClassificationService {
 
     public boolean classified(UUID referenceId) {
         Integer count = db.queryForObject("""
-            SELECT COUNT(*) FROM reference_classifications
-            WHERE reference_id = ? AND review_status = 'CLASSIFIED'
+            SELECT COUNT(*) FROM reference_videos
+            WHERE reference_id = ? AND classification_review_status = 'CLASSIFIED'
             """, Integer.class, referenceId);
         return count != null && count > 0;
     }
 
     private List<Classification> findClassifications(UUID referenceId) {
         return db.query("""
-            SELECT reference_id, raw_exercise_name, family_code, display_name,
-                   review_status, review_note, reviewed_by, version,
-                   ai_status, ai_family_code, ai_new_family_name, ai_exercise_name,
-                   ai_equipment, ai_confidence, ai_visual_evidence, ai_movement_summary,
-                   ai_model, ai_error
-            FROM reference_classifications WHERE reference_id = ?
+            SELECT reference_id, classification_raw_exercise_name AS raw_exercise_name,
+                   classification_family_code AS family_code,
+                   classification_display_name AS display_name,
+                   classification_review_status AS review_status,
+                   classification_review_note AS review_note,
+                   classification_reviewed_by AS reviewed_by,
+                   classification_version AS version,
+                   classification_ai_status AS ai_status,
+                   classification_ai_family_code AS ai_family_code,
+                   classification_ai_new_family_name AS ai_new_family_name,
+                   classification_ai_exercise_name AS ai_exercise_name,
+                   classification_ai_equipment AS ai_equipment,
+                   classification_ai_confidence AS ai_confidence,
+                   classification_ai_visual_evidence AS ai_visual_evidence,
+                   classification_ai_movement_summary AS ai_movement_summary,
+                   classification_ai_model AS ai_model,
+                   classification_ai_error AS ai_error
+            FROM reference_videos
+            WHERE reference_id = ? AND classification_raw_exercise_name IS NOT NULL
             """, (rs, row) -> {
                 var confidence = rs.getBigDecimal("ai_confidence");
                 return new Classification(
@@ -189,12 +210,14 @@ public class ReferenceClassificationService {
         }
 
         List<Suggestion> previous = db.query("""
-            SELECT family_code, display_name FROM reference_classifications
-            WHERE review_status = 'CLASSIFIED'
-              AND lower(raw_exercise_name) = lower(?)
+            SELECT classification_family_code AS family_code,
+                   classification_display_name AS display_name
+            FROM reference_videos
+            WHERE classification_review_status = 'CLASSIFIED'
+              AND lower(classification_raw_exercise_name) = lower(?)
               AND reference_id <> ?
-              AND family_code IS NOT NULL
-            ORDER BY reviewed_at DESC
+              AND classification_family_code IS NOT NULL
+            ORDER BY classification_reviewed_at DESC
             LIMIT 1
             """, (rs, row) -> new Suggestion(
                 rs.getString("family_code"), null, rs.getString("display_name"),
@@ -243,11 +266,13 @@ public class ReferenceClassificationService {
         String familyCode = resolveFamily(decision.familyCode(), decision.newFamilyName());
 
         int changed = db.update("""
-            UPDATE reference_classifications
-            SET review_status = 'CLASSIFIED', family_code = ?, display_name = ?,
-                review_note = NULL, reviewed_by = ?, reviewed_at = now(),
-                updated_at = now(), version = version + 1
-            WHERE reference_id = ? AND version = ?
+            UPDATE reference_videos
+            SET classification_review_status = 'CLASSIFIED',
+                classification_family_code = ?, classification_display_name = ?,
+                classification_review_note = NULL, classification_reviewed_by = ?,
+                classification_reviewed_at = now(), classification_updated_at = now(),
+                classification_version = classification_version + 1
+            WHERE reference_id = ? AND classification_version = ?
             """, familyCode, displayName, adminId, referenceId, decision.expectedVersion());
         if (changed != 1) {
             throw new ApiException(HttpStatus.CONFLICT, "분류 정보가 변경됐습니다. 목록을 새로고침해 주세요.");

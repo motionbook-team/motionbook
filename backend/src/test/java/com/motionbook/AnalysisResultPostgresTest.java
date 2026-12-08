@@ -7,7 +7,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -18,10 +20,16 @@ import tools.jackson.databind.json.JsonMapper;
 import static org.junit.jupiter.api.Assertions.*;
 
 @EnabledIfEnvironmentVariable(named = "MOTIONBOOK_RESULT_PG_TEST", matches = "true")
-@EnabledIfEnvironmentVariable(named = "MOTIONBOOK_DB_URL", matches = "(?s).*\\S.*")
-@EnabledIfEnvironmentVariable(named = "MOTIONBOOK_DB_USER", matches = "(?s).*\\S.*")
-@EnabledIfEnvironmentVariable(named = "MOTIONBOOK_DB_PASSWORD", matches = "(?s).*\\S.*")
 class AnalysisResultPostgresTest {
+    @BeforeAll
+    static void migrateValidationDatabaseToCurrentSchema() {
+        String url = System.getenv("MOTIONBOOK_DB_URL");
+        assertEquals("jdbc:postgresql://127.0.0.1:55663/motionbook_result_test", url, "Migration requires the isolated test database");
+        var source = new org.springframework.jdbc.datasource.DriverManagerDataSource(
+            url, System.getenv("MOTIONBOOK_DB_USER"), System.getenv("MOTIONBOOK_DB_PASSWORD"));
+        Flyway.configure().dataSource(source).locations("classpath:db/migration").load().migrate();
+    }
+
     private static final Pattern LOCAL_TEST_DB = Pattern.compile(
         "jdbc:postgresql://(?:127\\.0\\.0\\.1|localhost|\\[::1\\]):([1-9][0-9]{0,4})/([a-zA-Z0-9_]+)"
     );
@@ -48,10 +56,7 @@ class AnalysisResultPostgresTest {
         db = new JdbcTemplate(new SingleConnectionDataSource(connection, true));
         assertEquals(database, db.queryForObject("SELECT current_database()", String.class));
         assertEquals(user, db.queryForObject("SELECT current_user", String.class));
-        assertEquals(37, db.queryForObject("""
-            SELECT count(*) FROM public.flyway_schema_history
-            WHERE success AND version IS NOT NULL
-            """, Integer.class));
+        assertEquals(38, db.queryForObject("SELECT max(version::int) FROM public.flyway_schema_history WHERE success", Integer.class));
 
         connection.setAutoCommit(false);
         db.update("""
@@ -77,10 +82,9 @@ class AnalysisResultPostgresTest {
                 activeConnection.rollback();
                 activeConnection.setAutoCommit(true);
                 assertEquals(0, db.queryForObject("""
-                    SELECT (SELECT count(*) FROM public.motionbook_analysis_results WHERE analysis_id = ?)
-                         + (SELECT count(*) FROM public.analysis_jobs WHERE analysis_id = ?)
+                    SELECT (SELECT count(*) FROM public.analysis_jobs WHERE analysis_id = ?)
                          + (SELECT count(*) FROM public.user_video_uploads WHERE upload_id = ?)
-                    """, Integer.class, analysisId, analysisId, uploadId));
+                    """, Integer.class, analysisId, uploadId));
             }
         }
     }
@@ -100,7 +104,7 @@ class AnalysisResultPostgresTest {
         var mapper = JsonMapper.builder().build();
         assertEquals(mapper.valueToTree(FEEDBACK),
             mapper.readTree(db.queryForObject("""
-                SELECT feedback_json FROM public.motionbook_analysis_results WHERE analysis_id = ?
+                SELECT result_feedback_json FROM public.analysis_jobs WHERE analysis_id = ?
                 """, String.class, analysisId)));
     }
 
@@ -110,7 +114,7 @@ class AnalysisResultPostgresTest {
         assertEquals(100.0, reader.find(analysisId).get("score"));
         assertFalse(reader.find(analysisId).containsKey("squatDetails"));
         assertEquals(Boolean.TRUE, db.queryForObject("""
-            SELECT squat_details_json IS NULL FROM public.motionbook_analysis_results
+            SELECT result_squat_details_json IS NULL FROM public.analysis_jobs
             WHERE analysis_id = ?
             """, Boolean.class, analysisId));
     }
@@ -142,7 +146,7 @@ class AnalysisResultPostgresTest {
         assertEquals(details, result.get("plankDetails"));
         assertEquals(artifacts, result.get("artifacts"));
         assertEquals(Boolean.TRUE, db.queryForObject("""
-            SELECT score IS NULL FROM public.motionbook_analysis_results WHERE analysis_id = ?
+            SELECT result_score IS NULL FROM public.analysis_jobs WHERE analysis_id = ?
             """, Boolean.class, analysisId));
     }
 
@@ -162,7 +166,7 @@ class AnalysisResultPostgresTest {
         assertThrows(IllegalStateException.class, () -> storage.save(payload(99, null)));
         assertEquals(87.5, reader.find(analysisId).get("score"));
         assertEquals(1, db.queryForObject("""
-            SELECT count(*) FROM public.motionbook_analysis_results WHERE analysis_id = ?
+            SELECT count(*) FROM public.analysis_jobs WHERE analysis_id = ? AND result_feedback_json IS NOT NULL
             """, Integer.class, analysisId));
     }
 

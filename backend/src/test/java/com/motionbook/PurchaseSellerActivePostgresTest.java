@@ -1,5 +1,7 @@
 package com.motionbook;
 
+import org.flywaydb.core.Flyway;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.motionbook.auth.CurrentMember;
@@ -50,6 +52,8 @@ class PurchaseSellerActivePostgresTest {
         assertFalse(url.contains(":55433/"));
         source = new DriverManagerDataSource(url, System.getenv("MOTIONBOOK_DB_USER"),
             System.getenv("MOTIONBOOK_DB_PASSWORD"));
+        org.flywaydb.core.Flyway.configure().dataSource(source)
+            .locations("classpath:db/migration").load().migrate();
         db = new JdbcTemplate(source);
         assertEquals(url.substring(url.lastIndexOf('/')+1), db.queryForObject("SELECT current_database()", String.class));
         assertEquals("read committed", db.queryForObject("SHOW default_transaction_isolation", String.class));
@@ -60,7 +64,11 @@ class PurchaseSellerActivePostgresTest {
             db.update("INSERT INTO members(member_id,email,password_hash,role) VALUES (?,?,?,'USER')",
                 id, id + "@seller-test.invalid", "fixture-only");
         }
-        db.update("INSERT INTO expert_qualifications(member_id,status,source) VALUES (?,'ACTIVE','LEGACY_ROLE')", seller);
+        db.update("""
+            UPDATE members SET qualification_status='ACTIVE', qualification_source='LEGACY_ROLE',
+                qualification_application_status='APPROVED', qualification_granted_at=now(),
+                qualification_updated_at=now() WHERE member_id=?
+            """, seller);
         db.update("""
             INSERT INTO reference_videos(reference_id,expert_id,exercise_id,title,price_krw,
                 processing_status,original_file_name,duration_seconds,publication_status,access_mode)
@@ -163,7 +171,11 @@ class PurchaseSellerActivePostgresTest {
 
     @ParameterizedTest @ValueSource(strings = {"REVOKED", "NONE"})
     void inactiveSellerDeniedForBothKindsAndNoRoleBypass(String status) {
-        if (status.equals("NONE")) db.update("DELETE FROM expert_qualifications WHERE member_id=?", seller);
+        if (status.equals("NONE")) db.update("""
+            UPDATE members SET qualification_status=NULL, qualification_source=NULL,
+                qualification_application_id=NULL, qualification_application_status=NULL,
+                qualification_granted_at=NULL, qualification_updated_at=NULL WHERE member_id=?
+            """, seller);
         else revoke();
         for (String role : List.of("USER", "EXPERT", "ADMIN")) {
             db.update("UPDATE members SET role=? WHERE member_id IN (?,?)", role, seller, buyer);
@@ -226,9 +238,13 @@ class PurchaseSellerActivePostgresTest {
     void packageChecksPackageSellerNotIncludedVideoOwner() {
         // Existing CommerceService permits ACTIVE ADMIN packages containing others' videos.
         db.update("UPDATE members SET role='ADMIN' WHERE member_id=?", other);
-        db.update("UPDATE video_packages SET expert_id=? WHERE package_id=?", other, bundle);
+        db.update("UPDATE products SET expert_id=? WHERE product_id=? AND expert_id IS NOT NULL", other, bundle);
         denied(true); // Video owner ACTIVE does not substitute for package seller qualification.
-        db.update("INSERT INTO expert_qualifications(member_id,status,source) VALUES (?,'ACTIVE','LEGACY_ROLE')", other);
+        db.update("""
+            UPDATE members SET qualification_status='ACTIVE', qualification_source='LEGACY_ROLE',
+                qualification_application_status='APPROVED', qualification_granted_at=now(),
+                qualification_updated_at=now() WHERE member_id=?
+            """, other);
         revoke();
         assertTrue(buy(true).created());
     }
@@ -290,7 +306,7 @@ class PurchaseSellerActivePostgresTest {
             assertTrue(result.created());
             assertEquals(1, count(pack ? bundle : single));
             assertTrue(purchases.entitled(buyer, pack ? packageReference : reference));
-            assertEquals("REVOKED", db.queryForObject("SELECT status FROM expert_qualifications WHERE member_id=?", String.class, seller));
+            assertEquals("REVOKED", db.queryForObject("SELECT qualification_status FROM members WHERE member_id=?", String.class, seller));
         } finally { commit.countDown(); }
     }
 
@@ -345,8 +361,12 @@ class PurchaseSellerActivePostgresTest {
 
     @ParameterizedTest @ValueSource(strings = {"ACTIVE", "REVOKED", "NONE"})
     void purchaseAvailabilityMatchesQualificationWithoutRoleBypass(String status) throws Exception {
-        if (status.equals("NONE")) db.update("DELETE FROM expert_qualifications WHERE member_id=?", seller);
-        else db.update("UPDATE expert_qualifications SET status=? WHERE member_id=?", status, seller);
+        if (status.equals("NONE")) db.update("""
+            UPDATE members SET qualification_status=NULL, qualification_source=NULL,
+                qualification_application_id=NULL, qualification_application_status=NULL,
+                qualification_granted_at=NULL, qualification_updated_at=NULL WHERE member_id=?
+            """, seller);
+        else db.update("UPDATE members SET qualification_status=?, qualification_updated_at=GREATEST(clock_timestamp(),qualification_updated_at) WHERE member_id=?", status, seller);
         for (String role : List.of("USER", "EXPERT", "ADMIN")) {
             db.update("UPDATE members SET role=? WHERE member_id=?", role, seller);
             boolean expected = status.equals("ACTIVE");
@@ -411,11 +431,16 @@ class PurchaseSellerActivePostgresTest {
         db.update("DELETE FROM purchases WHERE product_id IN (?,?)", single, bundle);
         db.update("DELETE FROM product_videos WHERE product_id IN (?,?)", single, bundle);
 
-        db.update("DELETE FROM video_packages WHERE package_id=?", bundle);
+        db.update("DELETE FROM products WHERE product_id=? AND expert_id IS NOT NULL", bundle);
         db.update("DELETE FROM products WHERE product_id IN (?,?)", single, bundle);
         db.update("DELETE FROM reference_videos WHERE reference_id IN (?,?)", reference, packageReference);
         if (revocation != null) revocation.cleanup();
-        db.update("DELETE FROM expert_qualifications WHERE member_id IN (?,?)", seller, other);
+        db.update("""
+            UPDATE members SET qualification_status=NULL, qualification_source=NULL,
+                qualification_application_id=NULL, qualification_application_status=NULL,
+                qualification_granted_at=NULL, qualification_updated_at=NULL
+            WHERE member_id IN (?,?)
+            """, seller, other);
         db.update("DELETE FROM members WHERE member_id IN (?,?,?)", seller, buyer, other);
     }
 }

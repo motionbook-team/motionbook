@@ -147,8 +147,7 @@ async function verifyReapplication(browser) {
   assert.equal(history.items.find((item) => item.applicationId === second.applicationId).status, "REJECTED");
   assert.equal(history.items.find((item) => item.applicationId === third.applicationId).status, "PENDING");
   assert.match(applicant.memberId, /^[0-9a-f-]{36}$/);
-  sql(`INSERT INTO expert_qualifications(member_id, status, source)
-    VALUES ('${applicant.memberId}', 'REVOKED', 'LEGACY_ROLE')`);
+  sql(`UPDATE members SET qualification_status='REVOKED', qualification_source='LEGACY_ROLE', qualification_application_status='APPROVED', qualification_granted_at=now(), qualification_updated_at=now() WHERE member_id='${applicant.memberId}' AND qualification_status IS NULL`);
   const revoked = await expect(await member.request.post(endpoint, { headers }), 409, "revoked application");
   assert.equal((await revoked.json()).code, "QUALIFICATION_REVOKED");
   mark("expertReapplication", { memberReapplication: 201, adminReReview: 201, memberAdminRoute: 403,
@@ -233,7 +232,7 @@ try {
     copyFileSync(reference, join(out, "uploads", "references", referenceId + ".mp4"));
     sql(`INSERT INTO members(member_id,email,password_hash,role) VALUES
       ('${sellerId}','plank-fixture-seller@example.invalid','fixture-nonlogin','EXPERT') ON CONFLICT DO NOTHING;
-      INSERT INTO expert_qualifications(member_id,status,source) VALUES ('${sellerId}','ACTIVE','LEGACY_ROLE') ON CONFLICT DO NOTHING;
+      UPDATE members SET qualification_status='ACTIVE', qualification_source='LEGACY_ROLE', qualification_application_status='APPROVED', qualification_granted_at=now(), qualification_updated_at=now() WHERE member_id='${sellerId}' AND qualification_status IS NULL;
       INSERT INTO reference_videos(reference_id,expert_id,exercise_id,title,price_krw,processing_status,original_file_name,duration_seconds,access_mode,publication_status)
       VALUES ('${referenceId}','${sellerId}','PLANK','PLANK 시연 기준 영상',2500,'READY','plank-reference.mp4',8,'INDIVIDUAL','PUBLISHED') ON CONFLICT DO NOTHING;
       INSERT INTO products(product_id,sale_active) VALUES ('${productId}',true) ON CONFLICT DO NOTHING;
@@ -254,9 +253,9 @@ try {
       analysisIds.push(noObservation.analysisId);
       mark("not-comparable", await report(page, owner, noObservation.analysisId, "NOT_COMPARABLE", "report-not-comparable.png"));
     }
-    mark("stored-results", sql(`SELECT j.status, r.result_kind, r.score IS NULL,
-      r.algorithm_version = '${firmware}' FROM analysis_jobs j JOIN motionbook_analysis_results r USING (analysis_id)
-      WHERE j.analysis_id IN ('${analysisIds.join("','")}') ORDER BY j.status;`).split("\n"));
+    mark("stored-results", sql(`SELECT j.status, j.result_result_kind, j.result_score IS NULL,
+      j.result_algorithm_version = '${firmware}' FROM analysis_jobs j WHERE j.result_feedback_json IS NOT NULL
+      AND j.analysis_id IN ('${analysisIds.join("','")}') ORDER BY j.status;`).split("\n"));
     const outsider = await browser.newContext();
     const outsiderPage = await outsider.newPage();
     await expect(await outsider.request.get(path(complete.analysisId, "plank-narrative")), 401, "anonymous");
