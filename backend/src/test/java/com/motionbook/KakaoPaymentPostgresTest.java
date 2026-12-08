@@ -39,7 +39,7 @@ class KakaoPaymentPostgresTest {
     }
     @BeforeAll static void migrateOnlyExistingClone() {
         String url=System.getenv("MOTIONBOOK_KAKAOPAY_TEST_URL");
-        assertEquals("jdbc:postgresql://127.0.0.1:55663/pr13_e2e",url);
+        assertEquals("jdbc:postgresql://127.0.0.1:55664/pr13_e2e",url);
         source=new DriverManagerDataSource(url,System.getenv("MOTIONBOOK_DB_USER"),System.getenv("MOTIONBOOK_DB_PASSWORD"));
         assertEquals("pr13_e2e",new JdbcTemplate(source).queryForObject("SELECT current_database()",String.class));
         Flyway.configure().dataSource(source).locations("filesystem:"+Path.of("src/main/resources/db/migration").toAbsolutePath()).load().migrate();
@@ -386,54 +386,32 @@ class KakaoPaymentPostgresTest {
         service.abandon(buyer,order.orderId(),gateway.state);
         assertEquals("STOP_REQUESTED",service.get(buyer,order.orderId()).recoveryReason());
     }
-    @Test void actualFlywayV20ToV21ToV22PreservesChecksumsAndData() {
-        String schema="kakao_flyway_v22_"+UUID.randomUUID().toString().replace("-","");
+    @Test void actualFlywayV11ToV14PreservesChecksumsAndData() {
+        String schema="kakao_v14_"+UUID.randomUUID().toString().replace("-","");
         String url=source.getUrl()+"?currentSchema="+schema+",public";
         String user=System.getenv("MOTIONBOOK_DB_USER"),password=System.getenv("MOTIONBOOK_DB_PASSWORD");
-        String location="filesystem:"+Path.of("src/main/resources/db/migration").toAbsolutePath();
-        var v20=Flyway.configure().dataSource(url,user,password).defaultSchema(schema).schemas(schema).locations(location).target("20").load();
-        v20.migrate();
+        var first=Flyway.configure().dataSource(url,user,password).defaultSchema(schema).schemas(schema).locations("classpath:db/migration").target("11").load();
+        assertEquals(11,first.migrate().migrationsExecuted);
         var isolated=new JdbcTemplate(new DriverManagerDataSource(url,user,password));
         UUID member=UUID.randomUUID(),order=UUID.randomUUID();
         isolated.update("INSERT INTO members(member_id,email,password_hash) VALUES (?,?,'fixture')",member,"flyway@fixture.invalid");
-        var before20=isolated.queryForList("SELECT version,checksum FROM flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank");
-        Flyway.configure().dataSource(url,user,password).defaultSchema(schema).schemas(schema).locations(location).target("21").load().migrate();
         isolated.update("INSERT INTO payment_orders(order_id,member_id,product_id,product_type,seller_id,amount_krw,snapshot,item_name,callback_state,status) VALUES (?,?,?,'SINGLE',?,1000,'snapshot','fixture',?,'RECOVERY_REQUIRED')",order,member,UUID.randomUUID(),member,UUID.randomUUID());
-        String before=isolated.queryForObject("SELECT row_to_json(p)::text FROM payment_orders p",String.class);
-        var before21=isolated.queryForList("SELECT version,checksum FROM flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank");
-        var v22=Flyway.configure().dataSource(url,user,password).defaultSchema(schema).schemas(schema).locations(location).target("22").load();
-        v22.migrate();v22.validate();
-        assertEquals(before20,isolated.queryForList("SELECT version,checksum FROM flyway_schema_history WHERE version::int<=20 ORDER BY installed_rank"));
-        assertEquals(before21,isolated.queryForList("SELECT version,checksum FROM flyway_schema_history WHERE version::int<=21 ORDER BY installed_rank"));
-        assertEquals(before21,db.queryForList("SELECT version,checksum FROM flyway_schema_history WHERE version::int<=21 ORDER BY installed_rank"));
-        assertTrue(Boolean.TRUE.equals(isolated.queryForObject("SELECT (to_jsonb(p)-'approval_send_state'-'approval_attempt_count'-'approval_token_digest'-'ready_started_at'-'ready_received_at') = ?::jsonb FROM payment_orders p",Boolean.class,before)));
-        assertEquals(1000,isolated.queryForObject("SELECT amount_krw FROM payment_orders WHERE order_id=?",Integer.class,order));
-        assertEquals("RECOVERY_REQUIRED",isolated.queryForObject("SELECT status FROM payment_orders",String.class));
-        assertEquals("POSSIBLE",isolated.queryForObject("SELECT approval_send_state FROM payment_orders",String.class));
-        assertEquals(1,isolated.queryForObject("SELECT count(*) FROM members WHERE member_id=?",Integer.class,member));
+        String before=isolated.queryForObject("SELECT row_to_json(p)::text FROM payment_orders p WHERE order_id=?",String.class,order);
+        var checksums=isolated.queryForList("SELECT version,checksum FROM flyway_schema_history WHERE success AND version IS NOT NULL ORDER BY installed_rank");
+        var last=Flyway.configure().dataSource(url,user,password).defaultSchema(schema).schemas(schema).locations("classpath:db/migration").load();
+        assertEquals(3,last.migrate().migrationsExecuted);
+        last.validate();
+        assertEquals(checksums,isolated.queryForList("SELECT version,checksum FROM flyway_schema_history WHERE version::int<=11 ORDER BY installed_rank"));
+        assertEquals(before,isolated.queryForObject("SELECT row_to_json(p)::text FROM payment_orders p WHERE order_id=?",String.class,order));
+        assertEquals(0,last.migrate().migrationsExecuted);
     }
-    @Test void v20ThroughV21AndV22PreservesAnExistingOrder() throws Exception {
-        String schema="kakao_v22_upgrade_"+UUID.randomUUID().toString().replace("-","");
-        try(var connection=source.getConnection();var statement=connection.createStatement()) {
-            statement.execute("CREATE SCHEMA "+schema);
-            statement.execute("SET search_path TO "+schema+",public");
-            var files=java.nio.file.Files.list(Path.of("src/main/resources/db/migration"));
-            try(files) {
-                for(Path path:files.sorted(Comparator.comparingInt(path->Integer.parseInt(path.getFileName().toString().split("__")[0].substring(1)))).toList()) {
-                    int version=Integer.parseInt(path.getFileName().toString().split("__")[0].substring(1));
-                    if(version<=20) statement.execute(java.nio.file.Files.readString(path));
-                }
-            }
-            statement.execute(java.nio.file.Files.readString(Path.of("src/main/resources/db/migration/V21__create_payment_orders.sql")));
-            UUID member=UUID.randomUUID(),order=UUID.randomUUID();
-            statement.execute("INSERT INTO members(member_id,email,password_hash) VALUES ('"+member+"','upgrade@fixture.invalid','fixture')");
-            statement.execute("INSERT INTO payment_orders(order_id,member_id,product_id,product_type,seller_id,amount_krw,snapshot,item_name,callback_state,status) VALUES ('"+order+"','"+member+"','"+UUID.randomUUID()+"','SINGLE','"+member+"',1000,'snapshot','fixture','"+UUID.randomUUID()+"','RECOVERY_REQUIRED')");
-            statement.execute(java.nio.file.Files.readString(Path.of("src/main/resources/db/migration/V22__payment_approval_delivery_safety.sql")));
-            try(var rows=statement.executeQuery("SELECT amount_krw,status,approval_send_state,approval_attempt_count,approval_token_digest,ready_started_at,ready_received_at FROM payment_orders")) {
-                assertTrue(rows.next());assertEquals(1000,rows.getInt(1));assertEquals("RECOVERY_REQUIRED",rows.getString(2));
-                assertEquals("POSSIBLE",rows.getString(3));assertEquals(0,rows.getInt(4));assertNull(rows.getString(5));assertNull(rows.getObject(6));assertNull(rows.getObject(7));assertFalse(rows.next());
-            }
-        } // Keep this isolated schema as migration evidence; never clean existing schemas.
+    @Test void consolidatedPaymentSchemaIncludesDeliverySafety() {
+        assertEquals(5,db.queryForObject("""
+            SELECT count(*) FROM information_schema.columns
+            WHERE table_schema='public' AND table_name='payment_orders'
+            AND column_name IN ('approval_send_state','approval_attempt_count','approval_token_digest','ready_started_at','ready_received_at')
+            """,Integer.class));
+        assertEquals(14,db.queryForObject("SELECT max(version::int) FROM flyway_schema_history WHERE success",Integer.class));
     }
     @AfterEach void cleanup() {
         if(db==null||buyer==null)return;

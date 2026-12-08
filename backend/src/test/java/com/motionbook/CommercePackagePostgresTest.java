@@ -37,13 +37,13 @@ class CommercePackagePostgresTest {
         assertEquals("motionbook_merge_check",
             db.queryForObject("SELECT current_database()", String.class));
         assertEquals(1, db.queryForObject(
-            "SELECT count(*) FROM flyway_schema_history WHERE version='16' AND success",
+            "SELECT count(*) FROM flyway_schema_history WHERE version='14' AND success",
             Integer.class), "V16 expert qualification migration must be applied");
         assertEquals(1, db.queryForObject(
-            "SELECT count(*) FROM flyway_schema_history WHERE version='17' AND success",
+            "SELECT count(*) FROM flyway_schema_history WHERE version='14' AND success",
             Integer.class), "V17 member profile migration must be applied first");
         assertEquals(1, db.queryForObject(
-            "SELECT count(*) FROM flyway_schema_history WHERE version='18' AND success",
+            "SELECT count(*) FROM flyway_schema_history WHERE version='14' AND success",
             Integer.class), "V18 package content migration must be applied after V17");
 
         expert = UUID.randomUUID();

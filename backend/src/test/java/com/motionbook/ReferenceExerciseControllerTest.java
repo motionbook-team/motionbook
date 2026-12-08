@@ -27,7 +27,7 @@ class ReferenceExerciseControllerTest {
         keeper = source.getConnection();
         ScriptUtils.executeSqlScript(
             keeper,
-            new EncodedResource(new ClassPathResource("db/migration/V9__reference_exercise_catalog.sql"), StandardCharsets.UTF_8)
+            new EncodedResource(new ClassPathResource("fixtures/reference-catalog-h2.sql"), StandardCharsets.UTF_8)
         );
         controller = new ReferenceExerciseController(new JdbcTemplate(source));
     }

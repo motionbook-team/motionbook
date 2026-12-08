@@ -58,7 +58,7 @@ class PurchaseApiPostgresTest {
         var jdbc = new JdbcTemplate(source);
         assertEquals("motionbook_v13_test", jdbc.queryForObject("SELECT current_database()", String.class));
         assertEquals(1, jdbc.queryForObject("""
-            SELECT count(*) FROM flyway_schema_history WHERE version='16' AND success
+            SELECT count(*) FROM flyway_schema_history WHERE version='14' AND success
             """, Integer.class));
         db = jdbc;
         for (UUID id : new UUID[] {member, other}) {

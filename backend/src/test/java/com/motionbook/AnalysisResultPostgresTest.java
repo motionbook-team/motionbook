@@ -24,7 +24,7 @@ class AnalysisResultPostgresTest {
     @BeforeAll
     static void migrateValidationDatabaseToCurrentSchema() {
         String url = System.getenv("MOTIONBOOK_DB_URL");
-        assertEquals("jdbc:postgresql://127.0.0.1:55663/motionbook_result_test", url, "Migration requires the isolated test database");
+        assertEquals("jdbc:postgresql://127.0.0.1:55664/motionbook_result_test", url, "Migration requires the isolated test database");
         var source = new org.springframework.jdbc.datasource.DriverManagerDataSource(
             url, System.getenv("MOTIONBOOK_DB_USER"), System.getenv("MOTIONBOOK_DB_PASSWORD"));
         Flyway.configure().dataSource(source).locations("classpath:db/migration").load().migrate();
@@ -56,7 +56,7 @@ class AnalysisResultPostgresTest {
         db = new JdbcTemplate(new SingleConnectionDataSource(connection, true));
         assertEquals(database, db.queryForObject("SELECT current_database()", String.class));
         assertEquals(user, db.queryForObject("SELECT current_user", String.class));
-        assertEquals(38, db.queryForObject("SELECT max(version::int) FROM public.flyway_schema_history WHERE success", Integer.class));
+        assertEquals(14, db.queryForObject("SELECT max(version::int) FROM public.flyway_schema_history WHERE success", Integer.class));
 
         connection.setAutoCommit(false);
         db.update("""

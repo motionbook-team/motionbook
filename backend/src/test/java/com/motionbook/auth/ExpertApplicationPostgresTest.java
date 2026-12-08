@@ -70,19 +70,8 @@ class ExpertApplicationPostgresTest {
     @BeforeEach
     void createMembers() {
         assertEquals("motionbook_expert_application_test", db.queryForObject("SELECT current_database()", String.class));
-        assertEquals(java.util.List.of("1", "2", "3", "4", "5", "6", "7", "8", "9",
-            "10", "11", "12", "13", "14", "15", "16", "17", "18"), db.queryForList("""
-            SELECT version FROM flyway_schema_history
-            WHERE success AND version IS NOT NULL
-            ORDER BY installed_rank LIMIT 18
-            """, String.class));
-        assertEquals(1, db.queryForObject("""
-            SELECT count(*) FROM flyway_schema_history WHERE version = '19' AND success
-            """, Integer.class));
-        assertEquals(1, db.queryForObject("""
-            SELECT count(*) FROM flyway_schema_history WHERE version = '24' AND success
-            """, Integer.class));
-        assertEquals(38, db.queryForObject("SELECT max(version::int) FROM flyway_schema_history WHERE success", Integer.class));
+        assertEquals(java.util.stream.IntStream.rangeClosed(1,14).mapToObj(Integer::toString).toList(),
+            db.queryForList("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank", String.class));
         mvc = MockMvcBuilders.webAppContextSetup(context).build();
         member(user, "USER");
         member(other, "USER");

@@ -17,7 +17,7 @@ class DeepConsolidationInteractionPostgresTest {
     @BeforeAll
     static void migrateValidationDatabaseToCurrentSchema() {
         String url = System.getenv("MOTIONBOOK_DEEP_PG_URL");
-        assertEquals("jdbc:postgresql://127.0.0.1:55663/motionbook_result_test", url, "Migration requires the isolated test database");
+        assertEquals("jdbc:postgresql://127.0.0.1:55664/motionbook_result_test", url, "Migration requires the isolated test database");
         var source = new org.springframework.jdbc.datasource.DriverManagerDataSource(
             url, System.getenv("MOTIONBOOK_DB_USER"), System.getenv("MOTIONBOOK_DB_PASSWORD"));
         Flyway.configure().dataSource(source).locations("classpath:db/migration").load().migrate();
@@ -26,11 +26,14 @@ class DeepConsolidationInteractionPostgresTest {
     @Test
     void interactionsClassificationAndVectorsUseConsolidatedStorage() throws Exception {
         String url=System.getenv("MOTIONBOOK_DEEP_PG_URL");
-        assertEquals("jdbc:postgresql://127.0.0.1:55663/motionbook_result_test",url);
+        assertEquals("jdbc:postgresql://127.0.0.1:55664/motionbook_result_test",url);
         var db=new JdbcTemplate(new DriverManagerDataSource(url,System.getenv("MOTIONBOOK_DB_USER"),System.getenv("MOTIONBOOK_DB_PASSWORD")));
         assertEquals("motionbook_result_test",db.queryForObject("SELECT current_database()",String.class));
         UUID expert=db.queryForObject("SELECT member_id FROM members WHERE qualification_status = 'ACTIVE' LIMIT 1",UUID.class);
         UUID ref=UUID.randomUUID(), other=UUID.randomUUID();
+        var repository=new com.motionbook.auth.MemberRepository(db);
+        UUID admin=repository.create("deep-test-"+UUID.randomUUID()+"@fixture.invalid","fixture").memberId();
+        db.update("UPDATE members SET role='ADMIN' WHERE member_id=?",admin);
         try {
             for(UUID id:new UUID[]{ref,other}) {
                 db.update("INSERT INTO reference_videos(reference_id,expert_id,title,processing_status,original_file_name,duration_seconds) VALUES (?,?,'fixture','READY','fixture.mp4',10)",id,expert);
@@ -42,7 +45,6 @@ class DeepConsolidationInteractionPostgresTest {
             assertEquals("Push-up changed",classification.classification(ref).rawExerciseName());
             assertEquals(1,classification.classification(ref).version());
             classification.register(other,"Fixture");
-            UUID admin=db.queryForObject("SELECT member_id FROM members WHERE role='ADMIN' LIMIT 1",UUID.class);
             var approved=classification.classify(other,admin,new ReferenceClassificationService.Decision("PUSHUP",null,"Fixture",classification.classification(other).version()));
             assertEquals("CLASSIFIED",approved.classificationStatus());
             assertEquals("PUSHUP",db.queryForObject("SELECT exercise_id FROM reference_videos WHERE reference_id=?",String.class,other));
@@ -78,6 +80,7 @@ class DeepConsolidationInteractionPostgresTest {
             assertThrows(org.springframework.dao.DataIntegrityViolationException.class,()->db.update("UPDATE reference_feedback SET rating=6 WHERE reference_id=? AND kind='REVIEW'",ref));
         } finally {
             db.update("DELETE FROM reference_videos WHERE reference_id IN (?,?)",ref,other);
+            db.update("DELETE FROM members WHERE member_id=?",admin);
         }
         assertEquals(0,db.queryForObject("SELECT count(*) FROM reference_feedback WHERE reference_id=?",Integer.class,ref));
     }

@@ -23,7 +23,7 @@ class ReferenceRegistrationConcurrencyPostgresTest {
     @BeforeAll
     static void setup() {
         String url = System.getenv("MOTIONBOOK_REGISTRATION_PG_TEST_URL");
-        assertEquals("jdbc:postgresql://127.0.0.1:55663/motionbook_registration_race_test", url);
+        assertEquals("jdbc:postgresql://127.0.0.1:55664/motionbook_registration_race_test", url);
         var source = new DriverManagerDataSource(url, System.getenv("MOTIONBOOK_DB_USER"), System.getenv("MOTIONBOOK_DB_PASSWORD"));
         db = new JdbcTemplate(source);
         assertEquals("motionbook_registration_race_test",

@@ -35,7 +35,7 @@ class AnalysisHistoryPostgresTest {
         connection.setAutoCommit(false);
         db=new JdbcTemplate(new SingleConnectionDataSource(connection,true));
         assertEquals("motionbook_history_list_test",db.queryForObject("SELECT current_database()",String.class));
-        assertEquals(1,db.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE version = '16' AND success",Integer.class));
+        assertEquals(1,db.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE version = '14' AND success",Integer.class));
     }
     @AfterEach void rollbackFixtures() throws Exception {
         if(connection!=null) {try {connection.rollback();} finally {connection.close();}}

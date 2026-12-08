@@ -50,8 +50,8 @@ class MemberMigrationTest {
 
     @Test
     void createsFreshDatabaseAndDoesNotRepeatMigrations() {
-        Flyway migration = flyway("5");
-        assertEquals(5, migration.migrate().migrationsExecuted);
+        Flyway migration = flyway("1");
+        assertEquals(1, migration.migrate().migrationsExecuted);
         jdbc.update("INSERT INTO members (member_id, email, password_hash) VALUES (?, ?, ?)",
             UUID.randomUUID(), "fresh@example.com", "test-hash");
         assertEquals("USER", jdbc.queryForObject("SELECT role FROM members", String.class));
@@ -61,27 +61,23 @@ class MemberMigrationTest {
     }
 
     @Test
-    void upgradesV4WithoutChangingExistingVideoAndUserReferences() {
-        flyway("4").migrate();
+    void migratesMemberAndReferenceThroughV14WithoutChangingExistingReferences() {
+        flyway("6").migrate();
         UUID reference = UUID.randomUUID();
         UUID developmentUser = UUID.randomUUID();
+        jdbc.update("INSERT INTO members(member_id,email,password_hash) VALUES (?,?,'fixture')",developmentUser,"retained@example.invalid");
         jdbc.update("""
             INSERT INTO reference_videos
                 (reference_id, expert_id, exercise_id, title, original_file_name, duration_seconds)
             VALUES (?, ?, 'PLANK', 'Existing reference', 'existing.mp4', 60)
             """, reference, developmentUser);
-        jdbc.update("INSERT INTO reference_likes(reference_id, user_id) VALUES (?, ?)",
-            reference, developmentUser);
-
-        Flyway migration = flyway("5");
-        assertEquals(1, migration.migrate().migrationsExecuted);
+        Flyway migration = flyway("14");
+        assertEquals(8, migration.migrate().migrationsExecuted);
         migration.validate();
         assertEquals(developmentUser, jdbc.queryForObject(
             "SELECT expert_id FROM reference_videos WHERE reference_id = ?", UUID.class, reference));
-        assertEquals(developmentUser, jdbc.queryForObject(
-            "SELECT user_id FROM reference_likes WHERE reference_id = ?", UUID.class, reference));
-        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM members", Integer.class));
-        assertEquals(5, jdbc.queryForObject(
-            "SELECT count(*) FROM flyway_schema_history WHERE success = true", Integer.class));
+        assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM members WHERE member_id=?",Integer.class,developmentUser));
+        assertEquals(14, jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success",Integer.class));
+        assertEquals(0,migration.migrate().migrationsExecuted);
     }
 }

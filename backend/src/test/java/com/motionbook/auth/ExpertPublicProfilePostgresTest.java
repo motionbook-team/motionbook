@@ -75,7 +75,7 @@ class ExpertPublicProfilePostgresTest {
     void setUp() {
         assertEquals("motionbook_expert_public_profile_test", db.queryForObject("SELECT current_database()", String.class));
         assertEquals(1, db.queryForObject("""
-            SELECT count(*) FROM flyway_schema_history WHERE version='38' AND success
+            SELECT count(*) FROM flyway_schema_history WHERE version='14' AND success
             """, Integer.class));
         mvc = MockMvcBuilders.webAppContextSetup(context).build();
         nickname = "검증-" + UUID.randomUUID().toString().substring(0, 12);

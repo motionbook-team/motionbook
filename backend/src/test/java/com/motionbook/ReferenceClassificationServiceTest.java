@@ -35,23 +35,14 @@ class ReferenceClassificationServiceTest {
             statement.execute("CREATE DOMAIN IF NOT EXISTS TIMESTAMPTZ AS TIMESTAMP WITH TIME ZONE");
         }
 
-        for (String migration : new String[] {
-            "V1__create_video_tables.sql",
-            "V2__optional_reference_exercise_and_pose_error.sql",
-            "V6__common_comparison_exercises.sql",
-            "V9__reference_exercise_catalog.sql"
-        }) {
-            ScriptUtils.executeSqlScript(
-                keeper, new ClassPathResource("db/migration/" + migration)
-            );
-        }
+        ScriptUtils.executeSqlScript(keeper, new ClassPathResource("fixtures/reference-video-h2.sql"));
 
         db = new JdbcTemplate(dataSource);
         dropH2Checks("REFERENCE_VIDEOS");
         ScriptUtils.executeSqlScript(
             keeper,
             new ClassPathResource(
-                "db/migration/V10__reference_classification_and_gemini.sql"
+                "fixtures/reference-classification-h2.sql"
             )
         );
 

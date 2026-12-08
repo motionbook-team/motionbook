@@ -1,5 +1,0 @@
-ALTER TABLE reference_videos ADD COLUMN description VARCHAR(2000), ADD COLUMN key_points VARCHAR(1000), ADD COLUMN filming_guide VARCHAR(1000), ADD COLUMN difficulty VARCHAR(40), ADD COLUMN filming_direction VARCHAR(40);
-CREATE TABLE reference_reviews(reference_id UUID NOT NULL REFERENCES reference_videos(reference_id) ON DELETE CASCADE,user_id UUID NOT NULL,rating SMALLINT NOT NULL CHECK(rating BETWEEN 1 AND 5),body VARCHAR(1500) NOT NULL DEFAULT '',updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),PRIMARY KEY(reference_id,user_id));
-CREATE TABLE reference_comments(id BIGSERIAL PRIMARY KEY,reference_id UUID NOT NULL REFERENCES reference_videos(reference_id) ON DELETE CASCADE,user_id UUID NOT NULL,body VARCHAR(1000) NOT NULL CHECK(length(trim(body))>0),created_at TIMESTAMPTZ NOT NULL DEFAULT now());
-CREATE INDEX idx_reference_comments_ref ON reference_comments(reference_id,created_at DESC);
-CREATE TABLE reference_likes(reference_id UUID NOT NULL REFERENCES reference_videos(reference_id) ON DELETE CASCADE,user_id UUID NOT NULL,PRIMARY KEY(reference_id,user_id));

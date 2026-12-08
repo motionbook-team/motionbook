@@ -48,7 +48,7 @@ class PurchaseSellerActivePostgresTest {
         String url = System.getenv("MOTIONBOOK_SELLER_PG_TEST_URL");
         assertNotNull(url);
         assertTrue(url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/motionbook_seller_active_test")
-            || url.equals("jdbc:postgresql://127.0.0.1:55663/pr13_e2e"));
+            || url.equals("jdbc:postgresql://127.0.0.1:55664/pr13_e2e"));
         assertFalse(url.contains(":55433/"));
         source = new DriverManagerDataSource(url, System.getenv("MOTIONBOOK_DB_USER"),
             System.getenv("MOTIONBOOK_DB_PASSWORD"));
@@ -57,7 +57,7 @@ class PurchaseSellerActivePostgresTest {
         db = new JdbcTemplate(source);
         assertEquals(url.substring(url.lastIndexOf('/')+1), db.queryForObject("SELECT current_database()", String.class));
         assertEquals("read committed", db.queryForObject("SHOW default_transaction_isolation", String.class));
-        assertEquals(1, db.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE version = '19' AND success", Integer.class));
+        assertEquals(1, db.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE version = '14' AND success", Integer.class));
         seller = UUID.randomUUID(); buyer = UUID.randomUUID(); other = UUID.randomUUID();
         reference = UUID.randomUUID(); packageReference = UUID.randomUUID(); single = UUID.randomUUID(); bundle = UUID.randomUUID();
         for (UUID id : List.of(seller, buyer, other)) {

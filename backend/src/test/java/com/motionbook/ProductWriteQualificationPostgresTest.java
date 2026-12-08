@@ -49,12 +49,12 @@ class ProductWriteQualificationPostgresTest {
     @BeforeEach void setup() {
         String url=System.getenv("MOTIONBOOK_PRODUCT_WRITE_TEST_URL");
         assertNotNull(url);assertTrue(url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/motionbook_seller_active_test")
-            || url.equals("jdbc:postgresql://127.0.0.1:55663/pr13_e2e"));
+            || url.equals("jdbc:postgresql://127.0.0.1:55664/pr13_e2e"));
         source=new DriverManagerDataSource(url,System.getenv("MOTIONBOOK_DB_USER"),System.getenv("MOTIONBOOK_DB_PASSWORD"));
         org.flywaydb.core.Flyway.configure().dataSource(source)
             .locations("classpath:db/migration").load().migrate();
         db=new JdbcTemplate(source);assertEquals(url.substring(url.lastIndexOf('/')+1),db.queryForObject("SELECT current_database()",String.class));
-        assertEquals(1,db.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE version = '19' AND success",Integer.class));
+        assertEquals(1,db.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE version = '14' AND success",Integer.class));
         actor=UUID.randomUUID();other=UUID.randomUUID();buyer=UUID.randomUUID();reference=UUID.randomUUID();second=UUID.randomUUID();third=UUID.randomUUID();single=UUID.randomUUID();bundle=UUID.randomUUID();
         for(UUID id:List.of(actor,other,buyer))db.update("INSERT INTO members(member_id,email,password_hash,role) VALUES (?,?,?,'USER')",id,id+"@product-write.invalid","fixture-only");
         db.update("""

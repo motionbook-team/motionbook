@@ -68,7 +68,7 @@ class MemberProfilePostgresTest {
     @BeforeEach
     void setup() {
         assertEquals("motionbook_member_profile_test", db.queryForObject("SELECT current_database()", String.class));
-        assertEquals(1, db.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE version = '17' AND success", Integer.class));
+        assertEquals(1, db.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE version = '14' AND success", Integer.class));
         mvc = MockMvcBuilders.webAppContextSetup(context).build();
     }
 

@@ -34,8 +34,7 @@ class MemberAccessTest {
         schema = "member_access_" + UUID.randomUUID().toString().replace("-", "");
         db.execute("CREATE SCHEMA \"" + schema + "\"");
         source.getConnection().setSchema(schema);
-        new ResourceDatabasePopulator(new ClassPathResource("db/migration/V5__create_members.sql"),
-            new ClassPathResource("db/migration/V17__add_member_profile_and_credential_version.sql")).execute(source);
+        new ResourceDatabasePopulator(new ClassPathResource("fixtures/members-h2.sql")).execute(source);
         db.execute("""
             ALTER TABLE members ADD COLUMN qualification_status VARCHAR(16);
             ALTER TABLE members ADD COLUMN qualification_source VARCHAR(16);

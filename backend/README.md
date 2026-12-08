@@ -1,3 +1,7 @@
+# V14 migration cutover notice
+
+The active Flyway chain is V1-V14 only. Existing V38/older databases must not be opened with this chain. Provision a new database and restore validated business data without old Flyway history. See [V14 validation and deployment](ops/db-recovery/FINAL_V14_VALIDATION_20261208.md). Legacy instructions below are historical where they reference earlier migration versions.
+
 # MotionBook 백엔드 (차지환 담당)
 
 영상과 운동 정보에 사용하는 데이터베이스를 **PostgreSQL + Flyway**로 통일했습니다.
