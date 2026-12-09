@@ -13,9 +13,11 @@ const vite = await createServer({
   logLevel: "error",
 });
 after(() => vite.close());
-const { default: Report, squatUserReport } = await vite.ssrLoadModule(
-  "/src/components/analysis/SquatUserReport.jsx",
-);
+const {
+  default: Report,
+  squatUserReport,
+  squatScoreDisplay,
+} = await vite.ssrLoadModule("/src/components/analysis/SquatUserReport.jsx");
 const { ReportStatusNotice } = await vite.ssrLoadModule(
   "/src/pages/LiveAnalysisReport.jsx",
 );
@@ -27,7 +29,7 @@ const result = JSON.parse(
 );
 const render = (value) =>
   renderToStaticMarkup(createElement(Report, { result: value }));
-test("actual stored result renders three feedback and four expert cards without scores or mutation", () => {
+test("actual stored result renders three feedback and four expert cards with stored scores and no mutation", () => {
   const before = JSON.stringify(result);
   const html = render(result);
   for (const title of [
@@ -42,10 +44,10 @@ test("actual stored result renders three feedback and four expert cards without 
     "2회",
   ])
     assert.ok(html.includes(title));
-  assert.doesNotMatch(
-    html,
-    /\d+(?:\.\d+)?점|점수|<progress|<meter|<details open/,
-  );
+  assert.doesNotMatch(html, /<meter|<details open/);
+  assert.match(html, /종합 점수 91 \/ 100점/);
+  assert.match(html, /stroke-dasharray="91 100"/);
+  assert.equal((html.match(/<progress/g) ?? []).length, 6);
   assert.equal(JSON.stringify(result), before);
   assert.equal((html.match(/<details/g) ?? []).length, 1);
   assert.doesNotMatch(
@@ -144,7 +146,7 @@ test("visible expert cards have no measurements; the single disclosure retains e
     .split("<details")[0];
   assert.doesNotMatch(
     expertSection.replace(/<[^>]*>/g, ""),
-    /\d|°|%|허벅지 길이 기준|평균 각도/,
+    /°|%|허벅지 길이 기준|평균 각도/,
   );
   const detail = html.split("<details")[1];
   for (const measurement of [
@@ -202,4 +204,90 @@ test("unavailable expert reason survives and absent measurements cannot yield a 
   assert.match(html, /촬영 방향이 달라 비교할 수 없어요/);
   assert.doesNotMatch(html, /95점|잘 맞아요/);
   assert.match(squatUserReport(value).cards[3].messages[0], /자세한 비교 내용/);
+});
+
+test("final score truncates without falling back to basic or detailed scores; null and zero differ", () => {
+  for (const [value, expected] of [
+    [83.90267499999999, 83],
+    [0, 0],
+    [null, null],
+    [undefined, null],
+    [NaN, null],
+    [Infinity, null],
+    [-1, null],
+    [101, null],
+    ["90", null],
+  ]) {
+    const input = { ...structuredClone(result), score: value };
+    assert.equal(squatScoreDisplay(input).score, expected);
+    const html = render(input);
+    if (expected === null) {
+      assert.match(html, /표시할 종합 점수가 없습니다/);
+      assert.doesNotMatch(html, /stroke-dasharray/);
+    } else {
+      assert.ok(html.includes(`종합 점수 ${expected} / 100점`));
+      assert.ok(html.includes(`stroke-dasharray="${expected} 100"`));
+    }
+    assert.doesNotMatch(html, /NaN|Infinity/);
+  }
+});
+
+test("item scores reuse raw API values, each label and bar agree, and missing scores stay absent", () => {
+  const model = squatScoreDisplay(result);
+  assert.deepEqual(model.expert, [81, 94.9, 80.6, 85]);
+  const html = render(result);
+  for (const [label, value] of [
+    ["앉는 깊이", 81],
+    ["상체 자세", 95],
+    ["동작 속도", 81],
+    ["움직임 조절", 85],
+  ]) {
+    assert.ok(
+      html.includes(`aria-label="${label} 점수" max="100" value="${value}"`),
+    );
+  }
+  const missing = {
+    exerciseId: "SQUAT",
+    analysisMode: "PRECISION",
+    score: null,
+    squatDetails: { basicScore: 0, expertScore: null },
+  };
+  assert.deepEqual(
+    squatScoreDisplay(missing).breakdown.map((x) => x.value),
+    [0],
+  );
+  assert.deepEqual(squatScoreDisplay(missing).expert, [null, null, null, null]);
+  assert.equal((render(missing).match(/<progress/g) ?? []).length, 1);
+});
+
+test("zero and conflicting expert scores are not invented or averaged", () => {
+  const input = {
+    exerciseId: "SQUAT",
+    analysisMode: "PRECISION",
+    score: 0,
+    feedback: ["전문가 비교 · 깊이 유사도 0점."],
+  };
+  assert.equal(squatScoreDisplay(input).expert[0], 0);
+  assert.match(
+    render(input),
+    /aria-label="앉는 깊이 점수" max="100" value="0"/,
+  );
+  input.feedback.push("전문가 비교 · 깊이 유사도 50점.");
+  assert.equal(squatScoreDisplay(input).expert[0], null);
+});
+
+test("score restoration is limited to SQUAT precision and preserves feedback and repetitions", () => {
+  for (const [exerciseId, analysisMode] of [
+    ["SQUAT", "COMMON_COMPARISON"],
+    ["PUSHUP", "PRECISION"],
+    ["PLANK", "PRECISION"],
+  ]) {
+    const input = { ...result, exerciseId, analysisMode };
+    assert.equal(squatScoreDisplay(input), null);
+    assert.doesNotMatch(render(input), /<progress|종합 점수|stroke-dasharray/);
+  }
+  assert.equal(squatUserReport(result).completed, 2);
+  const value = structuredClone(result);
+  value.score = null;
+  assert.deepEqual(squatUserReport(value), squatUserReport(result));
 });

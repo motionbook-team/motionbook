@@ -134,3 +134,81 @@
     font-size: 32px;
   }
 }
+
+/* Restore the original report gauge and bars, scoped to SQUAT precision. */
+.scoreGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: 20px;
+}
+.scoreOverview {
+  text-align: center;
+}
+.gauge {
+  position: relative;
+  width: min(220px, 100%);
+  margin: 20px auto 14px;
+}
+.gauge svg {
+  width: 100%;
+  display: block;
+}
+.gauge path {
+  fill: none;
+  stroke-width: 12;
+  stroke-linecap: round;
+}
+.track {
+  stroke: var(--line);
+}
+.fill {
+  stroke: var(--forest);
+}
+.gauge .total {
+  position: absolute;
+  inset: auto 0 8%;
+  margin: 0;
+  line-height: 1;
+  color: var(--extra-6);
+  font-size: 14px;
+}
+.total strong {
+  color: var(--ink);
+  font-size: clamp(38px, 6vw, 56px);
+  line-height: 1;
+}
+.scoreLine {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+.scoreItem + .scoreItem {
+  margin-top: 16px;
+}
+.scoreItem progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  appearance: none;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--line);
+  color: var(--forest);
+}
+.scoreItem progress::-webkit-progress-bar {
+  background: var(--line);
+}
+.scoreItem progress::-webkit-progress-value {
+  background: var(--forest);
+}
+.scoreItem progress::-moz-progress-bar {
+  background: var(--forest);
+}
+@media (max-width: 680px) {
+  .scoreGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
