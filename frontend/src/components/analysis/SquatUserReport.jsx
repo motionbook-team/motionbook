@@ -37,7 +37,7 @@ export function squatScoreDisplay(result) {
   );
   return {
     ...scores,
-    score: scores.score === null ? null : Math.floor(scores.score),
+    score: scores.score === null ? null : Math.round(scores.score),
     expert,
   };
 }

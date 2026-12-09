@@ -45,8 +45,8 @@ test("actual stored result renders three feedback and four expert cards with sto
   ])
     assert.ok(html.includes(title));
   assert.doesNotMatch(html, /<meter|<details open/);
-  assert.match(html, /종합 점수 91 \/ 100점/);
-  assert.match(html, /stroke-dasharray="91 100"/);
+  assert.match(html, /종합 점수 92 \/ 100점/);
+  assert.match(html, /stroke-dasharray="92 100"/);
   assert.equal((html.match(/<progress/g) ?? []).length, 6);
   assert.equal(JSON.stringify(result), before);
   assert.equal((html.match(/<details/g) ?? []).length, 1);
@@ -206,9 +206,10 @@ test("unavailable expert reason survives and absent measurements cannot yield a 
   assert.match(squatUserReport(value).cards[3].messages[0], /자세한 비교 내용/);
 });
 
-test("final score truncates without falling back to basic or detailed scores; null and zero differ", () => {
+test("final score rounds without falling back to basic or detailed scores; null and zero differ", () => {
   for (const [value, expected] of [
-    [83.90267499999999, 83],
+    [83.90267499999999, 84],
+    [91.806429, 92],
     [0, 0],
     [null, null],
     [undefined, null],
