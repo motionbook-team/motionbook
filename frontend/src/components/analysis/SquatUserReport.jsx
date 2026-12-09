@@ -1,8 +1,99 @@
-import { getFeedbackSections } from "../../data/analysisReport.js";
+import {
+  getFeedbackSections,
+  getReportScores,
+  toAnalysisReport,
+} from "../../data/analysisReport.js";
 import { coachSquatFeedback } from "../../data/squatCoaching.js";
 import styles from "./SquatUserReport.module.css";
 
-// Scores remain in the response; presentation uses explicit feedback only.
+// Reuse stored scores only; feedback and AI grading remain unchanged.
+export function squatScoreDisplay(result) {
+  if (result.exerciseId !== "SQUAT" || result.analysisMode !== "PRECISION")
+    return null;
+  const scores = getReportScores(toAnalysisReport(result));
+  const messages = [
+    ...(Array.isArray(result.squatDetails?.feedback?.expertComparison)
+      ? result.squatDetails.feedback.expertComparison
+      : []),
+    ...(Array.isArray(result.feedback) ? result.feedback : []),
+  ].filter((message) => typeof message === "string");
+  const expert = ["깊이", "상체 기울기", "타이밍", "무릎 각도"].map(
+    (metric) => {
+      const values = [
+        ...new Set(
+          messages.flatMap((message) => {
+            const source = message.trim().replace(/^\d+\s*회차\s*·\s*/, "");
+            if (!source.startsWith(`전문가 비교 · ${metric} `)) return [];
+            const value = coachSquatFeedback(source).score;
+            return Number.isFinite(value) && value >= 0 && value <= 100
+              ? [value]
+              : [];
+          }),
+        ),
+      ];
+      // Conflicting values are not averaged or replaced by an invented score.
+      return values.length === 1 ? values[0] : null;
+    },
+  );
+  return {
+    ...scores,
+    score: scores.score === null ? null : Math.round(scores.score),
+    expert,
+  };
+}
+
+function ScoreBar({ label, value }) {
+  const displayed = Math.round(value);
+  return (
+    <div className={styles.scoreItem}>
+      <div className={styles.scoreLine}>
+        <span>{label}</span>
+        <strong>{displayed} / 100점</strong>
+      </div>
+      <progress aria-label={`${label} 점수`} max="100" value={displayed} />
+    </div>
+  );
+}
+
+function SquatScorePanel({ scores }) {
+  return (
+    <div className={styles.scoreGrid}>
+      <section className={`${styles.card} ${styles.scoreOverview}`}>
+        <h2>종합 점수</h2>
+        {scores.score === null ? (
+          <p>표시할 종합 점수가 없습니다.</p>
+        ) : (
+          <div
+            className={styles.gauge}
+            role="img"
+            aria-label={`종합 점수 ${scores.score} / 100점`}
+          >
+            <svg viewBox="0 0 200 112" aria-hidden="true">
+              <path className={styles.track} d="M12 100 A88 88 0 0 1 188 100" />
+              <path
+                className={styles.fill}
+                d="M12 100 A88 88 0 0 1 188 100"
+                pathLength="100"
+                strokeDasharray={`${scores.score} 100`}
+              />
+            </svg>
+            <p className={styles.total}>
+              <strong>{scores.score}</strong> / 100점
+            </p>
+          </div>
+        )}
+      </section>
+      {scores.breakdown.length > 0 && (
+        <section className={styles.card}>
+          <h2>항목별 점수</h2>
+          {scores.breakdown.map(({ key, label, value }) => (
+            <ScoreBar key={key} label={label} value={value} />
+          ))}
+        </section>
+      )}
+    </div>
+  );
+}
 export function squatUserReport(result) {
   const sections = getFeedbackSections(
     {
@@ -127,6 +218,7 @@ function Messages({ messages, limit }) {
 
 export default function SquatUserReport({ result }) {
   const report = squatUserReport(result);
+  const scores = squatScoreDisplay(result);
   return (
     <article className={styles.report}>
       <div className="eyeline">Analysis / Report</div>
@@ -134,6 +226,7 @@ export default function SquatUserReport({ result }) {
         <h1>스쿼트 운동 분석 결과</h1>
         <span className={styles.badge}>분석 완료</span>
       </div>
+      {scores && <SquatScorePanel scores={scores} />}
       <section className={styles.card} aria-labelledby="squat-overview">
         <h2 id="squat-overview">전체 운동 결과 요약</h2>
         <p>
@@ -191,9 +284,13 @@ export default function SquatUserReport({ result }) {
         {!report.expert.length && <p>전문가와 비교한 자세 정보가 없어요.</p>}
         <Messages messages={report.expertNotes} />
         <div className={styles.grid}>
-          {report.cards.map((card) => (
+          {report.cards.map((card, index) => (
             <section className={styles.card} key={card.title}>
               <h3>{card.title}</h3>
+              {scores?.expert[index] !== null &&
+                scores?.expert[index] !== undefined && (
+                  <ScoreBar label={card.title} value={scores.expert[index]} />
+                )}
               {card.messages.length ? (
                 <Messages messages={card.messages} limit={1} />
               ) : (
